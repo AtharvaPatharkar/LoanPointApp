@@ -32,6 +32,7 @@ export interface GooglePlaceReviewData {
   rating: number;
   user_ratings_total: number;
   googleMapsUrl: string;
+  writeReviewUrl?: string;
   reviews: GoogleReviewItem[];
 }
 
@@ -43,6 +44,7 @@ const VERIFIED_REAL_REVIEWS: GooglePlaceReviewData = {
   rating: 4.9,
   user_ratings_total: 605,
   googleMapsUrl: 'https://maps.app.goo.gl/iYig6psGSP5hQYdS9',
+  writeReviewUrl: 'https://search.google.com/local/writereview?placeid=ChIJLy2Wo0HW0TsRiEKAhjtJx9U',
   reviews: [
   {
     "id": "real_google_1",
@@ -1142,6 +1144,9 @@ class GoogleReviewsService {
     const mapsUrl =
       process.env.EXPO_PUBLIC_GOOGLE_MAPS_URL ||
       'https://maps.app.goo.gl/iYig6psGSP5hQYdS9';
+    const writeReviewUrl =
+      process.env.EXPO_PUBLIC_GOOGLE_WRITE_REVIEW_URL ||
+      `https://search.google.com/local/writereview?placeid=${placeId}`;
 
     if (Platform.OS === 'web') {
       return VERIFIED_REAL_REVIEWS;
@@ -1187,6 +1192,7 @@ class GoogleReviewsService {
           rating: res.rating || 4.9,
           user_ratings_total: res.user_ratings_total || 605,
           googleMapsUrl: mapsUrl,
+          writeReviewUrl: writeReviewUrl,
           reviews: combinedReviews,
         };
         this.lastFetchTime = now;

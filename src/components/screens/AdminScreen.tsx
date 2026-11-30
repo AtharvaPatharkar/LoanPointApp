@@ -33,54 +33,6 @@ import { colors } from '../../theme/colors';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
-// Top major Indian cities for reliable fast location autocomplete & fallback
-const INDIAN_CITIES: string[] = [
-  'Mumbai, Maharashtra',
-  'Pune, Maharashtra',
-  'Nagpur, Maharashtra',
-  'Nashik, Maharashtra',
-  'Thane, Maharashtra',
-  'Aurangabad, Maharashtra',
-  'Solapur, Maharashtra',
-  'Kolhapur, Maharashtra',
-  'Navi Mumbai, Maharashtra',
-  'Amravati, Maharashtra',
-  'Nanded, Maharashtra',
-  'Jalgaon, Maharashtra',
-  'Akola, Maharashtra',
-  'Latur, Maharashtra',
-  'Dhule, Maharashtra',
-  'Ahmednagar, Maharashtra',
-  'Chandrapur, Maharashtra',
-  'Parbhani, Maharashtra',
-  'Delhi, NCR',
-  'Bengaluru, Karnataka',
-  'Hyderabad, Telangana',
-  'Ahmedabad, Gujarat',
-  'Chennai, Tamil Nadu',
-  'Kolkata, West Bengal',
-  'Surat, Gujarat',
-  'Jaipur, Rajasthan',
-  'Lucknow, Uttar Pradesh',
-  'Kanpur, Uttar Pradesh',
-  'Indore, Madhya Pradesh',
-  'Bhopal, Madhya Pradesh',
-  'Patna, Bihar',
-  'Vadodara, Gujarat',
-  'Ghaziabad, Uttar Pradesh',
-  'Ludhiana, Punjab',
-  'Agra, Uttar Pradesh',
-  'Coimbatore, Tamil Nadu',
-  'Kochi, Kerala',
-  'Visakhapatnam, Andhra Pradesh',
-  'Rajkot, Gujarat',
-  'Varanasi, Uttar Pradesh',
-  'Guwahati, Assam',
-  'Chandigarh, Punjab',
-  'Noida, Uttar Pradesh',
-  'Gurugram, Haryana',
-];
-
 interface AdminScreenProps {
   currentUser: UserProfile | null;
   onLogout: () => void;
@@ -151,37 +103,19 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
   const [detailedUser, setDetailedUser] = useState<UserProfile | null>(null);
   const [activeUserDetailTab, setActiveUserDetailTab] = useState<'overview' | 'loans' | 'documents' | 'referrals'>('overview');
 
-  // Header Navigation Menu Drawer State
-  const [showMenuDrawer, setShowMenuDrawer] = useState<boolean>(false);
-
-  // Create Customer Modal State (All Parameters)
+  // Create Customer Modal State
   const [showCreateCustomerModal, setShowCreateCustomerModal] = useState<boolean>(false);
   const [newCustName, setNewCustName] = useState<string>('');
   const [newCustMobile, setNewCustMobile] = useState<string>('');
   const [newCustEmail, setNewCustEmail] = useState<string>('');
   const [newCustCity, setNewCustCity] = useState<string>('');
-  const [newCustPincode, setNewCustPincode] = useState<string>('');
-  const [newCustDob, setNewCustDob] = useState<string>('');
   const [newCustEmployment, setNewCustEmployment] = useState<UserProfile['employmentType']>('Salaried');
   const [newCustIncome, setNewCustIncome] = useState<string>('');
   const [newCustPan, setNewCustPan] = useState<string>('');
   const [newCustAadhaar, setNewCustAadhaar] = useState<string>('');
-  const [newCustCompanyName, setNewCustCompanyName] = useState<string>('');
-  const [newCustCompanyType, setNewCustCompanyType] = useState<string>('');
-  const [newCustWorkExp, setNewCustWorkExp] = useState<string>('');
-  const [newCustSalaryBank, setNewCustSalaryBank] = useState<string>('');
-  const [newCustHasCreditCard, setNewCustHasCreditCard] = useState<string>('No');
-  const [newCustCibilScore, setNewCustCibilScore] = useState<string>('750 - 800');
-  const [newCustBusinessName, setNewCustBusinessName] = useState<string>('');
-  const [newCustGst, setNewCustGst] = useState<string>('');
   const [newCustKyc, setNewCustKyc] = useState<boolean>(false);
   const [isCreatingCustomer, setIsCreatingCustomer] = useState<boolean>(false);
   const [createCustomerError, setCreateCustomerError] = useState<string | null>(null);
-
-  // City Google Places Autocomplete State
-  const [citySuggestions, setCitySuggestions] = useState<string[]>([]);
-  const [isSearchingCity, setIsSearchingCity] = useState<boolean>(false);
-  const [showCitySuggestions, setShowCitySuggestions] = useState<boolean>(false);
 
   // Delete Customer State
   const [isDeletingUser, setIsDeletingUser] = useState<boolean>(false);
@@ -470,69 +404,17 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
     }
   };
 
-  // Google Places City Search & Autocomplete
-  const handleCitySearch = async (text: string) => {
-    setNewCustCity(text);
-    if (!text || text.trim().length < 2) {
-      setCitySuggestions([]);
-      setShowCitySuggestions(false);
-      return;
-    }
-
-    setShowCitySuggestions(true);
-    setIsSearchingCity(true);
-
-    const query = text.toLowerCase().trim();
-    // Immediate fallback matches from verified list for zero delay
-    const localMatches = INDIAN_CITIES.filter((c) => c.toLowerCase().includes(query)).slice(0, 5);
-
-    try {
-      const apiKey = process.env.EXPO_PUBLIC_GOOGLE_PLACES_API_KEY || 'AIzaSyB9-nkWX5r9ztnWrtb_0ILUJOITixwQVxc';
-      const endpoint = `https://maps.googleapis.com/maps/api/place/autocomplete/json?input=${encodeURIComponent(text)}&types=(cities)&components=country:in&key=${apiKey}`;
-      const res = await fetch(endpoint);
-      const data = await res.json();
-      if (data.status === 'OK' && Array.isArray(data.predictions) && data.predictions.length > 0) {
-        const remoteMatches = data.predictions.map((p: any) => p.description || p.structured_formatting?.main_text).filter(Boolean);
-        setCitySuggestions(remoteMatches.slice(0, 6));
-      } else {
-        setCitySuggestions(localMatches);
-      }
-    } catch {
-      setCitySuggestions(localMatches);
-    } finally {
-      setIsSearchingCity(false);
-    }
-  };
-
-  const handleSelectCitySuggestion = (cityText: string) => {
-    setNewCustCity(cityText);
-    setCitySuggestions([]);
-    setShowCitySuggestions(false);
-  };
-
   // Create new customer from Admin
   const handleOpenCreateCustomerModal = () => {
     setNewCustName('');
     setNewCustMobile('');
     setNewCustEmail('');
     setNewCustCity('');
-    setNewCustPincode('');
-    setNewCustDob('');
     setNewCustEmployment('Salaried');
     setNewCustIncome('');
     setNewCustPan('');
     setNewCustAadhaar('');
-    setNewCustCompanyName('');
-    setNewCustCompanyType('');
-    setNewCustWorkExp('');
-    setNewCustSalaryBank('');
-    setNewCustHasCreditCard('No');
-    setNewCustCibilScore('750 - 800');
-    setNewCustBusinessName('');
-    setNewCustGst('');
     setNewCustKyc(false);
-    setCitySuggestions([]);
-    setShowCitySuggestions(false);
     setCreateCustomerError(null);
     setShowCreateCustomerModal(true);
   };
@@ -557,20 +439,10 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
         mobile: cleanMob,
         email: newCustEmail.trim() || undefined,
         city: newCustCity.trim() || undefined,
-        pincode: newCustPincode.trim() || undefined,
-        dob: newCustDob.trim() || undefined,
         employmentType: newCustEmployment,
         monthlyIncome: parseFloat(newCustIncome) || 0,
         panNumber: newCustPan.trim().toUpperCase() || undefined,
         aadhaarNumber: newCustAadhaar.trim() || undefined,
-        companyName: newCustCompanyName.trim() || undefined,
-        companyType: newCustCompanyType.trim() || undefined,
-        workExperience: newCustWorkExp.trim() || undefined,
-        salaryBank: newCustSalaryBank.trim() || undefined,
-        hasCreditCard: newCustHasCreditCard.trim() || undefined,
-        cibilScoreRange: newCustCibilScore.trim() || undefined,
-        registeredBusiness: newCustBusinessName.trim() || undefined,
-        gstin: newCustGst.trim().toUpperCase() || undefined,
         isKycCompleted: newCustKyc,
       };
 
@@ -1399,28 +1271,30 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
           </ScrollView>
         )}
 
-        {/* Section List Header */}
+        {/* Section List Header (Clean, Responsive Single Row - Never Overflows Mobile) */}
         <View style={styles.listHeaderRow}>
-          <Text style={styles.listSectionTitle}>
-            {activeAdminTab === 'loans'
-              ? `Loan Applications (${filteredApps.length})`
-              : activeAdminTab === 'insurance'
-                ? `Insurance Requests (${filteredInsuranceApps.length})`
-                : activeAdminTab === 'referrals'
-                  ? `Referral Leads (${filteredReferralLeads.length})`
-                  : activeAdminTab === 'messages'
-                    ? `Customer Inquiries (${customerMessages.length})`
-                    : `Registered Customers (${filteredUsers.length})`}
-          </Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <View style={{ flex: 1, marginRight: 8 }}>
+            <Text style={styles.listSectionTitle} numberOfLines={1}>
+              {activeAdminTab === 'loans'
+                ? `Loans (${filteredApps.length})`
+                : activeAdminTab === 'insurance'
+                  ? `Insurance (${filteredInsuranceApps.length})`
+                  : activeAdminTab === 'referrals'
+                    ? `Referrals (${filteredReferralLeads.length})`
+                    : activeAdminTab === 'messages'
+                      ? `Inquiries (${customerMessages.length})`
+                      : `Customers (${filteredUsers.length})`}
+            </Text>
+          </View>
+          <View style={styles.listHeaderActions}>
             {activeAdminTab === 'users' && (
               <TouchableOpacity
                 onPress={handleOpenCreateCustomerModal}
-                style={[styles.refreshBtn, { backgroundColor: '#059669', borderColor: '#059669' }]}
+                style={styles.addCustomerBtn}
                 activeOpacity={0.8}
               >
                 <Ionicons name="person-add" size={13} color="#ffffff" />
-                <Text style={[styles.refreshBtnText, { color: '#ffffff', fontWeight: '800' }]}>+ Add Customer</Text>
+                <Text style={styles.addCustomerBtnText}>+ Add</Text>
               </TouchableOpacity>
             )}
             <TouchableOpacity onPress={refreshList} style={styles.refreshBtn} activeOpacity={0.75}>
@@ -1782,7 +1656,7 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
                         <Text style={styles.userCardName}>{u.name || 'Valued Customer'}</Text>
                         <Text style={styles.userRegistrationDateBadge}>• {formattedDate}</Text>
                       </View>
-                      <Text style={styles.userCardMobile}>+91 {u.mobile} • ID: {u.id}</Text>
+                      <Text style={styles.userCardMobile}>+91 {u.mobile}</Text>
                     </View>
                     <View
                       style={[
@@ -3643,7 +3517,7 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
         </Modal>
       )}
 
-      {/* ---------------- CREATE CUSTOMER MODAL (ALL PARAMETERS + GOOGLE PLACES) ---------------- */}
+      {/* ---------------- CREATE CUSTOMER MODAL ---------------- */}
       {showCreateCustomerModal && (
         <Modal
           visible={true}
@@ -3654,13 +3528,13 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
           }}
         >
           <View style={styles.modalOverlay}>
-            <View style={[styles.modalCard, { maxHeight: '92%', maxWidth: 440 }]}>
+            <View style={[styles.modalCard, { maxHeight: '90%' }]}>
               {/* Header */}
               <View style={styles.modalHeader}>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.modalTitle}>Create Customer Profile</Text>
+                  <Text style={styles.modalTitle}>Create New Customer</Text>
                   <Text style={styles.modalSub}>
-                    Register new customer with complete KYC and employment profile
+                    Register a new customer account directly into the database
                   </Text>
                 </View>
                 <TouchableOpacity
@@ -3679,10 +3553,7 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
                 </View>
               )}
 
-              <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
-                {/* Section 1: Basic & Contact */}
-                <Text style={styles.formSectionHeading}>1. Basic & Contact Details</Text>
-
+              <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 20 }}>
                 {/* Full Legal Name */}
                 <Text style={styles.inputGroupLabel}>
                   Full Legal Name <Text style={{ color: '#dc2626' }}>*</Text>:
@@ -3726,78 +3597,46 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
                   autoCapitalize="none"
                 />
 
-                {/* City / Location with Google Places Autocomplete */}
-                <View style={{ zIndex: 50, marginTop: 4 }}>
-                  <Text style={styles.inputGroupLabel}>
-                    City / Location (Google Places Autocomplete):
-                  </Text>
-                  <View style={{ position: 'relative' }}>
-                    <TextInput
-                      style={styles.modalInput}
-                      value={newCustCity}
-                      onChangeText={handleCitySearch}
-                      placeholder="Type 2-3 characters (e.g. Pune, Mumbai, Delhi)..."
-                      placeholderTextColor="#94a3b8"
-                    />
-                    {isSearchingCity && (
-                      <View style={{ position: 'absolute', right: 12, top: 12 }}>
-                        <ActivityIndicator size="small" color="#059669" />
-                      </View>
-                    )}
-                  </View>
+                {/* City */}
+                <Text style={styles.inputGroupLabel}>City / Location:</Text>
+                <TextInput
+                  style={styles.modalInput}
+                  value={newCustCity}
+                  onChangeText={setNewCustCity}
+                  placeholder="e.g. Mumbai, Pune, Nagpur"
+                  placeholderTextColor="#94a3b8"
+                />
 
-                  {/* Autocomplete Suggestions Box */}
-                  {showCitySuggestions && citySuggestions.length > 0 && (
-                    <View style={styles.citySuggestionsBox}>
-                      <View style={{ paddingHorizontal: 10, paddingVertical: 5, backgroundColor: '#f8fafc', borderBottomWidth: 1, borderBottomColor: '#e2e8f0', flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                        <Ionicons name="location" size={13} color="#059669" />
-                        <Text style={{ fontSize: 11, fontWeight: '700', color: '#64748b' }}>Suggested Locations</Text>
-                      </View>
-                      {citySuggestions.map((suggestion, idx) => (
-                        <TouchableOpacity
-                          key={idx}
-                          style={styles.citySuggestionItem}
-                          onPress={() => handleSelectCitySuggestion(suggestion)}
-                          activeOpacity={0.7}
-                        >
-                          <Ionicons name="location-outline" size={14} color="#0284c7" />
-                          <Text style={styles.citySuggestionText} numberOfLines={1}>
-                            {suggestion}
-                          </Text>
-                        </TouchableOpacity>
-                      ))}
-                    </View>
-                  )}
+                {/* Employment Type */}
+                <Text style={styles.inputGroupLabel}>Employment Type:</Text>
+                <View style={styles.statusGrid}>
+                  {(['Salaried', 'Self Employed', 'Business Owner', 'Agriculturist', 'Others'] as const).map((emp) => {
+                    const isSelected = newCustEmployment === emp;
+                    return (
+                      <TouchableOpacity
+                        key={emp}
+                        style={[styles.statusOptionPill, isSelected && styles.statusOptionPillActive]}
+                        onPress={() => setNewCustEmployment(emp)}
+                        activeOpacity={0.7}
+                      >
+                        <Text style={[styles.statusOptionText, isSelected && styles.statusOptionTextActive]}>
+                          {emp}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
                 </View>
 
-                {/* Pincode & DOB */}
-                <View style={{ flexDirection: 'row', gap: 10 }}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.inputGroupLabel}>Pincode:</Text>
-                    <TextInput
-                      style={styles.modalInput}
-                      value={newCustPincode}
-                      onChangeText={setNewCustPincode}
-                      placeholder="e.g. 411001"
-                      placeholderTextColor="#94a3b8"
-                      keyboardType="numeric"
-                      maxLength={6}
-                    />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.inputGroupLabel}>Date of Birth:</Text>
-                    <TextInput
-                      style={styles.modalInput}
-                      value={newCustDob}
-                      onChangeText={setNewCustDob}
-                      placeholder="DD/MM/YYYY"
-                      placeholderTextColor="#94a3b8"
-                    />
-                  </View>
-                </View>
-
-                {/* Section 2: Identity & KYC */}
-                <Text style={[styles.formSectionHeading, { marginTop: 14 }]}>2. KYC & Identity</Text>
+                {/* Monthly Income */}
+                <Text style={styles.inputGroupLabel}>Monthly Net Income (₹):</Text>
+                <TextInput
+                  style={styles.modalInput}
+                  value={newCustIncome}
+                  onChangeText={setNewCustIncome}
+                  placeholder="e.g. 50000"
+                  placeholderTextColor="#94a3b8"
+                  keyboardType="numeric"
+                />
 
                 {/* PAN Number */}
                 <Text style={styles.inputGroupLabel}>PAN Card Number:</Text>
@@ -3843,143 +3682,8 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
                   </Text>
                 </TouchableOpacity>
 
-                {/* Section 3: Employment & Financials */}
-                <Text style={[styles.formSectionHeading, { marginTop: 14 }]}>3. Employment & Financial Profile</Text>
-
-                {/* Employment Type */}
-                <Text style={styles.inputGroupLabel}>Employment Type:</Text>
-                <View style={styles.statusGrid}>
-                  {(['Salaried', 'Self Employed', 'Business Owner', 'Agriculturist', 'Others'] as const).map((emp) => {
-                    const isSelected = newCustEmployment === emp;
-                    return (
-                      <TouchableOpacity
-                        key={emp}
-                        style={[styles.statusOptionPill, isSelected && styles.statusOptionPillActive]}
-                        onPress={() => setNewCustEmployment(emp)}
-                        activeOpacity={0.7}
-                      >
-                        <Text style={[styles.statusOptionText, isSelected && styles.statusOptionTextActive]}>
-                          {emp}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-
-                {/* Monthly Income */}
-                <Text style={styles.inputGroupLabel}>Monthly Net Income (₹):</Text>
-                <TextInput
-                  style={styles.modalInput}
-                  value={newCustIncome}
-                  onChangeText={setNewCustIncome}
-                  placeholder="e.g. 50000"
-                  placeholderTextColor="#94a3b8"
-                  keyboardType="numeric"
-                />
-
-                {/* Employer / Company Name */}
-                <Text style={styles.inputGroupLabel}>Employer / Company Name:</Text>
-                <TextInput
-                  style={styles.modalInput}
-                  value={newCustCompanyName}
-                  onChangeText={setNewCustCompanyName}
-                  placeholder="e.g. Infosys, TCS, Self Business"
-                  placeholderTextColor="#94a3b8"
-                />
-
-                {/* Company Type & Work Exp */}
-                <View style={{ flexDirection: 'row', gap: 10 }}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.inputGroupLabel}>Company Type:</Text>
-                    <TextInput
-                      style={styles.modalInput}
-                      value={newCustCompanyType}
-                      onChangeText={setNewCustCompanyType}
-                      placeholder="Pvt Ltd / Govt / Prop"
-                      placeholderTextColor="#94a3b8"
-                    />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.inputGroupLabel}>Work Experience:</Text>
-                    <TextInput
-                      style={styles.modalInput}
-                      value={newCustWorkExp}
-                      onChangeText={setNewCustWorkExp}
-                      placeholder="e.g. 3 Years"
-                      placeholderTextColor="#94a3b8"
-                    />
-                  </View>
-                </View>
-
-                {/* Salary Bank */}
-                <Text style={styles.inputGroupLabel}>Primary / Salary Bank Account:</Text>
-                <TextInput
-                  style={styles.modalInput}
-                  value={newCustSalaryBank}
-                  onChangeText={setNewCustSalaryBank}
-                  placeholder="e.g. HDFC Bank, SBI, ICICI"
-                  placeholderTextColor="#94a3b8"
-                />
-
-                {/* Credit Card & CIBIL */}
-                <View style={{ flexDirection: 'row', gap: 10 }}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.inputGroupLabel}>Has Credit Card:</Text>
-                    <View style={{ flexDirection: 'row', gap: 6 }}>
-                      {['Yes', 'No'].map((opt) => (
-                        <TouchableOpacity
-                          key={opt}
-                          style={[
-                            styles.statusOptionPill,
-                            { flex: 1 },
-                            newCustHasCreditCard === opt && styles.statusOptionPillActive,
-                          ]}
-                          onPress={() => setNewCustHasCreditCard(opt)}
-                          activeOpacity={0.7}
-                        >
-                          <Text style={[styles.statusOptionText, newCustHasCreditCard === opt && styles.statusOptionTextActive]}>
-                            {opt}
-                          </Text>
-                        </TouchableOpacity>
-                      ))}
-                    </View>
-                  </View>
-
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.inputGroupLabel}>CIBIL Score:</Text>
-                    <TextInput
-                      style={styles.modalInput}
-                      value={newCustCibilScore}
-                      onChangeText={setNewCustCibilScore}
-                      placeholder="e.g. 750+"
-                      placeholderTextColor="#94a3b8"
-                    />
-                  </View>
-                </View>
-
-                {/* Registered Business & GST (if business) */}
-                <Text style={styles.inputGroupLabel}>Registered Business Name (If applicable):</Text>
-                <TextInput
-                  style={styles.modalInput}
-                  value={newCustBusinessName}
-                  onChangeText={setNewCustBusinessName}
-                  placeholder="e.g. Patil Enterprises"
-                  placeholderTextColor="#94a3b8"
-                />
-
-                <Text style={styles.inputGroupLabel}>GSTIN Number (Optional):</Text>
-                <TextInput
-                  style={styles.modalInput}
-                  value={newCustGst}
-                  onChangeText={setNewCustGst}
-                  placeholder="e.g. 27ABCDE1234F1Z5"
-                  placeholderTextColor="#94a3b8"
-                  autoCapitalize="characters"
-                  maxLength={15}
-                />
-
                 {/* Buttons */}
-                <View style={[styles.modalBtnRow, { marginTop: 20 }]}>
+                <View style={[styles.modalBtnRow, { marginTop: 16 }]}>
                   <TouchableOpacity
                     style={styles.modalCancelBtn}
                     onPress={() => setShowCreateCustomerModal(false)}
@@ -4525,17 +4229,40 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 10,
+    width: '100%',
+  },
+  listHeaderActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexShrink: 0,
   },
   listSectionTitle: {
     fontSize: 14,
     fontWeight: '900',
     color: '#0f172a',
   },
+  addCustomerBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingVertical: 5,
+    paddingHorizontal: 8,
+    backgroundColor: '#059669',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#059669',
+  },
+  addCustomerBtnText: {
+    fontSize: 11.5,
+    color: '#ffffff',
+    fontWeight: '800',
+  },
   refreshBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingVertical: 4,
+    paddingVertical: 5,
     paddingHorizontal: 8,
     backgroundColor: '#ffffff',
     borderRadius: 8,
@@ -4544,7 +4271,7 @@ const styles = StyleSheet.create({
   },
   refreshBtnText: {
     fontSize: 11.5,
-    color: colors.primary,
+    color: '#059669',
     fontWeight: '800',
   },
   emptyState: {
@@ -5244,215 +4971,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     gap: 8,
     marginTop: 4,
-  },
-  // 3-Line Menu Drawer Styles
-  menuDrawerBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 8,
-    backgroundColor: 'rgba(255, 255, 255, 0.18)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
-  },
-  menuDrawerOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.65)',
-    justifyContent: 'flex-start',
-  },
-  menuDrawerContent: {
-    width: '82%',
-    maxWidth: 320,
-    backgroundColor: '#ffffff',
-    height: '100%',
-    paddingTop: Platform.OS === 'ios' ? 48 : 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 4, height: 0 },
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-    elevation: 16,
-  },
-  drawerHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingBottom: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f1f5f9',
-  },
-  drawerIconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 8,
-    backgroundColor: '#0f172a',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  drawerTitle: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: '#0f172a',
-  },
-  drawerSub: {
-    fontSize: 11,
-    color: '#64748b',
-    fontWeight: '600',
-  },
-  drawerCloseBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#f1f5f9',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  drawerItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    gap: 12,
-  },
-  drawerItemActive: {
-    backgroundColor: '#f8fafc',
-    borderLeftWidth: 3.5,
-    borderLeftColor: '#0284c7',
-  },
-  drawerItemIconBox: {
-    width: 34,
-    height: 34,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  drawerItemText: {
-    flex: 1,
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#334155',
-  },
-  drawerItemTextActive: {
-    color: '#0f172a',
-    fontWeight: '800',
-  },
-  drawerBadge: {
-    backgroundColor: '#f1f5f9',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 12,
-  },
-  drawerBadgeText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#64748b',
-  },
-  drawerFooter: {
-    marginTop: 'auto',
-    padding: 16,
-    borderTopWidth: 1,
-    borderTopColor: '#f1f5f9',
-  },
-  drawerSettingsBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    backgroundColor: '#f8fafc',
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-  },
-  drawerSettingsText: {
-    fontSize: 12.5,
-    fontWeight: '700',
-    color: '#334155',
-  },
-
-  // Responsive List Header Actions
-  listActionsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    flexShrink: 0,
-  },
-  addCustCompactBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#059669',
-    borderColor: '#059669',
-    borderWidth: 1,
-    paddingVertical: 5,
-    paddingHorizontal: 8,
-    borderRadius: 8,
-    gap: 4,
-  },
-  addCustCompactText: {
-    fontSize: 11.5,
-    color: '#ffffff',
-    fontWeight: '800',
-  },
-  refreshCompactBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#ffffff',
-    borderColor: '#cbd5e1',
-    borderWidth: 1,
-    paddingVertical: 5,
-    paddingHorizontal: 8,
-    borderRadius: 8,
-    gap: 4,
-  },
-  refreshCompactText: {
-    fontSize: 11.5,
-    color: '#059669',
-    fontWeight: '700',
-  },
-
-  // Form Section Heading
-  formSectionHeading: {
-    fontSize: 13,
-    fontWeight: '900',
-    color: '#0f172a',
-    backgroundColor: '#f1f5f9',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 6,
-    marginBottom: 8,
-  },
-
-  // City Suggestions Dropdown Box
-  citySuggestionsBox: {
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: '#cbd5e1',
-    borderRadius: 8,
-    marginTop: 4,
-    marginBottom: 10,
-    maxHeight: 180,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.15,
-    shadowRadius: 5,
-    elevation: 6,
-    overflow: 'hidden',
-  },
-  citySuggestionItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingVertical: 9,
-    paddingHorizontal: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f1f5f9',
-  },
-  citySuggestionText: {
-    fontSize: 12,
-    color: '#0f172a',
-    fontWeight: '600',
-    flex: 1,
   },
   kycToggleText: {
     fontSize: 12.5,

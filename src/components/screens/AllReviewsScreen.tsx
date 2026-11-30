@@ -47,6 +47,16 @@ export const AllReviewsScreen: React.FC<AllReviewsScreenProps> = ({ onBack }) =>
     Linking.openURL(data.googleMapsUrl || 'https://maps.app.goo.gl/iYig6psGSP5hQYdS9');
   };
 
+  const handleOpenWriteReview = () => {
+    const directUrl =
+      data.writeReviewUrl ||
+      process.env.EXPO_PUBLIC_GOOGLE_WRITE_REVIEW_URL ||
+      'https://search.google.com/local/writereview?placeid=ChIJLy2Wo0HW0TsRiEKAhjtJx9U';
+    Linking.openURL(directUrl).catch(() => {
+      handleOpenGoogleMaps();
+    });
+  };
+
   const totalReviewsCount = data.reviews.length;
   const totalPages = Math.ceil(totalReviewsCount / PAGE_SIZE) || 1;
 
@@ -300,7 +310,7 @@ export const AllReviewsScreen: React.FC<AllReviewsScreenProps> = ({ onBack }) =>
         </View>
         <TouchableOpacity
           style={styles.writeReviewBtn}
-          onPress={handleOpenGoogleMaps}
+          onPress={handleOpenWriteReview}
           activeOpacity={0.85}
         >
           <Text style={styles.writeReviewText}>Write Review</Text>

@@ -28,7 +28,10 @@ export const RateUsScreen: React.FC = () => {
   };
 
   const handleOpenGoogle = () => {
-    Linking.openURL('https://search.google.com/local/writereview?placeid=ChIJLoanPointNanded').catch(() => {
+    const directReviewUrl =
+      process.env.EXPO_PUBLIC_GOOGLE_WRITE_REVIEW_URL ||
+      'https://search.google.com/local/writereview?placeid=ChIJLy2Wo0HW0TsRiEKAhjtJx9U';
+    Linking.openURL(directReviewUrl).catch(() => {
       Alert.alert('Link', 'Could not open browser for review link.');
     });
   };
