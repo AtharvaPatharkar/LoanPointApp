@@ -125,6 +125,7 @@ export interface ProfileKycFormData {
   permLandmark: string;
   permCity: string;
   permPin: string;
+  [key: string]: any;
 }
 
 interface ProfileKycStepsContentProps {
@@ -183,59 +184,61 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
   const [permPin, setPermPin] = useState<string>(kyc.permPin || '');
 
   // Bank Account Details
-  const [bankName, setBankName] = useState<string>(user?.salaryBank || 'State Bank of India (SBI)');
-  const [branchDetails, setBranchDetails] = useState<string>('');
-  const [accountNumber, setAccountNumber] = useState<string>('');
-  const [accountType, setAccountType] = useState<string>('Savings Account');
-  const [accountSince, setAccountSince] = useState<string>('');
+  const [bankName, setBankName] = useState<string>(kyc.bankName || user?.salaryBank || 'State Bank of India (SBI)');
+  const [branchDetails, setBranchDetails] = useState<string>(kyc.branchDetails || '');
+  const [accountNumber, setAccountNumber] = useState<string>(kyc.accountNumber || '');
+  const [accountType, setAccountType] = useState<string>(kyc.accountType || 'Savings Account');
+  const [accountSince, setAccountSince] = useState<string>(kyc.accountSince || '');
 
   // 2 Local References
-  const [ref1Name, setRef1Name] = useState<string>('');
-  const [ref1Mobile, setRef1Mobile] = useState<string>('');
-  const [ref1Relation, setRef1Relation] = useState<string>('Friend');
-  const [ref1Designation, setRef1Designation] = useState<string>('');
-  const [ref1State, setRef1State] = useState<string>('');
-  const [ref1City, setRef1City] = useState<string>('');
+  const [ref1Name, setRef1Name] = useState<string>(kyc.ref1Name || '');
+  const [ref1Mobile, setRef1Mobile] = useState<string>(kyc.ref1Mobile || '');
+  const [ref1Relation, setRef1Relation] = useState<string>(kyc.ref1Relation || 'Friend');
+  const [ref1Designation, setRef1Designation] = useState<string>(kyc.ref1Designation || '');
+  const [ref1State, setRef1State] = useState<string>(kyc.ref1State || '');
+  const [ref1City, setRef1City] = useState<string>(kyc.ref1City || '');
 
-  const [ref2Name, setRef2Name] = useState<string>('');
-  const [ref2Mobile, setRef2Mobile] = useState<string>('');
-  const [ref2Relation, setRef2Relation] = useState<string>('Colleague');
-  const [ref2Designation, setRef2Designation] = useState<string>('');
-  const [ref2State, setRef2State] = useState<string>('');
-  const [ref2City, setRef2City] = useState<string>('');
+  const [ref2Name, setRef2Name] = useState<string>(kyc.ref2Name || '');
+  const [ref2Mobile, setRef2Mobile] = useState<string>(kyc.ref2Mobile || '');
+  const [ref2Relation, setRef2Relation] = useState<string>(kyc.ref2Relation || 'Colleague');
+  const [ref2Designation, setRef2Designation] = useState<string>(kyc.ref2Designation || '');
+  const [ref2State, setRef2State] = useState<string>(kyc.ref2State || '');
+  const [ref2City, setRef2City] = useState<string>(kyc.ref2City || '');
 
   // Salaried Employment Details
-  const [officeName, setOfficeName] = useState<string>(user?.companyName || '');
-  const [officeLine1, setOfficeLine1] = useState<string>('');
-  const [officeLine2, setOfficeLine2] = useState<string>('');
-  const [officeLandmark, setOfficeLandmark] = useState<string>('');
-  const [officeCity, setOfficeCity] = useState<string>('');
-  const [officePin, setOfficePin] = useState<string>('');
-  const [designation, setDesignation] = useState<string>('');
-  const [dateOfJoining, setDateOfJoining] = useState<string>('');
+  const [officeName, setOfficeName] = useState<string>(kyc.officeName || user?.companyName || '');
+  const [officeLine1, setOfficeLine1] = useState<string>(kyc.officeLine1 || '');
+  const [officeLine2, setOfficeLine2] = useState<string>(kyc.officeLine2 || '');
+  const [officeLandmark, setOfficeLandmark] = useState<string>(kyc.officeLandmark || '');
+  const [officeState, setOfficeState] = useState<string>(kyc.officeState || '');
+  const [officeCity, setOfficeCity] = useState<string>(kyc.officeCity || '');
+  const [officePin, setOfficePin] = useState<string>(kyc.officePin || '');
+  const [designation, setDesignation] = useState<string>(kyc.designation || '');
+  const [dateOfJoining, setDateOfJoining] = useState<string>(kyc.dateOfJoining || '');
   const [salariedMonthlyIncome, setSalariedMonthlyIncome] = useState<string>(
     user?.monthlyIncome ? String(user.monthlyIncome) : ''
   );
-  const [reportingAuthName, setReportingAuthName] = useState<string>('');
-  const [reportingAuthMobile, setReportingAuthMobile] = useState<string>('');
-  const [reportingAuthDesignation, setReportingAuthDesignation] = useState<string>('');
+  const [reportingAuthName, setReportingAuthName] = useState<string>(kyc.reportingAuthName || '');
+  const [reportingAuthMobile, setReportingAuthMobile] = useState<string>(kyc.reportingAuthMobile || '');
+  const [reportingAuthDesignation, setReportingAuthDesignation] = useState<string>(kyc.reportingAuthDesignation || '');
 
   // Self Employed Business Details
-  const [selfEmpDesignation, setSelfEmpDesignation] = useState<string>('Owner');
-  const [businessName, setBusinessName] = useState<string>(user?.registeredBusiness || '');
-  const [businessType, setBusinessType] = useState<string>('Proprietorship');
-  const [businessCategory, setBusinessCategory] = useState<string>('Trading / Wholesale / Retail');
-  const [bizLine1, setBizLine1] = useState<string>('');
-  const [bizLine2, setBizLine2] = useState<string>('');
-  const [bizLandmark, setBizLandmark] = useState<string>('');
-  const [bizCity, setBizCity] = useState<string>('');
-  const [bizPin, setBizPin] = useState<string>('');
-  const [bizPremises, setBizPremises] = useState<string>('Owned');
-  const [bizStartDate, setBizStartDate] = useState<string>('');
-  const [bizMonthlyIncome, setBizMonthlyIncome] = useState<string>('');
-  const [hasUdyam, setHasUdyam] = useState<string>('No');
-  const [hasGst, setHasGst] = useState<string>('No');
-  const [bizEmail, setBizEmail] = useState<string>('');
+  const [selfEmpDesignation, setSelfEmpDesignation] = useState<string>(kyc.selfEmpDesignation || 'Owner');
+  const [businessName, setBusinessName] = useState<string>(kyc.businessName || user?.registeredBusiness || '');
+  const [businessType, setBusinessType] = useState<string>(kyc.businessType || 'Proprietorship');
+  const [businessCategory, setBusinessCategory] = useState<string>(kyc.businessCategory || 'Trading / Wholesale / Retail');
+  const [bizLine1, setBizLine1] = useState<string>(kyc.bizLine1 || '');
+  const [bizLine2, setBizLine2] = useState<string>(kyc.bizLine2 || '');
+  const [bizLandmark, setBizLandmark] = useState<string>(kyc.bizLandmark || '');
+  const [bizState, setBizState] = useState<string>(kyc.bizState || '');
+  const [bizCity, setBizCity] = useState<string>(kyc.bizCity || '');
+  const [bizPin, setBizPin] = useState<string>(kyc.bizPin || '');
+  const [bizPremises, setBizPremises] = useState<string>(kyc.bizPremises || 'Owned');
+  const [bizStartDate, setBizStartDate] = useState<string>(kyc.bizStartDate || '');
+  const [bizMonthlyIncome, setBizMonthlyIncome] = useState<string>(kyc.bizMonthlyIncome || '');
+  const [hasUdyam, setHasUdyam] = useState<string>(kyc.hasUdyam || 'No');
+  const [hasGst, setHasGst] = useState<string>(kyc.hasGst || 'No');
+  const [bizEmail, setBizEmail] = useState<string>(kyc.bizEmail || '');
 
   // Auto-calculate Business Vintage from bizStartDate
   const bizVintage = React.useMemo(() => {
@@ -273,6 +276,23 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
     setActiveDropdown((prev) => (prev === key ? null : key));
   };
 
+  const lookupPincode = async (
+    pin: string,
+    onFound: (foundState: string, foundCity: string) => void
+  ) => {
+    if (pin.length !== 6) return;
+    try {
+      const res = await fetch(`https://api.postalpincode.in/pincode/${pin}`);
+      const json = await res.json();
+      const postOffice = json?.[0]?.PostOffice?.[0];
+      if (postOffice?.State && postOffice?.District) {
+        onFound(postOffice.State, postOffice.District);
+      }
+    } catch {
+      // Ignore network errors on pincode lookup
+    }
+  };
+
   const handleFinalSave = () => {
     onSaveProfile({
       name: name.trim(),
@@ -304,6 +324,57 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
       permLandmark: permLandmark.trim(),
       permCity: permCity.trim(),
       permPin: permPin.replace(/\D/g, '').slice(0, 6),
+      // Salaried
+      officeName: officeName.trim(),
+      officeLine1: officeLine1.trim(),
+      officeLine2: officeLine2.trim(),
+      officeLandmark: officeLandmark.trim(),
+      officeState,
+      officeCity,
+      officePin,
+      designation: designation.trim(),
+      dateOfJoining,
+      salariedMonthlyIncome,
+      reportingAuthName: reportingAuthName.trim(),
+      reportingAuthMobile,
+      reportingAuthDesignation: reportingAuthDesignation.trim(),
+      // Self Employed Business
+      selfEmpDesignation,
+      businessName: businessName.trim(),
+      businessType,
+      businessCategory,
+      bizLine1: bizLine1.trim(),
+      bizLine2: bizLine2.trim(),
+      bizLandmark: bizLandmark.trim(),
+      bizState,
+      bizCity,
+      bizPin,
+      bizPremises,
+      bizStartDate,
+      bizVintage,
+      bizMonthlyIncome,
+      hasUdyam,
+      hasGst,
+      bizEmail: bizEmail.trim(),
+      // Bank
+      bankName,
+      branchDetails: branchDetails.trim(),
+      accountNumber: accountNumber.trim(),
+      accountType,
+      accountSince: accountSince.trim(),
+      // References
+      ref1Name: ref1Name.trim(),
+      ref1Mobile,
+      ref1Relation,
+      ref1Designation: ref1Designation.trim(),
+      ref1State,
+      ref1City,
+      ref2Name: ref2Name.trim(),
+      ref2Mobile,
+      ref2Relation,
+      ref2Designation: ref2Designation.trim(),
+      ref2State,
+      ref2City,
     });
   };
 
@@ -404,14 +475,76 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
               <Text style={styles.label}>4. Landmark</Text>
               <TextInput style={styles.input} value={officeLandmark} onChangeText={setOfficeLandmark} placeholder="Nearby landmark" />
 
-              <Text style={styles.label}>5. City (All India Cities)</Text>
-              <TextInput style={styles.input} value={officeCity} onChangeText={setOfficeCity} placeholder="Enter office city" />
+              <Text style={styles.label}>5. State (India)</Text>
+              <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('officeState')}>
+                <Text style={[styles.selectText, !officeState && { color: '#94a3b8' }]}>
+                  {officeState || 'Select State'}
+                </Text>
+                <Ionicons name="chevron-down" size={16} color={colors.primary} />
+              </TouchableOpacity>
+              {activeDropdown === 'officeState' && (
+                <View style={styles.dropdownCard}>
+                  <ScrollView style={{ maxHeight: 150 }} nestedScrollEnabled>
+                    {cityLocationService.getStates().map((st) => (
+                      <TouchableOpacity
+                        key={`off-st-${st}`}
+                        style={styles.dropdownOption}
+                        onPress={() => {
+                          setOfficeState(st);
+                          setOfficeCity('');
+                          setActiveDropdown('officeCity');
+                        }}
+                      >
+                        <Text style={styles.dropdownText}>{st}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                </View>
+              )}
 
-              <Text style={styles.label}>PIN Code (6-digit)</Text>
+              <Text style={styles.label}>City (All India Cities)</Text>
+              <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('officeCity')}>
+                <Text style={[styles.selectText, !officeCity && { color: '#94a3b8' }]}>
+                  {officeCity || 'Select City'}
+                </Text>
+                <Ionicons name="chevron-down" size={16} color={colors.primary} />
+              </TouchableOpacity>
+              {activeDropdown === 'officeCity' && (
+                <View style={styles.dropdownCard}>
+                  <ScrollView style={{ maxHeight: 150 }} nestedScrollEnabled>
+                    {(officeState
+                      ? cityLocationService.getDistrictsByState(officeState)
+                      : cityLocationService.searchSuggestions('a', 30)
+                    ).map((item, idx) => (
+                      <TouchableOpacity
+                        key={`off-c-${item.city}-${idx}`}
+                        style={styles.dropdownOption}
+                        onPress={() => {
+                          setOfficeCity(item.city);
+                          setActiveDropdown(null);
+                        }}
+                      >
+                        <Text style={styles.dropdownText}>{item.city}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                </View>
+              )}
+
+              <Text style={styles.label}>PIN Code (6-digit — auto-fills State &amp; City)</Text>
               <TextInput
                 style={styles.input}
                 value={officePin}
-                onChangeText={(t) => setOfficePin(t.replace(/\D/g, '').slice(0, 6))}
+                onChangeText={(t) => {
+                  const clean = t.replace(/\D/g, '').slice(0, 6);
+                  setOfficePin(clean);
+                  if (clean.length === 6) {
+                    lookupPincode(clean, (st, ct) => {
+                      setOfficeState(st);
+                      setOfficeCity(ct);
+                    });
+                  }
+                }}
                 placeholder="6-digit PIN"
                 keyboardType="numeric"
                 maxLength={6}
@@ -492,14 +625,76 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
               <Text style={styles.label}>6. Landmark</Text>
               <TextInput style={styles.input} value={bizLandmark} onChangeText={setBizLandmark} placeholder="Nearby landmark" />
 
-              <Text style={styles.label}>7. City (All India Cities)</Text>
-              <TextInput style={styles.input} value={bizCity} onChangeText={setBizCity} placeholder="Enter business city" />
+              <Text style={styles.label}>7. State (India)</Text>
+              <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('bizState')}>
+                <Text style={[styles.selectText, !bizState && { color: '#94a3b8' }]}>
+                  {bizState || 'Select State'}
+                </Text>
+                <Ionicons name="chevron-down" size={16} color={colors.primary} />
+              </TouchableOpacity>
+              {activeDropdown === 'bizState' && (
+                <View style={styles.dropdownCard}>
+                  <ScrollView style={{ maxHeight: 150 }} nestedScrollEnabled>
+                    {cityLocationService.getStates().map((st) => (
+                      <TouchableOpacity
+                        key={`biz-st-${st}`}
+                        style={styles.dropdownOption}
+                        onPress={() => {
+                          setBizState(st);
+                          setBizCity('');
+                          setActiveDropdown('bizCity');
+                        }}
+                      >
+                        <Text style={styles.dropdownText}>{st}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                </View>
+              )}
 
-              <Text style={styles.label}>8. PIN Code (6-digit)</Text>
+              <Text style={styles.label}>City (All India Cities)</Text>
+              <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('bizCity')}>
+                <Text style={[styles.selectText, !bizCity && { color: '#94a3b8' }]}>
+                  {bizCity || 'Select City'}
+                </Text>
+                <Ionicons name="chevron-down" size={16} color={colors.primary} />
+              </TouchableOpacity>
+              {activeDropdown === 'bizCity' && (
+                <View style={styles.dropdownCard}>
+                  <ScrollView style={{ maxHeight: 150 }} nestedScrollEnabled>
+                    {(bizState
+                      ? cityLocationService.getDistrictsByState(bizState)
+                      : cityLocationService.searchSuggestions('a', 30)
+                    ).map((item, idx) => (
+                      <TouchableOpacity
+                        key={`biz-c-${item.city}-${idx}`}
+                        style={styles.dropdownOption}
+                        onPress={() => {
+                          setBizCity(item.city);
+                          setActiveDropdown(null);
+                        }}
+                      >
+                        <Text style={styles.dropdownText}>{item.city}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                </View>
+              )}
+
+              <Text style={styles.label}>8. PIN Code (6-digit — auto-fills State &amp; City)</Text>
               <TextInput
                 style={styles.input}
                 value={bizPin}
-                onChangeText={(t) => setBizPin(t.replace(/\D/g, '').slice(0, 6))}
+                onChangeText={(t) => {
+                  const clean = t.replace(/\D/g, '').slice(0, 6);
+                  setBizPin(clean);
+                  if (clean.length === 6) {
+                    lookupPincode(clean, (st, ct) => {
+                      setBizState(st);
+                      setBizCity(ct);
+                    });
+                  }
+                }}
                 placeholder="6-digit PIN"
                 keyboardType="numeric"
                 maxLength={6}
