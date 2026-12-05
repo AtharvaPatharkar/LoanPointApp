@@ -21,8 +21,8 @@ export const SixDigitOtpInput: React.FC<SixDigitOtpInputProps> = ({
 }) => {
   const inputRefs = useRef<Array<any>>([]);
 
-  // Break input value into 6 separate character boxes
-  const digits = Array.from({ length: 6 }, (_, index) => value[index] || '');
+  // Break input value into 4 separate character boxes
+  const digits = Array.from({ length: 4 }, (_, index) => value[index] || '');
 
   useEffect(() => {
     if (autoFocus && inputRefs.current[0]) {
@@ -37,10 +37,10 @@ export const SixDigitOtpInput: React.FC<SixDigitOtpInputProps> = ({
     const cleanNumbers = text.replace(/\D/g, '');
 
     if (cleanNumbers.length > 1) {
-      const newOtp = cleanNumbers.slice(0, 6);
+      const newOtp = cleanNumbers.slice(0, 4);
       onChangeOtp(newOtp);
 
-      const nextFocusIndex = Math.min(newOtp.length, 5);
+      const nextFocusIndex = Math.min(newOtp.length, 3);
       inputRefs.current[nextFocusIndex]?.focus();
       return;
     }
@@ -48,11 +48,11 @@ export const SixDigitOtpInput: React.FC<SixDigitOtpInputProps> = ({
     // Single digit input
     const newDigits = [...digits];
     newDigits[index] = cleanNumbers;
-    const combinedOtp = newDigits.join('').slice(0, 6);
+    const combinedOtp = newDigits.join('').slice(0, 4);
     onChangeOtp(combinedOtp);
 
     // If a digit was entered, automatically focus next box
-    if (cleanNumbers && index < 5) {
+    if (cleanNumbers && index < 3) {
       inputRefs.current[index + 1]?.focus();
     }
   };

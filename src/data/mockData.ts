@@ -304,19 +304,7 @@ export const DEFAULT_NOTIFICATION_PREFS: NotificationPreferences = {
   },
 };
 
-export const INITIAL_COMPLAINTS: ComplaintTicket[] = [
-  {
-    id: 'LP-TKT-3108',
-    category: 'Document Re-upload Query',
-    subject: 'Clarification regarding municipal layout map format',
-    description: 'Wanted confirmation if municipal council blueprint stamp needs to be visible in color scan.',
-    status: 'Resolved',
-    createdAt: '16 Oct 2026',
-    updatedAt: '17 Oct 2026',
-    assignedTo: 'Arvind Patil',
-    resolutionRemarks: 'Contacted customer via phone; color scanned PDF received and approved by legal team.',
-  },
-];
+export const INITIAL_COMPLAINTS: ComplaintTicket[] = [];
 
 export const INITIAL_REFERRALS: ReferralRecord[] = [];
 

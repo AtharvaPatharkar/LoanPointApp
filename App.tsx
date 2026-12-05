@@ -1,8 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { StyleSheet, View, Platform } from 'react-native';
+import React, { useState, useEffect, useCallback } from 'react';
+import { StyleSheet, View, Text, TouchableOpacity, Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Linking from 'expo-linking';
+import * as LocalAuthentication from 'expo-local-authentication';
+import { Ionicons } from '@expo/vector-icons';
 import { UserProfile, LoanApplication, LoanCategory, LoanType } from './src/types';
 
 // Web Reset: Remove default web browser outline and border from all inputs
@@ -82,6 +84,40 @@ function MainApp() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(
     authService.getAuthState().isAuthenticated
   );
+  const [isAppLocked, setIsAppLocked] = useState<boolean>(
+    Platform.OS !== 'web' && authService.getAuthState().isAuthenticated
+  );
+
+  const unlockWithScreenLock = useCallback(async () => {
+    if (Platform.OS === 'web') {
+      setIsAppLocked(false);
+      return;
+    }
+    try {
+      const hasHardware = await LocalAuthentication.hasHardwareAsync();
+      const isEnrolled = await LocalAuthentication.isEnrolledAsync();
+      if (!hasHardware || !isEnrolled) {
+        setIsAppLocked(false);
+        return;
+      }
+      const result = await LocalAuthentication.authenticateAsync({
+        promptMessage: 'Unlock LoanPoint',
+        fallbackLabel: 'Use Screen Lock',
+        disableDeviceFallback: false,
+      });
+      if (result.success) {
+        setIsAppLocked(false);
+      }
+    } catch {
+      // Keep locked so user can retry or logout
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isAuthenticated && isAppLocked) {
+      unlockWithScreenLock();
+    }
+  }, [isAuthenticated, isAppLocked, unlockWithScreenLock]);
   const [currentTab, setCurrentTab] = useState<TabType>('home');
   const [activeSubScreen, setActiveSubScreen] = useState<string | null>(null);
   const [subScreenHistory, setSubScreenHistory] = useState<string[]>([]);
@@ -295,12 +331,36 @@ function MainApp() {
     setActiveSubScreen(null);
     setSubScreenHistory([]);
     setCurrentTab('home');
+    setIsAppLocked(false);
   };
 
   return (
     <View style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <StatusBar style="dark" />
-      {!isAuthenticated ? (
+      {isAuthenticated && isAppLocked ? (
+        <View style={{ flex: 1, backgroundColor: '#f8fafc', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+          <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: '#e6f6fc', alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
+            <Ionicons name="lock-closed" size={34} color="#075665" />
+          </View>
+          <Text style={{ fontSize: 20, fontWeight: '800', color: '#0b2027', marginBottom: 6 }}>
+            LoanPoint is Locked
+          </Text>
+          <Text style={{ fontSize: 13.5, color: '#526671', textAlign: 'center', marginBottom: 24, lineHeight: 20 }}>
+            Unlock with your phone&apos;s Fingerprint, Face ID, PIN, or Pattern to continue.
+          </Text>
+          <TouchableOpacity
+            onPress={unlockWithScreenLock}
+            activeOpacity={0.85}
+            style={{ backgroundColor: '#075665', paddingVertical: 14, paddingHorizontal: 28, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 }}
+          >
+            <Ionicons name="finger-print" size={20} color="#ffffff" />
+            <Text style={{ color: '#ffffff', fontSize: 15, fontWeight: '700' }}>Unlock Now</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={handleLogout} activeOpacity={0.7}>
+            <Text style={{ color: '#008ecc', fontSize: 13.5, fontWeight: '700' }}>Logout / Switch Account</Text>
+          </TouchableOpacity>
+        </View>
+      ) : !isAuthenticated ? (
         <AuthScreens
           initialReferralCode={incomingReferralCode}
           onAuthSuccess={(authedUser) => {

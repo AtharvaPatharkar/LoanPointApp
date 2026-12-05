@@ -42,7 +42,6 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
   const [mobileNumber, setMobileNumber] = useState<string>('');
   const [emailAddress, setEmailAddress] = useState<string>('');
   const [employmentType, setEmploymentType] = useState<'Salaried' | 'Self Employed' | 'Business Owner' | 'Agriculturist' | 'Others'>('Salaried');
-  const [monthlyIncome, setMonthlyIncome] = useState<string>('');
   const [referredByCode, setReferredByCode] = useState<string>(initialReferralCode);
   const [isVerifyingReferral, setIsVerifyingReferral] = useState<boolean>(false);
   const [referralStatus, setReferralStatus] = useState<'idle' | 'verified' | 'invalid'>('idle');
@@ -110,10 +109,6 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
   const isEmailValid = !isEmailEntered || validateEmail(emailAddress);
   const emailDomainSuggestions = isEmailEntered ? getEmailDomainSuggestions(emailAddress) : [];
 
-  // Monthly Net Income Validation
-  const incomeValidation = validateMonthlyIncome(monthlyIncome);
-  const isIncomeValid = incomeValidation.isValid;
-
   // Referral code check: if user entered a referral code, it must be verified before proceeding
   const isReferralValidOrEmpty =
     !referredByCode.trim() || referralStatus === 'verified';
@@ -125,7 +120,6 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
     isNameValid &&
     isMobileValid &&
     isEmailValid &&
-    isIncomeValid &&
     agreeToTerms &&
     isReferralValidOrEmpty;
 
@@ -142,10 +136,6 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
     }
     if (isEmailEntered && !isEmailValid) {
       setErrorMessage('Please enter a valid email address (e.g. name@domain.com)');
-      return;
-    }
-    if (!isIncomeValid) {
-      setErrorMessage(incomeValidation.error || 'Please enter a valid monthly net income');
       return;
     }
     if (referredByCode.trim() && referralStatus !== 'verified') {
@@ -167,7 +157,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
         name: fullName.trim(),
         email: emailAddress.trim() || undefined,
         employmentType,
-        monthlyIncome: incomeValidation.value || 0,
+        monthlyIncome: 0,
         referralCode: verifiedRefBy,
       });
       setIsOtpStep(true);
@@ -189,7 +179,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
         name: fullName.trim(),
         email: emailAddress.trim() || undefined,
         employmentType,
-        monthlyIncome: incomeValidation.value || 0,
+        monthlyIncome: 0,
         referralCode: verifiedRefBy,
       };
 
@@ -248,12 +238,6 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
               <Text style={styles.successDetailValue}>{registrationSuccessUser.employmentType}</Text>
             </View>
             <View style={styles.successDetailRow}>
-              <Text style={styles.successDetailLabel}>Monthly Income</Text>
-              <Text style={styles.successDetailValue}>
-                {registrationSuccessUser.monthlyIncome > 0 ? `₹${registrationSuccessUser.monthlyIncome.toLocaleString('en-IN')}` : 'Not provided'}
-              </Text>
-            </View>
-            <View style={styles.successDetailRow}>
               <Text style={styles.successDetailLabel}>Customer ID & Code</Text>
               <Text style={[styles.successDetailValue, { color: colors.primary, fontWeight: '800' }]}>
                 {registrationSuccessUser.referralCode || registrationSuccessUser.id}
@@ -298,7 +282,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
               <Ionicons name="person-outline" size={18} color={isNameValid ? colors.primary : '#94a3b8'} style={styles.inputIcon} />
               <TextInput
                 style={styles.textInput}
-                placeholder="e.g. Rahul V. Sharma"
+                placeholder="e.g. Full Legal Name"
                 placeholderTextColor="#94a3b8"
                 value={fullName}
                 onChangeText={setFullName}
@@ -506,55 +490,6 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
             )}
           </View>
 
-          {/* Monthly Net Income (₹) with Red Line Error Validation */}
-          <View style={styles.inputGroup}>
-
-            <View style={styles.labelRow}>
-              <Text style={styles.inputLabel}>Monthly Net Income (₹)</Text>
-              <Text style={styles.requiredTag}>Required</Text>
-            </View>
-            <View
-              style={[
-                styles.inputWrapper,
-                isIncomeValid && styles.inputWrapperActive,
-                !isIncomeValid && styles.inputWrapperError,
-              ]}
-            >
-              <Text
-                style={[
-                  styles.currencySymbolText,
-                  !isIncomeValid && { color: '#dc2626' },
-                ]}
-              >
-                ₹
-              </Text>
-              <TextInput
-                style={[styles.textInput, !isIncomeValid && { color: '#dc2626' }]}
-                placeholder="Enter monthly income (e.g. 50000)"
-                placeholderTextColor="#94a3b8"
-                keyboardType="numeric"
-                value={monthlyIncome}
-                onChangeText={setMonthlyIncome}
-              />
-              {isIncomeValid && (
-                <Ionicons name="checkmark-circle" size={18} color="#16a34a" />
-              )}
-              {!isIncomeValid && (
-                <Ionicons name="alert-circle" size={18} color="#dc2626" />
-              )}
-            </View>
-
-            {/* Red Line Error Alert for Monthly Income */}
-            {!isIncomeValid && (
-              <View style={styles.cityErrorAlert}>
-                <Ionicons name="alert-circle" size={15} color="#dc2626" />
-                <Text style={styles.cityErrorAlertText}>
-                  {incomeValidation.error || 'Please enter a valid monthly income (min ₹10,000)'}
-                </Text>
-              </View>
-            )}
-          </View>
-
           {/* Referred By Code Field with Real-Time Validation */}
           <View style={styles.inputGroup}>
             <View style={styles.labelRow}>
@@ -587,15 +522,15 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
                   referralStatus === 'verified' && { color: '#15803d' },
                   referralStatus === 'invalid' && { color: '#dc2626' },
                 ]}
-                placeholder="e.g. LP8X2K9M"
+                placeholder="e.g. 9876543210 (10-digit mobile)"
                 placeholderTextColor="#94a3b8"
-                autoCapitalize="characters"
-                maxLength={8}
+                keyboardType="numeric"
+                maxLength={10}
                 value={referredByCode}
                 onChangeText={(t) => {
-                  const upper = t.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
-                  setReferredByCode(upper);
-                  if (upper.length === 0) {
+                  const digits = t.replace(/\D/g, '').slice(0, 10);
+                  setReferredByCode(digits);
+                  if (digits.length === 0) {
                     setReferralStatus('idle');
                     setReferralFeedback('');
                     setReferrerName('');
@@ -607,7 +542,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
               />
 
               {/* Verify Action Button / Status Badge */}
-              {referredByCode.trim().length === 8 && (
+              {referredByCode.trim().length === 10 && (
                 <TouchableOpacity
                   style={[
                     styles.verifyReferralBtn,
@@ -726,7 +661,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
             <Text style={styles.channelBadgeText}>WhatsApp Verification</Text>
           </View>
 
-          <Text style={styles.otpTitle}>Enter 6-Digit Code</Text>
+          <Text style={styles.otpTitle}>Enter 4-Digit Code</Text>
           <Text style={styles.otpSubtitle}>
             We've sent a verification code to WhatsApp number <Text style={{ fontWeight: '700', color: '#0f172a' }}>+91 {mobileNumber}</Text>
           </Text>
@@ -746,9 +681,9 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
           )}
 
           <TouchableOpacity
-            style={[styles.verifyOtpBtn, (isLoading || otpCode.length < 6) && styles.primaryBtnDisabled]}
+            style={[styles.verifyOtpBtn, (isLoading || otpCode.length < 4) && styles.primaryBtnDisabled]}
             onPress={handleVerifyAndCompleteSignUp}
-            disabled={isLoading || otpCode.length < 6}
+            disabled={isLoading || otpCode.length < 4}
             activeOpacity={0.85}
           >
             {isLoading ? (

@@ -157,20 +157,7 @@ export class LoanService {
     const seq = String(Math.floor(10 + Math.random() * 900)).padStart(4, '0');
     const generatedId = `${prefix}-${yyyy}${mm}${dd}-${seq}`;
 
-    let detectedBank = params.bankName;
-    if (!detectedBank) {
-      const defaultBanks: Record<string, string> = {
-        home: 'HDFC Bank',
-        personal: 'ICICI Bank',
-        business: 'State Bank of India',
-        car: 'Axis Bank',
-        education: 'Canara Bank',
-        agriculture: 'State Bank of India',
-        mortgage: 'HDFC Bank',
-        mudra: 'Bank of Maharashtra',
-      };
-      detectedBank = defaultBanks[params.loanType] || 'State Bank of India';
-    }
+    let detectedBank = params.bankName || 'Under Review / Not Assigned';
 
     const cleanAadhaar = params.aadhaarNumber ? String(params.aadhaarNumber).replace(/\D/g, '') : '';
     const fullAadhaar = cleanAadhaar.length === 12 ? cleanAadhaar : (params.aadhaar_number || null);
@@ -431,17 +418,7 @@ export class LoanService {
         })
       : parsedData.statusUpdatedDate || 'Recently';
 
-    const defaultBanks: Record<string, string> = {
-      home: 'HDFC Bank',
-      personal: 'ICICI Bank',
-      business: 'State Bank of India',
-      car: 'Axis Bank',
-      education: 'Canara Bank',
-      agriculture: 'State Bank of India',
-      mortgage: 'HDFC Bank',
-      mudra: 'Bank of Maharashtra',
-    };
-    const detectedBank = parsedData.bankName || defaultBanks[r.loan_type] || 'State Bank of India';
+    const detectedBank = parsedData.bankName || 'Under Review / Not Assigned';
 
     const userDocs = typeof r.u_documents === 'string' ? JSON.parse(r.u_documents) : r.u_documents || [];
     const loanDocs = parsedData.documents || [];

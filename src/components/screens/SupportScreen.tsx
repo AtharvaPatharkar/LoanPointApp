@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Linking from 'expo-linking';
-import { COMPANY_INFO, INITIAL_COMPLAINTS } from '../../data/mockData';
+import { COMPANY_INFO } from '../../data/mockData';
 import { ComplaintTicket, CallbackRequest, UserProfile } from '../../types';
 import { crmService } from '../../services/crmService';
 import { colors } from '../../theme/colors';
@@ -36,7 +36,7 @@ export const SupportScreen: React.FC<SupportScreenProps> = ({ user }) => {
   const [complaintCategory, setComplaintCategory] = useState<string>('Document Clarification');
   const [complaintSubject, setComplaintSubject] = useState<string>('');
   const [complaintDesc, setComplaintDesc] = useState<string>('');
-  const [complaintsList, setComplaintsList] = useState<ComplaintTicket[]>(INITIAL_COMPLAINTS);
+  const [complaintsList, setComplaintsList] = useState<ComplaintTicket[]>([]);
   const [submittedTicketId, setSubmittedTicketId] = useState<string | null>(null);
   const [isSubmittingComplaint, setIsSubmittingComplaint] = useState<boolean>(false);
 

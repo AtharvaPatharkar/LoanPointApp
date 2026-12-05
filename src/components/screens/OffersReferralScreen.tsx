@@ -1442,7 +1442,7 @@ export const OffersReferralScreen: React.FC<OffersReferralScreenProps> = ({
               <Ionicons name="person-outline" size={18} color="#64748b" style={styles.fieldIcon} />
               <TextInput
                 style={styles.textInput}
-                placeholder="e.g. Rahul Deshmukh"
+                placeholder="e.g. Friend's Full Legal Name"
                 placeholderTextColor="#94a3b8"
                 value={friendName}
                 onChangeText={setFriendName}

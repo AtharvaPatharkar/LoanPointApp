@@ -26,7 +26,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onOpenSupport,
   onOpenProfile,
   onOpenAdmin,
-  userName = 'Rahul',
+  userName = 'Valued Customer',
   userAvatar,
   isHomeScreen = true,
 }) => {

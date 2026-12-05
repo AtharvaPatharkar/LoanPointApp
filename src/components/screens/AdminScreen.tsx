@@ -15,6 +15,7 @@ import {
   Platform,
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import Svg, { Circle, Rect, G, Text as SvgText, Path, Defs, LinearGradient, Stop } from 'react-native-svg';
 import {
   LoanApplication,
   ApplicationStatus,
@@ -28,7 +29,6 @@ import {
 import { loanService } from '../../services/loanService';
 import { dbSyncService } from '../../services/dbSyncService';
 import { notificationService } from '../../services/notificationService';
-import { COMPANY_INFO } from '../../data/mockData';
 import { colors } from '../../theme/colors';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -86,10 +86,15 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
   }, []);
 
   // Datasets
-  const [applications, setApplications] = useState<LoanApplication[]>(loanService.getApplications());
+  const [applications, setApplications] = useState<LoanApplication[]>([]);
   const [insuranceApps, setInsuranceApps] = useState<InsuranceApplication[]>([]);
   const [referralLeads, setReferralLeads] = useState<ReferralLead[]>([]);
   const [registeredUsers, setRegisteredUsers] = useState<UserProfile[]>([]);
+
+  // Graphical Reports Toggle State
+  const [showGraphicalReports, setShowGraphicalReports] = useState<boolean>(false);
+  const [activeChartTab, setActiveChartTab] = useState<'status' | 'products' | 'growth' | 'kyc'>('status');
+  const [showMenuDrawer, setShowMenuDrawer] = useState<boolean>(false);
 
   // Filtering & Search
   const [selectedFilter, setSelectedFilter] = useState<string>('All');
@@ -207,14 +212,14 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
       if (dbApps && dbApps.length > 0) {
         setApplications(dbApps);
       } else {
-        setApplications(loanService.getApplications());
+        setApplications([]);
       }
 
       setInsuranceApps(dbIns || []);
       setReferralLeads(dbRefs || []);
       setRegisteredUsers(dbUsers || []);
     } catch {
-      setApplications(loanService.getApplications());
+      setApplications([]);
     } finally {
       setIsLoadingDb(false);
     }
@@ -728,18 +733,25 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
     );
   };
 
-  // Make direct phone call or WhatsApp to applicant
+  // Make direct phone call or WhatsApp to applicant (strictly from customer's real phone)
   const handleCallApplicant = (phone?: string) => {
-    const targetPhone = phone || COMPANY_INFO.contactPhoneRaw;
-    Linking.openURL(`tel:${targetPhone}`).catch(() => { });
+    if (!phone) {
+      Alert.alert('No Mobile Number', 'This customer does not have a registered mobile number on file.');
+      return;
+    }
+    Linking.openURL(`tel:${phone}`).catch(() => { });
   };
 
   const handleWhatsAppApplicant = (app: LoanApplication) => {
-    const targetPhone = app.applicantMobile || COMPANY_INFO.contactPhoneRaw;
+    if (!app.applicantMobile) {
+      Alert.alert('No Mobile Number', 'This applicant does not have a registered mobile number for WhatsApp.');
+      return;
+    }
+    const cleanMob = app.applicantMobile.replace(/\D/g, '').slice(-10);
     const msg = encodeURIComponent(
       `Hello, this is Loan Point Admin regarding your ${app.loanTypeName} application (${app.id}). Current status: ${app.status}.`
     );
-    Linking.openURL(`https://wa.me/91${targetPhone.replace(/\D/g, '').slice(-10)}?text=${msg}`).catch(() => { });
+    Linking.openURL(`https://wa.me/91${cleanMob}?text=${msg}`).catch(() => { });
   };
 
   // Open Document File URI
@@ -882,7 +894,7 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
   // User tab specific counters
   const totalUserCount = registeredUsers.length;
   const activeUserCount = registeredUsers.filter(isUserActive).length;
-  const newUserCount = registeredUsers.filter((u, index) => isUserNew(u) || index < 5).length;
+  const newUserCount = registeredUsers.filter(isUserNew).length;
   const closedUserCount = registeredUsers.filter(isUserClosed).length;
 
   // Status Badges
@@ -939,6 +951,90 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
     }
   };
 
+  // Graphical Analytics Aggregations
+  // 1. Product Volume Breakdown
+  const productVolumeMap: Record<string, { count: number; volume: number }> = {};
+  applications.forEach((app) => {
+    const key = app.loanTypeName || 'Personal Loan';
+    if (!productVolumeMap[key]) {
+      productVolumeMap[key] = { count: 0, volume: 0 };
+    }
+    productVolumeMap[key].count += 1;
+    productVolumeMap[key].volume += app.requestedAmount || 0;
+  });
+  const productList = Object.entries(productVolumeMap).sort((a, b) => b[1].volume - a[1].volume);
+  const maxProductVolume = Math.max(...productList.map((p) => p[1].volume), 1);
+
+  // 2. Loan Status Distribution Counts
+  const statusCounts: Record<string, number> = {
+    Approved: applications.filter((a) => a.status === 'Approved').length,
+    Disbursed: applications.filter((a) => a.status === 'Disbursed').length,
+    Processing: applications.filter((a) => a.status === 'Processing').length,
+    Pending: applications.filter((a) => a.status === 'Documents Pending' || a.status === 'Enquiry Received' || a.status === 'Application Sent').length,
+    Rejected: applications.filter((a) => a.status === 'Rejected').length,
+  };
+  const totalAppsForChart = Math.max(applications.length, 1);
+
+  // 3. User KYC Distribution
+  const kycVerifiedUsers = registeredUsers.filter((u) => u.isKycCompleted).length;
+  const kycPendingUsers = Math.max(registeredUsers.length - kycVerifiedUsers, 0);
+  const totalUsersForChart = Math.max(registeredUsers.length, 1);
+
+  // 4. Real 6-Month Trajectory Dynamic Calculation (100% Real Database Values)
+  const monthlyTimeline = (() => {
+    const months: { label: string; count: number; volume: number; sanctionedCount: number }[] = [];
+    const now = new Date();
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const label = d.toLocaleString('en-US', { month: 'short' });
+      months.push({ label, count: 0, volume: 0, sanctionedCount: 0 });
+    }
+
+    applications.forEach((app) => {
+      let d: Date | null = null;
+      if (app.submissionDate) {
+        const parsed = Date.parse(app.submissionDate);
+        if (!isNaN(parsed)) d = new Date(parsed);
+      }
+      if (!d && (app as any).createdAt) {
+        const parsed = Date.parse((app as any).createdAt);
+        if (!isNaN(parsed)) d = new Date(parsed);
+      }
+      if (!d) d = new Date(); // default to current date
+
+      const mIdx = d.getMonth();
+      const y = d.getFullYear();
+      const found = months.find((m, idx) => {
+        const refD = new Date(now.getFullYear(), now.getMonth() - (5 - idx), 1);
+        return refD.getMonth() === mIdx && refD.getFullYear() === y;
+      });
+
+      const isSanctioned = app.status === 'Approved' || app.status === 'Disbursed';
+      if (found) {
+        found.count += 1;
+        found.volume += (app.requestedAmount || 0);
+        if (isSanctioned) found.sanctionedCount += 1;
+      } else {
+        // Latest bucket
+        months[months.length - 1].count += 1;
+        months[months.length - 1].volume += (app.requestedAmount || 0);
+        if (isSanctioned) months[months.length - 1].sanctionedCount += 1;
+      }
+    });
+
+    return months;
+  })();
+
+  const maxMonthlyVolume = Math.max(...monthlyTimeline.map((m) => m.volume), 1);
+  const maxMonthlyCount = Math.max(...monthlyTimeline.map((m) => m.count), 1);
+
+  // Real growth percentage comparing last 2 months:
+  const prevMonthVol = monthlyTimeline[monthlyTimeline.length - 2]?.volume || 0;
+  const currentMonthVol = monthlyTimeline[monthlyTimeline.length - 1]?.volume || 0;
+  const realGrowthPct = prevMonthVol > 0
+    ? Math.round(((currentMonthVol - prevMonthVol) / prevMonthVol) * 100)
+    : (currentMonthVol > 0 ? 100 : 0);
+
   // Metrics
   const totalVolume = applications.reduce((acc, app) => acc + (app.requestedAmount || 0), 0);
   const approvedCount = applications.filter((a) => a.status === 'Approved' || a.status === 'Disbursed').length;
@@ -951,10 +1047,23 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
       {/* Top Admin Header Bar */}
       <View style={styles.header}>
         <View style={styles.headerTitleRow}>
-          <View style={styles.adminBadge}>
-            <Ionicons name="shield-checkmark" size={14} color="#ffffff" />
-            <Text style={styles.adminBadgeText}>ADMIN CONSOLE</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            {/* 3-Line Hamburger Menu Button */}
+            <TouchableOpacity
+              style={styles.menuDrawerBtn}
+              onPress={() => setShowMenuDrawer(true)}
+              activeOpacity={0.75}
+              accessibilityLabel="Open Navigation Options"
+            >
+              <Ionicons name="menu" size={22} color="#ffffff" />
+            </TouchableOpacity>
+
+            <View style={styles.adminBadge}>
+              <Ionicons name="shield-checkmark" size={14} color="#ffffff" />
+              <Text style={styles.adminBadgeText}>ADMIN CONSOLE</Text>
+            </View>
           </View>
+
           <View style={styles.headerActions}>
             <TouchableOpacity style={styles.logoutBtn} onPress={onLogout} activeOpacity={0.7}>
               <Ionicons name="log-out-outline" size={16} color="#ef4444" />
@@ -983,7 +1092,7 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
             <Ionicons
               name="cash"
               size={15}
-              color={activeAdminTab === 'loans' ? '#0f172a' : '#ffffff'}
+              color={activeAdminTab === 'loans' ? '#075665' : '#ffffff'}
             />
             <Text
               style={[styles.topTabBtnText, activeAdminTab === 'loans' && styles.topTabBtnTextActive]}
@@ -1002,7 +1111,7 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
             <Ionicons
               name="shield-checkmark"
               size={15}
-              color={activeAdminTab === 'insurance' ? '#0f172a' : '#ffffff'}
+              color={activeAdminTab === 'insurance' ? '#075665' : '#ffffff'}
             />
             <Text
               style={[styles.topTabBtnText, activeAdminTab === 'insurance' && styles.topTabBtnTextActive]}
@@ -1021,7 +1130,7 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
             <Ionicons
               name="gift"
               size={15}
-              color={activeAdminTab === 'referrals' ? '#0f172a' : '#ffffff'}
+              color={activeAdminTab === 'referrals' ? '#075665' : '#ffffff'}
             />
             <Text
               style={[styles.topTabBtnText, activeAdminTab === 'referrals' && styles.topTabBtnTextActive]}
@@ -1040,7 +1149,7 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
             <Ionicons
               name="people"
               size={15}
-              color={activeAdminTab === 'users' ? '#0f172a' : '#ffffff'}
+              color={activeAdminTab === 'users' ? '#075665' : '#ffffff'}
             />
             <Text
               style={[styles.topTabBtnText, activeAdminTab === 'users' && styles.topTabBtnTextActive]}
@@ -1059,7 +1168,7 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
             <Ionicons
               name="chatbubbles"
               size={15}
-              color={activeAdminTab === 'messages' ? '#0f172a' : '#ffffff'}
+              color={activeAdminTab === 'messages' ? '#075665' : '#ffffff'}
             />
             <Text
               style={[styles.topTabBtnText, activeAdminTab === 'messages' && styles.topTabBtnTextActive]}
@@ -1072,11 +1181,402 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        {/* Graphical Reports Header Bar & Toggle Button */}
+        <View style={styles.graphToggleContainer}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+            <View style={[styles.graphIconBadge, showGraphicalReports && { backgroundColor: '#059669' }]}>
+              <Ionicons name="stats-chart" size={15} color="#ffffff" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.graphToggleTitle}>Graphical Analytics</Text>
+              <Text style={styles.graphToggleSub}>Visual breakdown of loans, volumes & KYC</Text>
+            </View>
+          </View>
+
+          <TouchableOpacity
+            style={[styles.graphToggleBtn, showGraphicalReports && styles.graphToggleBtnActive]}
+            onPress={() => setShowGraphicalReports(!showGraphicalReports)}
+            activeOpacity={0.8}
+          >
+            <Ionicons
+              name={showGraphicalReports ? 'eye-off-outline' : 'pie-chart-outline'}
+              size={14}
+              color={showGraphicalReports ? '#ffffff' : '#059669'}
+            />
+            <Text style={[styles.graphToggleBtnText, showGraphicalReports && { color: '#ffffff' }]}>
+              {showGraphicalReports ? 'Hide Graphs' : 'View Graphs'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* ---------------- INTERACTIVE GRAPHICAL CHARTS DASHBOARD (ONLY WHEN TOGGLED) ---------------- */}
+        {showGraphicalReports && (
+          <View style={styles.chartsCard}>
+            {/* Chart Module Tabs - 4 Rich Graphical Perspectives */}
+            <View style={styles.chartTabsRow}>
+              {[
+                { id: 'status', label: 'Status Donut', icon: 'pie-chart' },
+                { id: 'products', label: 'Volume Bars', icon: 'bar-chart' },
+                { id: 'growth', label: 'Trend Curve', icon: 'trending-up' },
+                { id: 'kyc', label: 'KYC Gauge', icon: 'shield-checkmark' },
+              ].map((tab) => {
+                const isActive = activeChartTab === tab.id;
+                return (
+                  <TouchableOpacity
+                    key={tab.id}
+                    style={[styles.chartTabBtn, isActive && styles.chartTabBtnActive]}
+                    onPress={() => setActiveChartTab(tab.id as any)}
+                    activeOpacity={0.75}
+                  >
+                    <Ionicons
+                      name={tab.icon as any}
+                      size={12}
+                      color={isActive ? '#ffffff' : '#64748b'}
+                    />
+                    <Text style={[styles.chartTabText, isActive && styles.chartTabTextActive]}>
+                      {tab.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            {/* ================= MODERN GRAPH TYPE 1: STATUS DONUT CHART ================= */}
+            {activeChartTab === 'status' && (
+              <View style={{ marginTop: 12 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.chartSectionTitle}>Portfolio Status Donut</Text>
+                    <Text style={styles.chartSectionSub}>Interactive distribution of all {applications.length} loan applications</Text>
+                  </View>
+                  <View style={styles.chartTotalBadge}>
+                    <Text style={styles.chartTotalBadgeText}>{applications.length} Total</Text>
+                  </View>
+                </View>
+
+                {/* SVG Visual Donut Diagram */}
+                <View style={styles.donutContainer}>
+                  {applications.length === 0 ? (
+                    <View style={{ alignItems: 'center', paddingVertical: 18 }}>
+                      <Ionicons name="pie-chart-outline" size={38} color="#cbd5e1" />
+                      <Text style={{ fontSize: 12, color: '#94a3b8', marginTop: 4 }}>No applications recorded yet</Text>
+                    </View>
+                  ) : (
+                    <>
+                      <Svg width={140} height={140} viewBox="0 0 100 100">
+                    <Circle
+                      cx="50"
+                      cy="50"
+                      r="38"
+                      stroke="#f1f5f9"
+                      strokeWidth="14"
+                      fill="none"
+                    />
+                    {(() => {
+                      const circum = 2 * Math.PI * 38;
+                      const appPct = (statusCounts.Approved / totalAppsForChart);
+                      const disbPct = (statusCounts.Disbursed / totalAppsForChart);
+                      const procPct = (statusCounts.Processing / totalAppsForChart);
+                      const pendPct = (statusCounts.Pending / totalAppsForChart);
+                      const rejPct = (statusCounts.Rejected / totalAppsForChart);
+
+                      let offset = 0;
+                      const strokes = [
+                        { color: '#059669', pct: appPct },
+                        { color: '#008ecc', pct: disbPct },
+                        { color: '#2d3091', pct: procPct },
+                        { color: '#d97706', pct: pendPct },
+                        { color: '#ee1c25', pct: rejPct },
+                      ];
+
+                      return strokes.map((s, i) => {
+                        const strokeLen = s.pct * circum;
+                        const strokeDasharray = `${strokeLen} ${circum - strokeLen}`;
+                        const strokeDashoffset = -offset;
+                        offset += strokeLen;
+                        return (
+                          <Circle
+                            key={i}
+                            cx="50"
+                            cy="50"
+                            r="38"
+                            stroke={s.color}
+                            strokeWidth="14"
+                            strokeDasharray={strokeDasharray}
+                            strokeDashoffset={strokeDashoffset}
+                            fill="none"
+                            strokeLinecap="round"
+                            transform="rotate(-90 50 50)"
+                          />
+                        );
+                      });
+                    })()}
+                  </Svg>
+                  <View style={styles.donutCenterLabel}>
+                    <Text style={styles.donutCenterNumber}>
+                      {Math.round(((statusCounts.Approved + statusCounts.Disbursed) / totalAppsForChart) * 100)}%
+                    </Text>
+                    <Text style={styles.donutCenterSub}>Sanctioned</Text>
+                  </View>
+                    </>
+                  )}
+                </View>
+
+                {/* Modern Status Breakdown Grid */}
+                <View style={styles.statusLegendGrid}>
+                  {[
+                    { label: 'Approved', count: statusCounts.Approved, color: '#059669', bg: '#ecfdf5', icon: 'checkmark-circle' },
+                    { label: 'Disbursed', count: statusCounts.Disbursed, color: '#008ecc', bg: '#e0f2fe', icon: 'wallet' },
+                    { label: 'Processing', count: statusCounts.Processing, color: '#2d3091', bg: '#eef0fa', icon: 'sync' },
+                    { label: 'Under Review', count: statusCounts.Pending, color: '#d97706', bg: '#fffbeb', icon: 'time' },
+                    { label: 'Rejected', count: statusCounts.Rejected, color: '#ee1c25', bg: '#fef2f2', icon: 'close-circle' },
+                  ].map((s) => {
+                    const pct = Math.round((s.count / totalAppsForChart) * 100);
+                    return (
+                      <View key={s.label} style={[styles.modernStatusCard, { borderLeftColor: s.color }]}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                            <Ionicons name={s.icon as any} size={13} color={s.color} />
+                            <Text style={styles.modernStatusCardLabel}>{s.label}</Text>
+                          </View>
+                          <Text style={[styles.modernStatusCardPct, { color: s.color }]}>{pct}%</Text>
+                        </View>
+                        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4, marginTop: 4 }}>
+                          <Text style={[styles.modernStatusCardCount, { color: s.color }]}>{s.count}</Text>
+                        </View>
+                      </View>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
+
+            {/* ================= MODERN GRAPH TYPE 2: VERTICAL 3D BAR COLUMNS ================= */}
+            {activeChartTab === 'products' && (
+              <View style={{ marginTop: 12 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.chartSectionTitle}>Product Volume Breakdown</Text>
+                    <Text style={styles.chartSectionSub}>Comparing loan capital requested in ₹ Lakhs</Text>
+                  </View>
+                  <View style={styles.chartTotalBadge}>
+                    <Text style={styles.chartTotalBadgeText}>₹{(totalVolume / 100000).toFixed(1)}L</Text>
+                  </View>
+                </View>
+
+                {productList.length === 0 ? (
+                  <Text style={{ fontSize: 12, color: '#94a3b8', textAlign: 'center', paddingVertical: 20 }}>
+                    No product loans recorded yet.
+                  </Text>
+                ) : (
+                  <View style={styles.verticalBarChartContainer}>
+                    {/* Bar Chart Columns */}
+                    <View style={styles.barColumnsRow}>
+                      {productList.slice(0, 6).map(([name, stat], idx) => {
+                        const heightPct = Math.max(Math.round((stat.volume / maxProductVolume) * 100), 12);
+                        const inLakhs = (stat.volume / 100000).toFixed(1);
+                        const palette = ['#075665', '#008ecc', '#2d3091', '#059669', '#d97706', '#c5168d'];
+                        const colColor = palette[idx % palette.length];
+                        const shortName = name.replace(' Loan', '').slice(0, 7);
+
+                        return (
+                          <View key={name} style={styles.singleBarColumn}>
+                            <Text style={styles.barValueTop}>₹{inLakhs}L</Text>
+                            <View style={styles.barColumnTrack}>
+                              <View
+                                style={[
+                                  styles.barColumnFill,
+                                  { height: `${heightPct}%`, backgroundColor: colColor },
+                                ]}
+                              />
+                            </View>
+                            <Text style={styles.barLabelBottom} numberOfLines={1}>{shortName}</Text>
+                            <Text style={styles.barSubCount}>{stat.count}</Text>
+                          </View>
+                        );
+                      })}
+                    </View>
+                  </View>
+                )}
+              </View>
+            )}
+
+            {/* ================= MODERN GRAPH TYPE 3: TRAJECTORY TREND CURVE (100% REAL DATA) ================= */}
+            {activeChartTab === 'growth' && (
+              <View style={{ marginTop: 12 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.chartSectionTitle}>Monthly Loan Trajectory</Text>
+                    <Text style={styles.chartSectionSub}>Real monthly volume & application intake</Text>
+                  </View>
+                  <View style={[styles.chartTotalBadge, { backgroundColor: realGrowthPct >= 0 ? '#ecfdf5' : '#fef2f2' }]}>
+                    <Text style={[styles.chartTotalBadgeText, { color: realGrowthPct >= 0 ? '#059669' : '#dc2626' }]}>
+                      {realGrowthPct >= 0 ? `+${realGrowthPct}%` : `${realGrowthPct}%`} {realGrowthPct >= 0 ? '↗' : '↘'}
+                    </Text>
+                  </View>
+                </View>
+
+                {/* SVG Trend Curve Calculated from REAL Monthly Timeline */}
+                <View style={styles.trendSvgContainer}>
+                  {applications.length === 0 ? (
+                    <Text style={{ fontSize: 12, color: '#94a3b8', textAlign: 'center', paddingVertical: 24 }}>
+                      No applications recorded yet. Curve will plot automatically as loans are submitted.
+                    </Text>
+                  ) : (
+                    <>
+                      <Svg width="100%" height={120} viewBox="0 0 300 120">
+                        <Defs>
+                          <LinearGradient id="realTrendGrad" x1="0" y1="0" x2="0" y2="1">
+                            <Stop offset="0" stopColor="#008ecc" stopOpacity="0.45" />
+                            <Stop offset="1" stopColor="#008ecc" stopOpacity="0.0" />
+                          </LinearGradient>
+                        </Defs>
+                        {(() => {
+                          const pts = monthlyTimeline.map((m, i) => {
+                            const x = 20 + i * 52;
+                            // scale y between 20 (max) and 100 (min/zero)
+                            const y = maxMonthlyVolume > 0
+                              ? Math.round(100 - (m.volume / maxMonthlyVolume) * 75)
+                              : 100;
+                            return { x, y, volume: m.volume, count: m.count };
+                          });
+
+                          // Generate smooth SVG path
+                          let pathD = `M ${pts[0].x} ${pts[0].y}`;
+                          for (let i = 1; i < pts.length; i++) {
+                            const prev = pts[i - 1];
+                            const cur = pts[i];
+                            const cx = (prev.x + cur.x) / 2;
+                            pathD += ` Q ${cx} ${prev.y} ${cur.x} ${cur.y}`;
+                          }
+                          const areaD = `${pathD} L ${pts[pts.length - 1].x} 115 L ${pts[0].x} 115 Z`;
+
+                          return (
+                            <>
+                              <Path d={areaD} fill="url(#realTrendGrad)" />
+                              <Path d={pathD} stroke="#075665" strokeWidth="3.5" fill="none" strokeLinecap="round" />
+                              {pts.map((pt, i) => (
+                                <Circle
+                                  key={i}
+                                  cx={pt.x}
+                                  cy={pt.y}
+                                  r={pt.volume > 0 ? 4.5 : 3}
+                                  fill={pt.volume > 0 ? '#008ecc' : '#94a3b8'}
+                                  stroke="#ffffff"
+                                  strokeWidth="2"
+                                />
+                              ))}
+                            </>
+                          );
+                        })()}
+                      </Svg>
+
+                      {/* Real Months Labels & Volume in Lakhs */}
+                      <View style={styles.trendMonthsRow}>
+                        {monthlyTimeline.map((m) => (
+                          <View key={m.label} style={{ alignItems: 'center' }}>
+                            <Text style={styles.trendMonthText}>{m.label}</Text>
+                            <Text style={{ fontSize: 9.5, color: m.volume > 0 ? '#075665' : '#94a3b8', fontWeight: '700' }}>
+                              ₹{(m.volume / 100000).toFixed(1)}L
+                            </Text>
+                          </View>
+                        ))}
+                      </View>
+                    </>
+                  )}
+                </View>
+
+                {/* Real Highlights from actual database metrics */}
+                <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+                  <View style={[styles.userRatioBox, { borderLeftColor: '#075665' }]}>
+                    <Text style={{ fontSize: 10.5, color: '#64748b', fontWeight: '700' }}>Avg. Ticket</Text>
+                    <Text style={{ fontSize: 14, fontWeight: '900', color: '#075665' }}>
+                      ₹{applications.length > 0 ? (totalVolume / applications.length / 100000).toFixed(1) : '0.0'}L
+                    </Text>
+                    <Text style={{ fontSize: 10, color: '#94a3b8' }}>Real Per App</Text>
+                  </View>
+                  <View style={[styles.userRatioBox, { borderLeftColor: '#059669' }]}>
+                    <Text style={{ fontSize: 10.5, color: '#64748b', fontWeight: '700' }}>Sanction Ratio</Text>
+                    <Text style={{ fontSize: 14, fontWeight: '900', color: '#059669' }}>
+                      {applications.length > 0 ? Math.round(((statusCounts.Approved + statusCounts.Disbursed) / applications.length) * 100) : 0}%
+                    </Text>
+                    <Text style={{ fontSize: 10, color: '#94a3b8' }}>{approvedCount} Sanctioned</Text>
+                  </View>
+                  <View style={[styles.userRatioBox, { borderLeftColor: '#2d3091' }]}>
+                    <Text style={{ fontSize: 10.5, color: '#64748b', fontWeight: '700' }}>Active Pipeline</Text>
+                    <Text style={{ fontSize: 14, fontWeight: '900', color: '#2d3091' }}>
+                      {statusCounts.Processing + statusCounts.Pending}
+                    </Text>
+                    <Text style={{ fontSize: 10, color: '#94a3b8' }}>Review/Processing</Text>
+                  </View>
+                </View>
+              </View>
+            )}
+
+            {/* ================= MODERN GRAPH TYPE 4: KYC COMPLIANCE GAUGE ================= */}
+            {activeChartTab === 'kyc' && (
+              <View style={{ marginTop: 12 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.chartSectionTitle}>Customer KYC & Compliance</Text>
+                    <Text style={styles.chartSectionSub}>Verified identity ratio across {registeredUsers.length} registered customers</Text>
+                  </View>
+                  <View style={[styles.chartTotalBadge, { backgroundColor: '#f0fdf4' }]}>
+                    <Text style={[styles.chartTotalBadgeText, { color: '#16a34a' }]}>
+                      {Math.round((kycVerifiedUsers / totalUsersForChart) * 100)}% KYC
+                    </Text>
+                  </View>
+                </View>
+
+                {/* Dual Radial Dial / Progress Track */}
+                <View style={styles.kycGaugeCard}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <Ionicons name="shield-checkmark" size={16} color="#059669" />
+                      <Text style={{ fontSize: 13, fontWeight: '800', color: '#0f172a' }}>Verified Customers</Text>
+                    </View>
+                    <Text style={{ fontSize: 14, fontWeight: '900', color: '#059669' }}>
+                      {kycVerifiedUsers} / {registeredUsers.length}
+                    </Text>
+                  </View>
+
+                  <View style={styles.horizontalBarTrack}>
+                    <View
+                      style={[
+                        styles.horizontalBarFill,
+                        {
+                          width: `${Math.round((kycVerifiedUsers / totalUsersForChart) * 100)}%`,
+                          backgroundColor: '#059669',
+                        },
+                      ]}
+                    />
+                  </View>
+
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#f1f5f9' }}>
+                    <View style={{ alignItems: 'flex-start' }}>
+                      <Text style={{ fontSize: 10.5, color: '#64748b', fontWeight: '700' }}>Active Users</Text>
+                      <Text style={{ fontSize: 16, fontWeight: '900', color: '#075665' }}>{activeUserCount}</Text>
+                    </View>
+                    <View style={{ alignItems: 'center' }}>
+                      <Text style={{ fontSize: 10.5, color: '#64748b', fontWeight: '700' }}>New (30 Days)</Text>
+                      <Text style={{ fontSize: 16, fontWeight: '900', color: '#d97706' }}>{newUserCount}</Text>
+                    </View>
+                    <View style={{ alignItems: 'flex-end' }}>
+                      <Text style={{ fontSize: 10.5, color: '#64748b', fontWeight: '700' }}>Pending KYC</Text>
+                      <Text style={{ fontSize: 16, fontWeight: '900', color: '#ee1c25' }}>{kycPendingUsers}</Text>
+                    </View>
+                  </View>
+                </View>
+              </View>
+            )}
+          </View>
+        )}
+
         {/* KPI / Analytics Cards - 2x2 Clickable Grid with Slate & Emerald */}
         {activeAdminTab === 'users' ? (
           <View style={styles.statsGrid}>
             <TouchableOpacity
-              style={[styles.statCardGrid, { borderLeftColor: '#0f172a' }]}
+              style={[styles.statCardGrid, { borderLeftColor: '#075665' }]}
               onPress={() => setSelectedUserFilter('All')}
               activeOpacity={0.75}
             >
@@ -1115,7 +1615,7 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
         ) : (
           <View style={styles.statsGrid}>
             <TouchableOpacity
-              style={[styles.statCardGrid, { borderLeftColor: '#0f172a' }]}
+              style={[styles.statCardGrid, { borderLeftColor: '#075665' }]}
               onPress={() => {
                 setActiveAdminTab('loans');
                 setSelectedFilter('All');
@@ -2051,7 +2551,7 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
                         <View style={styles.detailGridField}>
                           <Text style={styles.detailGridFieldLabel}>Assigned Bank</Text>
                           <Text style={styles.detailGridFieldValue}>
-                            {viewingLoanDetail.bankName || 'State Bank of India'}
+                            {viewingLoanDetail.bankName || 'Not Assigned'}
                           </Text>
                         </View>
                         <View style={styles.detailGridField}>
@@ -2210,7 +2710,7 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
                         <View style={styles.detailGridField}>
                           <Text style={styles.detailGridFieldLabel}>CIBIL Score Band</Text>
                           <Text style={[styles.detailGridFieldValue, { color: '#0284c7' }]}>
-                            {viewingLoanDetail.applicantProfile?.cibilScoreRange || '750+ (Good)'}
+                            {viewingLoanDetail.applicantProfile?.cibilScoreRange || 'Not Assessed'}
                           </Text>
                         </View>
                         <View style={styles.detailGridField}>
@@ -3238,7 +3738,7 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
                       </View>
                       <View style={styles.detailRow}>
                         <Text style={styles.detailLabelText}>Pincode</Text>
-                        <Text style={styles.detailDataValue}>{detailedUser.pincode || '431601'}</Text>
+                        <Text style={styles.detailDataValue}>{detailedUser.pincode || 'Not provided'}</Text>
                       </View>
                     </View>
 
@@ -3928,17 +4428,472 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
           </View>
         </Modal>
       )}
+
+      {/* ================= 3-LINE MENU DRAWER MODAL ================= */}
+      <Modal
+        visible={showMenuDrawer}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setShowMenuDrawer(false)}
+      >
+        <TouchableOpacity
+          style={styles.menuDrawerOverlay}
+          activeOpacity={1}
+          onPress={() => setShowMenuDrawer(false)}
+        >
+          <TouchableOpacity
+            style={styles.menuDrawerContent}
+            activeOpacity={1}
+            onPress={(e) => e.stopPropagation?.()}
+          >
+            {/* Drawer Header */}
+            <View style={styles.drawerHeader}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <View style={styles.drawerIconBox}>
+                  <Ionicons name="shield-checkmark" size={18} color="#ffffff" />
+                </View>
+                <View>
+                  <Text style={styles.drawerTitle}>Admin Navigation</Text>
+                  <Text style={styles.drawerSub}>Loan Point CMS</Text>
+                </View>
+              </View>
+              <TouchableOpacity
+                onPress={() => setShowMenuDrawer(false)}
+                style={styles.drawerCloseBtn}
+                activeOpacity={0.7}
+              >
+                <Ionicons name="close" size={20} color="#64748b" />
+              </TouchableOpacity>
+            </View>
+
+            {/* Drawer Options List */}
+            <ScrollView style={{ flex: 1, paddingVertical: 8 }} showsVerticalScrollIndicator={false}>
+              {[
+                { id: 'loans', label: 'Loan Applications', icon: 'cash', count: applications.length, color: '#075665' },
+                { id: 'insurance', label: 'Insurance Requests', icon: 'shield-checkmark', count: insuranceApps.length, color: '#008ecc' },
+                { id: 'referrals', label: 'Customer Referrals', icon: 'gift', count: referralLeads.length, color: '#d97706' },
+                { id: 'users', label: 'Registered Customers', icon: 'people', count: registeredUsers.length, color: '#7c3aed' },
+                { id: 'messages', label: 'Customer Messages', icon: 'chatbubbles', count: customerMessages.length, color: '#2563eb' },
+              ].map((item) => {
+                const isActive = activeAdminTab === item.id;
+                return (
+                  <TouchableOpacity
+                    key={item.id}
+                    style={[styles.drawerItem, isActive && styles.drawerItemActive]}
+                    onPress={() => {
+                      setActiveAdminTab(item.id as any);
+                      setShowMenuDrawer(false);
+                    }}
+                    activeOpacity={0.75}
+                  >
+                    <View style={[styles.drawerItemIconBox, { backgroundColor: isActive ? item.color : '#f1f5f9' }]}>
+                      <Ionicons
+                        name={item.icon as any}
+                        size={17}
+                        color={isActive ? '#ffffff' : item.color}
+                      />
+                    </View>
+                    <Text style={[styles.drawerItemText, isActive && styles.drawerItemTextActive]}>
+                      {item.label}
+                    </Text>
+                    <View style={[styles.drawerBadge, isActive && { backgroundColor: item.color }]}>
+                      <Text style={[styles.drawerBadgeText, isActive && { color: '#ffffff' }]}>
+                        {item.count}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+
+              {/* Quick Actions inside Drawer */}
+              <View style={{ height: 1, backgroundColor: '#f1f5f9', marginVertical: 12, marginHorizontal: 16 }} />
+
+              <Text style={{ fontSize: 11, fontWeight: '800', color: '#94a3b8', paddingHorizontal: 16, marginBottom: 8, letterSpacing: 0.5 }}>
+                ADMIN CONTROLS
+              </Text>
+
+              {/* Graphical Reports Quick Toggle */}
+              <TouchableOpacity
+                style={styles.drawerItem}
+                onPress={() => {
+                  setShowGraphicalReports(!showGraphicalReports);
+                  setShowMenuDrawer(false);
+                }}
+                activeOpacity={0.75}
+              >
+                <View style={[styles.drawerItemIconBox, { backgroundColor: showGraphicalReports ? '#059669' : '#f1f5f9' }]}>
+                  <Ionicons
+                    name={showGraphicalReports ? 'pie-chart' : 'pie-chart-outline'}
+                    size={17}
+                    color={showGraphicalReports ? '#ffffff' : '#059669'}
+                  />
+                </View>
+                <Text style={styles.drawerItemText}>
+                  {showGraphicalReports ? 'Hide Graphical Reports' : 'View Graphical Reports'}
+                </Text>
+              </TouchableOpacity>
+
+              {/* Add Customer Quick Action */}
+              <TouchableOpacity
+                style={styles.drawerItem}
+                onPress={() => {
+                  setShowMenuDrawer(false);
+                  handleOpenCreateCustomerModal();
+                }}
+                activeOpacity={0.75}
+              >
+                <View style={[styles.drawerItemIconBox, { backgroundColor: '#f1f5f9' }]}>
+                  <Ionicons name="person-add" size={17} color="#059669" />
+                </View>
+                <Text style={styles.drawerItemText}>+ Add New Customer</Text>
+              </TouchableOpacity>
+
+              {/* Refresh Database */}
+              <TouchableOpacity
+                style={styles.drawerItem}
+                onPress={() => {
+                  setShowMenuDrawer(false);
+                  refreshList();
+                }}
+                activeOpacity={0.75}
+              >
+                <View style={[styles.drawerItemIconBox, { backgroundColor: '#f1f5f9' }]}>
+                  <Ionicons name="refresh" size={17} color="#008ecc" />
+                </View>
+                <Text style={styles.drawerItemText}>Refresh Data</Text>
+              </TouchableOpacity>
+
+              {/* Switch to Customer View (if prop passed) */}
+              {onSwitchToCustomerView && (
+                <TouchableOpacity
+                  style={styles.drawerItem}
+                  onPress={() => {
+                    setShowMenuDrawer(false);
+                    onSwitchToCustomerView();
+                  }}
+                  activeOpacity={0.75}
+                >
+                  <View style={[styles.drawerItemIconBox, { backgroundColor: '#f1f5f9' }]}>
+                    <Ionicons name="swap-horizontal" size={17} color="#d97706" />
+                  </View>
+                  <Text style={styles.drawerItemText}>Switch to Customer App</Text>
+                </TouchableOpacity>
+              )}
+            </ScrollView>
+
+            {/* Drawer Footer with Admin Info & Logout */}
+            <View style={styles.drawerFooter}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 }}>
+                <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: '#075665', alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name="person" size={16} color="#ffffff" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 13, fontWeight: '800', color: '#0f172a' }} numberOfLines={1}>
+                    {currentUser?.name || 'Administrator'}
+                  </Text>
+                  <Text style={{ fontSize: 11, color: '#64748b' }}>Super Admin</Text>
+                </View>
+              </View>
+
+              <TouchableOpacity
+                style={styles.drawerLogoutBtn}
+                onPress={() => {
+                  setShowMenuDrawer(false);
+                  onLogout();
+                }}
+                activeOpacity={0.75}
+              >
+                <Ionicons name="log-out-outline" size={16} color="#dc2626" />
+                <Text style={styles.drawerLogoutText}>Logout Admin Session</Text>
+              </TouchableOpacity>
+            </View>
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </Modal>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
+  // Modern Chart & Analytics Styles
+  chartTotalBadge: {
+    backgroundColor: '#f1f5f9',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  chartTotalBadgeText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#075665',
+  },
+  donutContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginVertical: 10,
+    position: 'relative',
+  },
+  donutCenterLabel: {
+    position: 'absolute',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  donutCenterNumber: {
+    fontSize: 20,
+    fontWeight: '900',
+    color: '#075665',
+  },
+  donutCenterSub: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#64748b',
+    marginTop: -2,
+  },
+  modernStatusCard: {
+    width: '48%',
+    backgroundColor: '#ffffff',
+    borderRadius: 10,
+    padding: 9,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    borderLeftWidth: 3.5,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.03,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  modernStatusCardLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#334155',
+  },
+  modernStatusCardPct: {
+    fontSize: 10.5,
+    fontWeight: '800',
+  },
+  modernStatusCardCount: {
+    fontSize: 15,
+    fontWeight: '900',
+  },
+  modernStatusCardUnit: {
+    fontSize: 10,
+    color: '#94a3b8',
+    fontWeight: '600',
+  },
+  verticalBarChartContainer: {
+    backgroundColor: '#f8fafc',
+    borderRadius: 12,
+    padding: 12,
+    marginTop: 10,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  barColumnsRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    height: 140,
+    paddingTop: 16,
+    paddingBottom: 4,
+  },
+  singleBarColumn: {
+    flex: 1,
+    alignItems: 'center',
+    marginHorizontal: 3,
+  },
+  barValueTop: {
+    fontSize: 9.5,
+    fontWeight: '800',
+    color: '#075665',
+    marginBottom: 4,
+  },
+  barColumnTrack: {
+    width: '100%',
+    maxWidth: 24,
+    height: 85,
+    backgroundColor: '#e2e8f0',
+    borderRadius: 6,
+    overflow: 'hidden',
+    justifyContent: 'flex-end',
+  },
+  barColumnFill: {
+    width: '100%',
+    borderRadius: 6,
+  },
+  barLabelBottom: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#334155',
+    marginTop: 5,
+  },
+  barSubCount: {
+    fontSize: 9,
+    color: '#94a3b8',
+    fontWeight: '600',
+  },
+  trendSvgContainer: {
+    backgroundColor: '#f8fafc',
+    borderRadius: 12,
+    padding: 10,
+    marginTop: 10,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  trendMonthsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: 8,
+    marginTop: 4,
+  },
+  trendMonthText: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: '#64748b',
+  },
+  kycGaugeCard: {
+    backgroundColor: '#f8fafc',
+    borderRadius: 12,
+    padding: 14,
+    marginTop: 10,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  // 3-Line Menu Drawer Styles
+  menuDrawerBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 8,
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.3)',
+  },
+  menuDrawerOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.65)',
+    flexDirection: 'row',
+    justifyContent: 'flex-start',
+  },
+  menuDrawerContent: {
+    width: '80%',
+    maxWidth: 320,
+    backgroundColor: '#ffffff',
+    height: '100%',
+    paddingTop: Platform.OS === 'ios' ? 48 : 24,
+    shadowColor: '#000',
+    shadowOffset: { width: 4, height: 0 },
+    shadowOpacity: 0.25,
+    shadowRadius: 10,
+    elevation: 16,
+  },
+  drawerHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingBottom: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f1f5f9',
+  },
+  drawerIconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: 8,
+    backgroundColor: '#075665',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  drawerTitle: {
+    fontSize: 14.5,
+    fontWeight: '800',
+    color: '#0f172a',
+  },
+  drawerSub: {
+    fontSize: 11,
+    color: '#64748b',
+    fontWeight: '600',
+  },
+  drawerCloseBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#f1f5f9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  drawerItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 11,
+    paddingHorizontal: 16,
+    gap: 12,
+  },
+  drawerItemActive: {
+    backgroundColor: '#f8fafc',
+    borderLeftWidth: 3.5,
+    borderLeftColor: '#075665',
+  },
+  drawerItemIconBox: {
+    width: 34,
+    height: 34,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  drawerItemText: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#334155',
+  },
+  drawerItemTextActive: {
+    color: '#075665',
+    fontWeight: '800',
+  },
+  drawerBadge: {
+    backgroundColor: '#f1f5f9',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 12,
+  },
+  drawerBadgeText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#64748b',
+  },
+  drawerFooter: {
+    marginTop: 'auto',
+    padding: 16,
+    borderTopWidth: 1,
+    borderTopColor: '#f1f5f9',
+    backgroundColor: '#f8fafc',
+  },
+  drawerLogoutBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#fee2e2',
+    borderWidth: 1,
+    borderColor: '#fca5a5',
+    paddingVertical: 9,
+    borderRadius: 8,
+  },
+  drawerLogoutText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#dc2626',
+  },
   container: {
     flex: 1,
     backgroundColor: '#f1f5f9',
   },
   header: {
-    backgroundColor: '#0f172a',
+    backgroundColor: '#075665',
     paddingTop: Platform.OS === 'ios' ? 44 : 20,
     paddingBottom: 14,
     paddingHorizontal: 16,
@@ -3959,13 +4914,13 @@ const styles = StyleSheet.create({
   adminBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    backgroundColor: 'rgba(0, 142, 204, 0.25)',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 8,
     gap: 5,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
+    borderColor: 'rgba(0, 142, 204, 0.5)',
   },
   adminBadgeText: {
     color: '#ffffff',
@@ -4051,12 +5006,166 @@ const styles = StyleSheet.create({
     color: '#ffffff',
   },
   topTabBtnTextActive: {
-    color: '#0f172a',
+    color: '#075665',
     fontWeight: '900',
   },
   scrollContent: {
     padding: 14,
     paddingBottom: 40,
+  },
+  // Graphical Reports Toggle & Dashboard Styles
+  graphToggleContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#ffffff',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    marginBottom: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+    elevation: 2,
+  },
+  graphIconBadge: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    backgroundColor: '#075665',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  graphToggleTitle: {
+    fontSize: 13.5,
+    fontWeight: '800',
+    color: '#075665',
+  },
+  graphToggleSub: {
+    fontSize: 10.5,
+    color: '#64748b',
+    fontWeight: '600',
+  },
+  graphToggleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#ecfdf5',
+    borderWidth: 1,
+    borderColor: '#a7f3d0',
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+  },
+  graphToggleBtnActive: {
+    backgroundColor: '#059669',
+    borderColor: '#059669',
+  },
+  graphToggleBtnText: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    color: '#059669',
+  },
+  chartsCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    padding: 14,
+    marginBottom: 14,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 5,
+    elevation: 3,
+  },
+  chartTabsRow: {
+    flexDirection: 'row',
+    backgroundColor: '#f1f5f9',
+    padding: 3,
+    borderRadius: 10,
+    gap: 4,
+  },
+  chartTabBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingVertical: 7,
+    borderRadius: 8,
+  },
+  chartTabBtnActive: {
+    backgroundColor: '#075665',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  chartTabText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#64748b',
+  },
+  chartTabTextActive: {
+    color: '#ffffff',
+    fontWeight: '800',
+  },
+  chartSectionTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#0f172a',
+  },
+  chartSectionSub: {
+    fontSize: 11,
+    color: '#64748b',
+    marginTop: 1,
+    marginBottom: 10,
+  },
+  multiProgressBar: {
+    flexDirection: 'row',
+    height: 10,
+    borderRadius: 5,
+    overflow: 'hidden',
+    backgroundColor: '#e2e8f0',
+    marginBottom: 12,
+  },
+  statusLegendGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  statusLegendCard: {
+    width: '48%',
+    padding: 9,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  horizontalBarTrack: {
+    height: 9,
+    backgroundColor: '#f1f5f9',
+    borderRadius: 5,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  horizontalBarFill: {
+    height: '100%',
+    borderRadius: 5,
+  },
+  userRatioBox: {
+    flex: 1,
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    borderLeftWidth: 3.5,
+    borderRadius: 8,
+    padding: 8,
   },
   statsGrid: {
     flexDirection: 'row',
@@ -4213,8 +5322,8 @@ const styles = StyleSheet.create({
     borderColor: '#cbd5e1',
   },
   filterChipActive: {
-    backgroundColor: '#0f172a',
-    borderColor: '#0f172a',
+    backgroundColor: '#075665',
+    borderColor: '#075665',
   },
   filterChipText: {
     fontSize: 11.5,
@@ -4404,13 +5513,13 @@ const styles = StyleSheet.create({
   contactBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#ffffff',
+    backgroundColor: '#f8fafc',
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: '#e2e8f0',
     paddingVertical: 7,
-    paddingHorizontal: 8,
+    paddingHorizontal: 9,
     borderRadius: 8,
-    gap: 3,
+    gap: 4,
     flexShrink: 0,
   },
   contactBtnText: {
@@ -4454,11 +5563,11 @@ const styles = StyleSheet.create({
   },
   manageBtn: {
     flex: 1,
-    minWidth: 80,
+    minWidth: 76,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#0f172a',
+    backgroundColor: '#075665',
     paddingVertical: 7.5,
     borderRadius: 8,
     gap: 4,
@@ -4693,8 +5802,8 @@ const styles = StyleSheet.create({
     borderColor: '#cbd5e1',
   },
   statusOptionPillActive: {
-    backgroundColor: '#0f172a',
-    borderColor: '#0f172a',
+    backgroundColor: '#075665',
+    borderColor: '#075665',
   },
   statusOptionText: {
     fontSize: 11,

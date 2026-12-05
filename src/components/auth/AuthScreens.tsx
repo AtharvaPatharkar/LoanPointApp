@@ -249,9 +249,9 @@ export const AuthScreens: React.FC<AuthScreensProps> = ({
           )}
 
           <TouchableOpacity
-            style={[styles.verifyOtpBtn, (isLoading || otpCode.length < 6) && styles.primaryBtnDisabled]}
+            style={[styles.verifyOtpBtn, (isLoading || otpCode.length < 4) && styles.primaryBtnDisabled]}
             onPress={handleVerifyOtp}
-            disabled={isLoading || otpCode.length < 6}
+            disabled={isLoading || otpCode.length < 4}
             activeOpacity={0.85}
           >
             {isLoading ? (

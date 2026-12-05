@@ -297,20 +297,12 @@ export function generateRandomCustomerCode(): string {
 }
 
 export function validateReferralCodeFormat(code: string): { isValid: boolean; error?: string } {
-  const clean = (code || '').trim().toUpperCase();
+  const clean = (code || '').replace(/\D/g, '');
   if (!clean) {
-    return { isValid: false, error: 'Please enter a referral code' };
+    return { isValid: false, error: 'Please enter a 10-digit referral mobile number' };
   }
-  if (clean.length !== 8) {
-    return { isValid: false, error: 'Referral code must be exactly 8 characters' };
-  }
-  if (!clean.startsWith('LP')) {
-    return { isValid: false, error: 'Referral code must start with LP' };
-  }
-  // 8 characters, starts with LP, followed by 6 alphanumeric uppercase characters
-  const pattern = /^LP[A-Z0-9]{6}$/;
-  if (!pattern.test(clean)) {
-    return { isValid: false, error: 'Referral code must start with LP followed by 6 uppercase letters/numbers' };
+  if (clean.length !== 10) {
+    return { isValid: false, error: 'Referral code must be a valid 10-digit mobile number' };
   }
   return { isValid: true };
 }

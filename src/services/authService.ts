@@ -178,7 +178,7 @@ class AuthService {
 
     const cleanMobile = mobile.replace(/\D/g, '').slice(-10);
 
-    let demoOtp = '123456';
+    let demoOtp = '1234';
 
     try {
       const res = await apiRequest('/auth/request-otp', {

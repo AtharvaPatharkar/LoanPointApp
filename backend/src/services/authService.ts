@@ -70,8 +70,8 @@ export class AuthService {
     `) as any[];
     const userExists = Boolean(existing && existing.length > 0);
 
-    // In development / demo testing mode, send demo OTPs
-    const demoOtp = isOwnerAdmin ? '987654' : '123456';
+    // In development / demo testing mode, send 4-digit OTP (1234)
+    const demoOtp = '1234';
     const expiresAt = Date.now() + 5 * 60 * 1000; // 5 minutes expiration
 
     otpStore.set(cleaned, {
@@ -97,21 +97,21 @@ export class AuthService {
     referralCode: string,
     currentMobile?: string
   ): Promise<{ valid: boolean; referrerName?: string; message?: string }> {
-    const code = (referralCode || '').trim().toUpperCase();
-    if (!code) {
-      return { valid: false, message: 'Please enter a referral code' };
+    const digits = (referralCode || '').replace(/\D/g, '');
+    if (digits.length !== 10) {
+      return { valid: false, message: 'Referral code must be a valid 10-digit mobile number' };
     }
 
     const sql = getDb();
     const rows = (await sql`
       SELECT id, full_name, mobile, referral_code
       FROM users
-      WHERE referral_code = ${code}
+      WHERE mobile = ${digits}
       LIMIT 1;
     `) as any[];
 
     if (!rows || rows.length === 0) {
-      return { valid: false, message: 'Invalid referral code. No user found.' };
+      return { valid: false, message: 'Invalid referral code. No registered user found with this mobile number.' };
     }
 
     const referrer = rows[0];
@@ -143,7 +143,7 @@ export class AuthService {
     const stored = otpStore.get(cleaned);
 
     const isOwnerAdmin = cleaned === cleanMobile(config.adminMobile);
-    const expectedOtp = isOwnerAdmin ? '987654' : '123456';
+    const expectedOtp = '1234';
 
     const isValid = (otp === expectedOtp) || (stored && stored.code === otp && stored.expiresAt >= Date.now());
 
@@ -209,13 +209,15 @@ export class AuthService {
         // 2. Referrer code must belong to an existing active user in the database
         let referrerRecord: { id: string; mobile: string; full_name?: string } | null = null;
         if (finalRefCode) {
-          if (finalRefCode === newRefCode) {
+          const refDigits = finalRefCode.replace(/\D/g, '');
+          if (refDigits.length !== 10 || refDigits === cleaned) {
             finalRefCode = null;
           } else {
-            const referrerUser = (await sql`SELECT id, mobile, full_name FROM users WHERE referral_code = ${finalRefCode} LIMIT 1;`) as any[];
+            const referrerUser = (await sql`SELECT id, mobile, full_name FROM users WHERE mobile = ${refDigits} LIMIT 1;`) as any[];
             if (!referrerUser || referrerUser.length === 0 || cleanMobile(referrerUser[0].mobile) === cleaned) {
-              finalRefCode = null; // Invalidate self-referral or non-existent referrer code
+              finalRefCode = null; // Invalidate self-referral or non-existent referrer mobile
             } else {
+              finalRefCode = refDigits;
               referrerRecord = {
                 id: referrerUser[0].id,
                 mobile: cleanMobile(referrerUser[0].mobile),
