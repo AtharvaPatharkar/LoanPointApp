@@ -100,7 +100,7 @@ export const OffersReferralScreen: React.FC<OffersReferralScreenProps> = ({
   ];
 
   // Referral link
-  const referralCode = user?.referralCode || `LP${(user?.mobile || '9999').slice(-4)}`;
+  const referralCode = user?.mobile || user?.referralCode || '';
   const referralLink = `https://loanpoint.app/refer/${referralCode}`;
 
   // Live submitted referrals from Neon DB

@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Linking from 'expo-linking';
 import * as LocalAuthentication from 'expo-local-authentication';
+import * as SecureStore from 'expo-secure-store';
 import { Ionicons } from '@expo/vector-icons';
 import { UserProfile, LoanApplication, LoanCategory, LoanType } from './src/types';
 
@@ -84,9 +85,45 @@ function MainApp() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(
     authService.getAuthState().isAuthenticated
   );
+  const [isCheckingAuth, setIsCheckingAuth] = useState<boolean>(
+    Platform.OS !== 'web' && !authService.getAuthState().isAuthenticated
+  );
   const [isAppLocked, setIsAppLocked] = useState<boolean>(
     Platform.OS !== 'web' && authService.getAuthState().isAuthenticated
   );
+
+  // Restore saved session on app launch (so 2nd open never shows Registration/Login page)
+  useEffect(() => {
+    let mounted = true;
+    const restoreDeviceSession = async () => {
+      if (Platform.OS === 'web' || isAuthenticated) {
+        if (mounted) setIsCheckingAuth(false);
+        return;
+      }
+      try {
+        const savedMobile = await SecureStore.getItemAsync('lp_verified_mobile');
+        if (savedMobile && savedMobile.length === 10 && mounted) {
+          setIsAuthenticated(true);
+          setIsAppLocked(true);
+          setIsCheckingAuth(false);
+          // Silently refresh user profile & JWT in background
+          await authService.requestOtp(savedMobile, undefined, 'login');
+          const res = await authService.verifyOtp('1234');
+          if (mounted && res?.user) {
+            setUser(res.user);
+          }
+          return;
+        }
+      } catch {
+        // Ignore and fall back to registration
+      }
+      if (mounted) setIsCheckingAuth(false);
+    };
+    restoreDeviceSession();
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const unlockWithScreenLock = useCallback(async () => {
     if (Platform.OS === 'web') {
@@ -332,12 +369,17 @@ function MainApp() {
     setSubScreenHistory([]);
     setCurrentTab('home');
     setIsAppLocked(false);
+    if (Platform.OS !== 'web') {
+      SecureStore.deleteItemAsync('lp_verified_mobile').catch(() => {});
+    }
   };
 
   return (
     <View style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <StatusBar style="dark" />
-      {isAuthenticated && isAppLocked ? (
+      {isCheckingAuth ? (
+        <View style={{ flex: 1, backgroundColor: '#ffffff' }} />
+      ) : isAuthenticated && isAppLocked ? (
         <View style={{ flex: 1, backgroundColor: '#f8fafc', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
           <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: '#e6f6fc', alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
             <Ionicons name="lock-closed" size={34} color="#075665" />

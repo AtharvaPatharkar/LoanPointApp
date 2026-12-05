@@ -190,13 +190,8 @@ export class AuthService {
       `) as any[];
 
       if (!existingCheck || existingCheck.length === 0) {
-        // Generate a guaranteed collision-free referral code
-        let newRefCode = generateCustomerCode();
-        for (let attempt = 0; attempt < 5; attempt++) {
-          const collision = (await sql`SELECT id FROM users WHERE referral_code = ${newRefCode} LIMIT 1;`) as any[];
-          if (!collision || collision.length === 0) break;
-          newRefCode = generateCustomerCode();
-        }
+        // Referral code is the user's 10-digit mobile number
+        const newRefCode = cleaned;
 
         const cleanEmail = pendingReg.email?.trim() || null;
         const cleanCity = pendingReg.city?.trim() || null;
@@ -449,13 +444,8 @@ export class AuthService {
       throw new Error('This mobile number is already registered. Please go to Login.');
     }
 
-    // Generate a collision-free referral code with database verification
-    let newRefCode = generateCustomerCode();
-    for (let attempt = 0; attempt < 5; attempt++) {
-      const collision = (await sql`SELECT id FROM users WHERE referral_code = ${newRefCode} LIMIT 1;`) as any[];
-      if (!collision || collision.length === 0) break;
-      newRefCode = generateCustomerCode();
-    }
+    // Referral code is the user's 10-digit mobile number
+    const newRefCode = cleaned;
 
     const cleanEmail = params.email?.trim() || null;
     const cleanCity = params.city?.trim() || null;

@@ -71,6 +71,7 @@ export class UserService {
           is_gst_registered = CASE WHEN ${updates.isGstRegistered || updates.hasGstRegistration || ''} <> '' THEN ${updates.isGstRegistered || updates.hasGstRegistration} ELSE is_gst_registered END,
           gstin = CASE WHEN ${updates.gstin || updates.gstNumber || ''} <> '' THEN ${updates.gstin || updates.gstNumber} ELSE gstin END,
           documents = CASE WHEN ${docsJson || ''} <> '' THEN ${docsJson}::jsonb ELSE documents END,
+          kyc_details = CASE WHEN ${updates.kycDetails ? JSON.stringify(updates.kycDetails) : ''} <> '' THEN ${updates.kycDetails ? JSON.stringify(updates.kycDetails) : '{}'}::jsonb ELSE kyc_details END,
           is_kyc_completed = CASE WHEN ${isComplete} THEN TRUE ELSE is_kyc_completed END,
           updated_at = NOW()
       WHERE mobile = ${cleaned};
@@ -148,17 +149,8 @@ export class UserService {
       throw new Error(`A customer with mobile number ${cleaned} is already registered (${existing[0].full_name}).`);
     }
 
-    // Generate unique referral code
-    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    let newRefCode = 'LP';
-    for (let i = 0; i < 6; i++) {
-      newRefCode += chars.charAt(Math.floor(Math.random() * chars.length));
-    }
-    for (let attempt = 0; attempt < 5; attempt++) {
-      const collision = (await sql`SELECT id FROM users WHERE referral_code = ${newRefCode} LIMIT 1;`) as any[];
-      if (!collision || collision.length === 0) break;
-      newRefCode = 'LP' + Math.random().toString(36).substring(2, 8).toUpperCase();
-    }
+    // Referral code is the user's 10-digit mobile number
+    const newRefCode = cleaned;
 
     const cleanAadhaar = payload.aadhaarNumber ? payload.aadhaarNumber.replace(/\D/g, '') : '';
     const fullAadhaar = cleanAadhaar.length === 12 ? cleanAadhaar : (payload.aadhaar_number || null);
@@ -423,6 +415,7 @@ export class UserService {
       role: 'customer',
       avatar: passportDoc?.fileUri || undefined,
       isKycCompleted: Boolean(row.is_kyc_completed),
+      kycDetails: row.kyc_details || undefined,
       documents: Array.isArray(docs) ? docs : [],
       createdAt: row.created_at ? new Date(row.created_at).toISOString() : undefined,
       updatedAt: row.updated_at ? new Date(row.updated_at).toISOString() : undefined,

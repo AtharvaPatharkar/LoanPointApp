@@ -25,6 +25,7 @@ import { cityLocationService, CityResultItem } from '../../services/cityLocation
 import { BankLogo } from '../common/BankLogo';
 import { isUserDocUploaded, getUserIncomeFormatted, getUserEmploymentType, findUserDocument, getLatestApplicationForType, parseApplicationPurposeData } from '../../utils/formPreFill';
 import { LoanDocItemRow } from '../common/LoanDocItemRow';
+import { LoanStep1BasicDetails } from '../common/LoanStep1BasicDetails';
 import { DocumentViewPreviewModal } from '../common/DocumentViewPreviewModal';
 import { DocumentItem } from '../../types';
 import { documentService } from '../../services/documentService';
@@ -743,208 +744,23 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
 
         {/* ================= STEP 1 VIEW ================= */}
         {currentStep === 1 && (
-          <>
-            <View style={styles.formCard}>
-              <View style={styles.inputGroup}>
-                <View style={styles.inputIconCol}>
-                  <Feather name="user" size={24} color="#0f172a" />
-                </View>
-                <View style={styles.inputRightCol}>
-                  <Text style={styles.fieldLabel}>
-                    Full Name <Text style={styles.requiredStar}>*</Text>
-                  </Text>
-                  <View style={[styles.inputBox, { backgroundColor: '#f8fafc' }]}>
-                    <TextInput
-                      style={[styles.textInput, { color: '#475569' }]}
-                      placeholder="Enter your full name"
-                      placeholderTextColor="#94a3b8"
-                      value={fullName}
-                      onChangeText={setFullName}
-                      editable={false}
-                    />
-                  </View>
-                </View>
-              </View>
-
-              <View style={styles.inputGroup}>
-                <View style={styles.inputIconCol}>
-                  <Feather name="phone" size={24} color="#0f172a" />
-                </View>
-                <View style={styles.inputRightCol}>
-                  <Text style={styles.fieldLabel}>
-                    Mobile Number <Text style={styles.requiredStar}>*</Text>
-                  </Text>
-                  <View style={styles.inputBox}>
-                    <TextInput
-                      style={styles.textInput}
-                      placeholder="Enter 10-digit mobile number"
-                      placeholderTextColor="#94a3b8"
-                      keyboardType="number-pad"
-                      maxLength={10}
-                      value={mobileNumber}
-                      onChangeText={setMobileNumber}
-                      editable={false}
-                    />
-                  </View>
-                </View>
-              </View>
-
-              <View style={styles.inputGroup}>
-                <View style={styles.inputIconCol}>
-                  <Feather name="mail" size={24} color="#0f172a" />
-                </View>
-                <View style={styles.inputRightCol}>
-                  <Text style={styles.fieldLabel}>Email ID (Optional)</Text>
-                  <View style={styles.inputBox}>
-                    <TextInput
-                      style={styles.textInput}
-                      placeholder="Enter your email ID"
-                      placeholderTextColor="#94a3b8"
-                      keyboardType="email-address"
-                      autoCapitalize="none"
-                      value={emailId}
-                      onChangeText={setEmailId}
-                    />
-                  </View>
-                </View>
-              </View>
-
-              <View style={styles.twoColRow}>
-                <View style={styles.halfColGroup}>
-                  <View style={styles.twoColIconCol}>
-                    <MaterialCommunityIcons name="sack-percent" size={24} color="#0f172a" />
-                  </View>
-                  <View style={styles.twoColRight}>
-                    <Text style={styles.fieldLabel} numberOfLines={1}>
-                      Monthly Income <Text style={styles.requiredStar}>*</Text>
-                    </Text>
-                    <TouchableOpacity
-                      style={styles.dropdownBox}
-                      onPress={() => setShowIncomeModal(true)}
-                      activeOpacity={0.75}
-                    >
-                      <Text style={styles.dropdownText} numberOfLines={1}>
-                        {monthlyIncome || 'Select Income'}
-                      </Text>
-                      <Ionicons name="chevron-down" size={16} color="#0f172a" />
-                    </TouchableOpacity>
-                  </View>
-                </View>
-
-                <View style={styles.halfColGroup}>
-                  <View style={styles.twoColIconCol}>
-                    <Ionicons name="location-outline" size={24} color="#0f172a" />
-                  </View>
-                  <View style={styles.twoColRight}>
-                    <Text style={styles.fieldLabel} numberOfLines={1}>
-                      City (Optional)
-                    </Text>
-                    <View style={styles.inputBox}>
-                      <TextInput
-                        style={styles.textInput}
-                        placeholder="Enter city name"
-                        placeholderTextColor="#94a3b8"
-                        value={city}
-                        onChangeText={setCity}
-                        autoCapitalize="words"
-                      />
-                    </View>
-                  </View>
-                </View>
-              </View>
-            </View>
-
-            {/* Loan Requirement Card */}
-            <View style={styles.requirementCard}>
-              <View style={styles.reqHeaderRow}>
-                <View style={styles.reqIconWrap}>
-                  <MaterialCommunityIcons name="home-analytics" size={22} color="#f59e0b" />
-                </View>
-                <Text style={styles.reqTitle}>Home Loan Requirement</Text>
-              </View>
-
-              <View style={styles.twoColRow}>
-                <View style={styles.halfColGroup}>
-                  <View style={styles.twoColIconCol}>
-                    <MaterialCommunityIcons name="cash-multiple" size={24} color="#0f172a" />
-                  </View>
-                  <View style={styles.twoColRight}>
-                    <Text style={styles.fieldLabel} numberOfLines={1}>
-                      Loan Amount <Text style={styles.requiredStar}>*</Text>
-                    </Text>
-                    <TouchableOpacity
-                      style={styles.dropdownBox}
-                      onPress={() => setShowAmountModal(true)}
-                      activeOpacity={0.75}
-                    >
-                      <Text style={styles.dropdownText} numberOfLines={1}>
-                        {loanAmount || 'Select Amount'}
-                      </Text>
-                      <Ionicons name="chevron-down" size={16} color="#0f172a" />
-                    </TouchableOpacity>
-                  </View>
-                </View>
-
-                <View style={styles.halfColGroup}>
-                  <View style={styles.twoColIconCol}>
-                    <MaterialCommunityIcons name="calendar-clock" size={24} color="#0f172a" />
-                  </View>
-                  <View style={styles.twoColRight}>
-                    <Text style={styles.fieldLabel} numberOfLines={1}>
-                      Tenure <Text style={styles.requiredStar}>*</Text>
-                    </Text>
-                    <TouchableOpacity
-                      style={styles.dropdownBox}
-                      onPress={() => setShowTenureModal(true)}
-                      activeOpacity={0.75}
-                    >
-                      <Text style={styles.dropdownText} numberOfLines={1}>
-                        {loanTenure || 'Select Tenure'}
-                      </Text>
-                      <Ionicons name="chevron-down" size={16} color="#0f172a" />
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              </View>
-            </View>
-
-            <View style={styles.checkboxContainer}>
-              <TouchableOpacity
-                style={styles.checkboxTouch}
-                onPress={() => setIsAgreedStep1(!isAgreedStep1)}
-                activeOpacity={0.7}
-              >
-                <View style={[styles.customBox, isAgreedStep1 && styles.customBoxChecked]}>
-                  {isAgreedStep1 && <Ionicons name="checkmark" size={16} color="#004aad" />}
-                </View>
-              </TouchableOpacity>
-
-              <Text style={styles.agreementText}>
-                I agree to be contacted by Loan Point & its banking partners for my Home Loan application. I accept the{' '}
-                <Text style={styles.linkText}>Terms & Conditions</Text> and{' '}
-                <Text style={styles.linkText}>Privacy Policy</Text>.
-              </Text>
-            </View>
-
-            {formError ? (
-              <View style={styles.errorBanner}>
-                <Ionicons name="alert-circle" size={18} color="#ef4444" />
-                <Text style={styles.errorText}>{formError}</Text>
-              </View>
-            ) : null}
-
-            <TouchableOpacity
-              style={styles.continueButton}
-              onPress={handleStep1Continue}
-              activeOpacity={0.88}
-            >
-              <Text style={styles.continueText}>Continue</Text>
-              <Ionicons name="arrow-forward" size={20} color="#000000" style={styles.continueArrow} />
-            </TouchableOpacity>
-          </>
+          <LoanStep1BasicDetails
+            user={user}
+            defaultLoanType="home"
+            defaultLoanTypeName="Home Loan"
+            onSaveAndContinue={(data) => {
+              setFullName(data.fullName);
+              setEmailId(data.email);
+              setCity(data.city);
+              setLoanAmount(data.loanAmount);
+              setCurrentStep(2);
+            }}
+            onApplyAndClose={(newApp) => {
+              onSuccess(newApp);
+            }}
+          />
         )}
 
-        {/* ================= STEP 2 VIEW: Property & Employment Details ================= */}
         {currentStep === 2 && (
           <>
             <View style={styles.formCard}>

@@ -165,6 +165,7 @@ export interface UserProfile {
   role?: 'customer' | 'admin';
   avatar?: string;
   isKycCompleted?: boolean;
+  kycDetails?: Record<string, any>;
   documents?: DocumentItem[];
   createdAt?: string;
   updatedAt?: string;

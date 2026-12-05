@@ -74,7 +74,7 @@ export const SixDigitOtpInput: React.FC<SixDigitOtpInputProps> = ({
 
   return (
     <View style={styles.container}>
-      {Array.from({ length: 6 }).map((_, index) => {
+      {Array.from({ length: 4 }).map((_, index) => {
         const isFilled = Boolean(digits[index]);
         return (
           <View
@@ -91,7 +91,7 @@ export const SixDigitOtpInput: React.FC<SixDigitOtpInputProps> = ({
               }}
               style={styles.digitInput}
               keyboardType="number-pad"
-              maxLength={index === 0 ? 6 : 1}
+              maxLength={index === 0 ? 4 : 1}
               value={digits[index]}
               onChangeText={(text) => handleChangeText(text, index)}
               onKeyPress={(e) => handleKeyPress(e, index)}

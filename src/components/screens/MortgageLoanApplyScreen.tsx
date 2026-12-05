@@ -28,6 +28,7 @@ import { COMPANY_INFO } from '../../data/mockData';
 import { LoanIcon } from '../common/LoanIcon';
 import { isUserDocUploaded, getUserIncomeFormatted, findUserDocument, getLatestApplicationForType, parseApplicationPurposeData } from '../../utils/formPreFill';
 import { LoanDocItemRow } from '../common/LoanDocItemRow';
+import { LoanStep1BasicDetails } from '../common/LoanStep1BasicDetails';
 import { DocumentViewPreviewModal } from '../common/DocumentViewPreviewModal';
 import { CalendarPickerModal } from '../common/CalendarPickerModal';
 import { DocumentItem } from '../../types';
@@ -665,156 +666,23 @@ export const MortgageLoanApplyScreen: React.FC<MortgageLoanApplyScreenProps> = (
         )}
 
         {/* ---------------- STEP 1: Basic Details ---------------- */}
-        {currentStep === 1 && !submittedApp && (
-          <View style={styles.cardContainer}>
-            <View style={styles.stepHeaderRow}>
-              <View style={styles.stepHeaderIconBox}>
-                <Ionicons name="person" size={20} color="#002e75" />
-              </View>
-              <View style={styles.stepHeaderTextCol}>
-                <Text style={styles.stepHeaderTitle}>Step 1 – Basic Details</Text>
-                <Text style={styles.stepHeaderSubtitle}>Tell us about property owner / borrower</Text>
-              </View>
-            </View>
-
-            {/* Full Name */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>
-                Full Name (As on Property Deed) <Text style={styles.asterisk}>*</Text>
-              </Text>
-              <View style={styles.inputWrapper}>
-                <View style={styles.inputIconBox}>
-                  <Ionicons name="person-outline" size={20} color="#64748b" />
-                </View>
-                <TextInput
-                  style={styles.textInput}
-                  placeholder="Enter property owner full name"
-                  placeholderTextColor="#94a3b8"
-                  value={fullName}
-                  onChangeText={setFullName}
-                />
-              </View>
-            </View>
-
-            {/* Mobile Number */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>
-                Mobile Number <Text style={styles.asterisk}>*</Text>
-              </Text>
-              <View style={styles.inputWrapper}>
-                <View style={styles.inputIconBox}>
-                  <Ionicons name="call-outline" size={20} color="#64748b" />
-                </View>
-                <TextInput
-                  style={styles.textInput}
-                  placeholder="Enter 10-digit mobile number"
-                  placeholderTextColor="#94a3b8"
-                  keyboardType="phone-pad"
-                  maxLength={10}
-                  value={mobileNumber}
-                  onChangeText={setMobileNumber}
-                 editable={false} />
-              </View>
-            </View>
-
-            {/* Email ID */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Email ID (Optional)</Text>
-              <View style={styles.inputWrapper}>
-                <View style={styles.inputIconBox}>
-                  <Ionicons name="mail-outline" size={20} color="#64748b" />
-                </View>
-                <TextInput
-                  style={styles.textInput}
-                  placeholder="Enter your email ID"
-                  placeholderTextColor="#94a3b8"
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  value={emailId}
-                  onChangeText={setEmailId}
-                />
-              </View>
-            </View>
-
-            {/* DOB & City Row */}
-            <View style={styles.rowTwoCols}>
-              <View style={[styles.fieldGroup, { flex: 1, marginRight: 8 }]}>
-                <Text style={styles.fieldLabel}>Date of Birth <Text style={styles.asterisk}>*</Text></Text>
-                <TouchableOpacity
-                  style={styles.dropdownPickerBox}
-                  onPress={() => setShowDobCalendar(true)}
-                  activeOpacity={0.8}
-                >
-                  <View style={styles.inputIconBox}>
-                    <Ionicons name="calendar-outline" size={18} color="#64748b" />
-                  </View>
-                  <Text style={[styles.dropdownPickerText, !dob && { color: '#94a3b8' }]} numberOfLines={1}>
-                    {dob || 'DD/MM/YYYY'}
-                  </Text>
-                  <Ionicons name="calendar" size={16} color="#004aad" />
-                </TouchableOpacity>
-              </View>
-
-              <View style={[styles.fieldGroup, { flex: 1, marginLeft: 8 }]}>
-                <Text style={styles.fieldLabel}>City (Optional)</Text>
-                <View style={styles.inputWrapper}>
-                  <View style={styles.inputIconBox}>
-                    <Ionicons name="location-outline" size={18} color="#64748b" />
-                  </View>
-                  <TextInput
-                    style={styles.textInput}
-                    placeholder="Enter city name"
-                    placeholderTextColor="#94a3b8"
-                    value={city}
-                    onChangeText={setCity}
-                    autoCapitalize="words"
-                  />
-                </View>
-              </View>
-            </View>
-
-            {/* Safety Strip */}
-            <View style={styles.safetyStrip}>
-              <View style={styles.safetyIconBox}>
-                <Ionicons name="shield-checkmark" size={18} color="#16a34a" />
-              </View>
-              <View style={styles.safetyTextBox}>
-                <Text style={styles.safetyTitle}>Complete Property Confidentiality</Text>
-                <Text style={styles.safetyDesc}>Property deeds and technical reports are handled through secured bank channels.</Text>
-              </View>
-            </View>
-
-            {/* Consent Checkbox */}
-            <TouchableOpacity
-              style={styles.consentRow}
-              onPress={() => setIsAgreedStep1(!isAgreedStep1)}
-              activeOpacity={0.8}
-            >
-              <View style={[styles.checkboxBox, isAgreedStep1 && styles.checkboxBoxChecked]}>
-                {isAgreedStep1 && <Ionicons name="checkmark" size={14} color="#ffffff" />}
-              </View>
-              <Text style={styles.consentText}>
-                I authorize Loan Point & LAP lending partners to evaluate my property and contact me. I accept{' '}
-                <Text style={styles.consentLink}>Terms & Conditions</Text> and{' '}
-                <Text style={styles.consentLink}>Privacy Policy</Text>.
-              </Text>
-            </TouchableOpacity>
-
-            {/* Continue Button */}
-            <View style={styles.buttonRow}>
-              <TouchableOpacity
-                style={styles.continueButton}
-                onPress={handleStep1Continue}
-                activeOpacity={0.85}
-              >
-                <Text style={styles.continueButtonText}>Continue to Property Details</Text>
-                <Ionicons name="arrow-forward" size={18} color="#002e75" />
-              </TouchableOpacity>
-            </View>
-          </View>
+        {currentStep === 1 && (
+          <LoanStep1BasicDetails
+            user={user}
+            defaultLoanType="mortgage"
+            defaultLoanTypeName="Mortgage / Loan Against Property"
+            onSaveAndContinue={(data) => {
+              setFullName(data.fullName);
+              setEmailId(data.email);
+              setCity(data.city);
+              setCurrentStep(2);
+            }}
+            onApplyAndClose={(newApp) => {
+              onSuccess(newApp);
+            }}
+          />
         )}
 
-        {/* ---------------- STEP 2: Mortgage Property Details ---------------- */}
         {currentStep === 2 && !submittedApp && (
           <View style={styles.cardContainer}>
             <View style={styles.stepHeaderRow}>

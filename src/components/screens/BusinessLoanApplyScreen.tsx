@@ -29,6 +29,7 @@ import { COMPANY_INFO } from '../../data/mockData';
 import { LoanIcon } from '../common/LoanIcon';
 import { isUserDocUploaded, findUserDocument, getLatestApplicationForType, parseApplicationPurposeData } from '../../utils/formPreFill';
 import { LoanDocItemRow } from '../common/LoanDocItemRow';
+import { LoanStep1BasicDetails } from '../common/LoanStep1BasicDetails';
 import { DocumentViewPreviewModal } from '../common/DocumentViewPreviewModal';
 import { CalendarPickerModal } from '../common/CalendarPickerModal';
 import { DocumentItem } from '../../types';
@@ -721,151 +722,23 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
         )}
 
         {/* ---------------- STEP 1: Basic Details ---------------- */}
-        {currentStep === 1 && !submittedApp && (
-          <>
-            <View style={styles.formCard}>
-              {/* Full Name */}
-              <View style={styles.inputGroup}>
-                <View style={styles.inputIconCol}>
-                  <Feather name="user" size={24} color="#0f172a" />
-                </View>
-                <View style={styles.inputRightCol}>
-                  <Text style={styles.fieldLabel}>
-                    Full Name (As on PAN Card) <Text style={styles.requiredStar}>*</Text>
-                  </Text>
-                  <View style={styles.inputBox}>
-                    <TextInput
-                      style={styles.textInput}
-                      placeholder="Enter your full name"
-                      placeholderTextColor="#94a3b8"
-                      value={fullName}
-                      onChangeText={setFullName}
-                    />
-                  </View>
-                </View>
-              </View>
-
-              {/* Mobile Number */}
-              <View style={styles.inputGroup}>
-                <View style={styles.inputIconCol}>
-                  <Feather name="phone" size={24} color="#0f172a" />
-                </View>
-                <View style={styles.inputRightCol}>
-                  <Text style={styles.fieldLabel}>
-                    Mobile Number <Text style={styles.requiredStar}>*</Text>
-                  </Text>
-                  <View style={styles.inputBox}>
-                    <TextInput
-                      style={styles.textInput}
-                      placeholder="Enter 10-digit mobile number"
-                      placeholderTextColor="#94a3b8"
-                      keyboardType="phone-pad"
-                      maxLength={10}
-                      value={mobileNumber}
-                      onChangeText={setMobileNumber}
-                     editable={false} />
-                  </View>
-                </View>
-              </View>
-
-              {/* Email ID */}
-              <View style={styles.inputGroup}>
-                <View style={styles.inputIconCol}>
-                  <Feather name="mail" size={24} color="#0f172a" />
-                </View>
-                <View style={styles.inputRightCol}>
-                  <Text style={styles.fieldLabel}>Email ID (Optional)</Text>
-                  <View style={styles.inputBox}>
-                    <TextInput
-                      style={styles.textInput}
-                      placeholder="Enter your business email"
-                      placeholderTextColor="#94a3b8"
-                      keyboardType="email-address"
-                      autoCapitalize="none"
-                      value={emailId}
-                      onChangeText={setEmailId}
-                    />
-                  </View>
-                </View>
-              </View>
-
-              {/* DOB & City Row */}
-              <View style={styles.twoColRow}>
-                <View style={styles.halfColGroup}>
-                  <View style={styles.twoColIconCol}>
-                    <Ionicons name="calendar-outline" size={24} color="#0f172a" />
-                  </View>
-                  <View style={styles.twoColRight}>
-                    <Text style={styles.fieldLabel} numberOfLines={1}>
-                      Date of Birth <Text style={styles.requiredStar}>*</Text>
-                    </Text>
-                    <TouchableOpacity
-                      style={styles.dropdownBox}
-                      onPress={() => setShowDobCalendar(true)}
-                      activeOpacity={0.75}
-                    >
-                      <Text style={[styles.dropdownText, !dob && { color: '#94a3b8' }]} numberOfLines={1}>
-                        {dob || 'DD/MM/YYYY'}
-                      </Text>
-                      <Ionicons name="calendar" size={16} color="#004aad" />
-                    </TouchableOpacity>
-                  </View>
-                </View>
-
-                <View style={styles.halfColGroup}>
-                  <View style={styles.twoColIconCol}>
-                    <Ionicons name="location-outline" size={24} color="#0f172a" />
-                  </View>
-                  <View style={styles.twoColRight}>
-                    <Text style={styles.fieldLabel} numberOfLines={1}>
-                      City (Optional)
-                    </Text>
-                    <View style={styles.inputBox}>
-                      <TextInput
-                        style={styles.textInput}
-                        placeholder="Enter city name"
-                        placeholderTextColor="#94a3b8"
-                        value={city}
-                        onChangeText={setCity}
-                        autoCapitalize="words"
-                      />
-                    </View>
-                  </View>
-                </View>
-              </View>
-            </View>
-
-            {/* Consent Checkbox */}
-            <View style={styles.checkboxContainer}>
-              <TouchableOpacity
-                style={styles.checkboxTouch}
-                onPress={() => setIsAgreedStep1(!isAgreedStep1)}
-                activeOpacity={0.7}
-              >
-                <View style={[styles.customBox, isAgreedStep1 && styles.customBoxChecked]}>
-                  {isAgreedStep1 && <Ionicons name="checkmark" size={16} color="#004aad" />}
-                </View>
-              </TouchableOpacity>
-              <Text style={styles.agreementText}>
-                I authorize Loan Point & its MSME lending partners to contact me and check credit profile. I accept{' '}
-                <Text style={styles.linkText}>Terms & Conditions</Text> and{' '}
-                <Text style={styles.linkText}>Privacy Policy</Text>.
-              </Text>
-            </View>
-
-            {/* Continue Button */}
-            <TouchableOpacity
-              style={styles.continueButton}
-              onPress={handleStep1Continue}
-              activeOpacity={0.88}
-            >
-              <Text style={styles.continueText}>Continue</Text>
-              <Ionicons name="arrow-forward" size={20} color="#000000" style={styles.continueArrow} />
-            </TouchableOpacity>
-          </>
+        {currentStep === 1 && (
+          <LoanStep1BasicDetails
+            user={user}
+            defaultLoanType="business"
+            defaultLoanTypeName="Business Loan"
+            onSaveAndContinue={(data) => {
+              setFullName(data.fullName);
+              setEmailId(data.email);
+              setCity(data.city);
+              setCurrentStep(2);
+            }}
+            onApplyAndClose={(newApp) => {
+              onSuccess(newApp);
+            }}
+          />
         )}
 
-        {/* ---------------- STEP 2: Business Details ---------------- */}
         {currentStep === 2 && !submittedApp && (
           <View style={styles.cardContainer}>
             <View style={styles.stepHeaderRow}>

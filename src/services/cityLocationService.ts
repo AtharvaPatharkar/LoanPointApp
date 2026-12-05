@@ -243,6 +243,37 @@ class CityLocationService {
     });
     return !hasAnyMatch;
   }
+
+  /**
+   * Returns all Indian States & Union Territories (from fetched dataset or built-in list).
+   */
+  public getStates(): string[] {
+    const list = this.flatCityList.length > 0 ? this.flatCityList : FALLBACK_MAHARASHTRA_CITIES;
+    const stateSet = new Set<string>(list.map((item) => item.state).filter(Boolean));
+    const builtInStates = [
+      'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh',
+      'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka',
+      'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram',
+      'Nagaland', 'Odisha', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu',
+      'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal',
+      'Andaman and Nicobar Islands', 'Chandigarh', 'Dadra and Nagar Haveli and Daman and Diu',
+      'Delhi', 'Jammu and Kashmir', 'Ladakh', 'Lakshadweep', 'Puducherry',
+    ];
+    builtInStates.forEach((s) => stateSet.add(s));
+    return Array.from(stateSet).sort((a, b) => a.localeCompare(b));
+  }
+
+  /**
+   * Returns all districts/cities for a given Indian State.
+   */
+  public getDistrictsByState(stateName: string): CityResultItem[] {
+    const cleanState = stateName.trim().toLowerCase();
+    if (!cleanState) return [];
+    const list = this.flatCityList.length > 0 ? this.flatCityList : FALLBACK_MAHARASHTRA_CITIES;
+    return list
+      .filter((item) => item.state.toLowerCase() === cleanState)
+      .sort((a, b) => a.city.localeCompare(b.city));
+  }
 }
 
 export const cityLocationService = new CityLocationService();

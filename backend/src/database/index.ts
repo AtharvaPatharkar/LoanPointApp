@@ -85,6 +85,7 @@ export async function testDbConnection(): Promise<boolean> {
     // Personal loan extras
     await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS existing_emi VARCHAR(50);`;
     await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS loan_purpose VARCHAR(150);`;
+    await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS kyc_details JSONB DEFAULT '{}'::jsonb;`;
     await sql`ALTER TABLE loan_applications ADD COLUMN IF NOT EXISTS aadhaar_number VARCHAR(12);`;
     // Sessions table for hardened JWT session management
     await sql`CREATE TABLE IF NOT EXISTS user_sessions (

@@ -458,10 +458,10 @@ const styles = StyleSheet.create({
   meterCard: {
     position: 'relative',
     overflow: 'hidden',
-    backgroundColor: '#0a3875',
+    backgroundColor: '#075665',
     borderRadius: 20,
     padding: 18,
-    shadowColor: '#0a3875',
+    shadowColor: '#075665',
     shadowOffset: { width: 0, height: 5 },
     shadowOpacity: 0.22,
     shadowRadius: 10,
@@ -474,7 +474,7 @@ const styles = StyleSheet.create({
     width: 140,
     height: 140,
     borderRadius: 70,
-    backgroundColor: 'rgba(34, 197, 94, 0.2)',
+    backgroundColor: 'rgba(0, 142, 204, 0.25)',
   },
   meterTopRow: {
     flexDirection: 'row',
@@ -490,7 +490,7 @@ const styles = StyleSheet.create({
   meterSub: {
     fontSize: 10.5,
     fontWeight: '800',
-    color: '#93c5fd',
+    color: '#bae6f7',
     letterSpacing: 0.6,
   },
   scoreRow: {
