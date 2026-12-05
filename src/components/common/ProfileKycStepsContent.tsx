@@ -83,6 +83,14 @@ const ACCOUNT_TYPE_OPTIONS = [
   'Salary Account',
   'CC/OD Account',
 ] as const;
+const RELATION_OPTIONS = [
+  'Friend',
+  'Colleague',
+  'Neighbor',
+  'Relative',
+  'Business Associate',
+  'Other',
+] as const;
 
 export interface ProfileKycFormData {
   // Step 1
@@ -133,6 +141,7 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
   onCancel,
 }) => {
   const [step, setStep] = useState<1 | 2 | 3>(1);
+  const kyc = (user?.kycDetails || {}) as Record<string, any>;
 
   // Step 1
   const [name, setName] = useState<string>(user?.name || '');
@@ -142,36 +151,36 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
       ? 'Self Employed'
       : 'Salaried'
   );
-  const [state, setState] = useState<string>('');
+  const [state, setState] = useState<string>(kyc.state || '');
   const [city, setCity] = useState<string>(user?.city || '');
 
   // Step 2
   const [dob, setDob] = useState<string>(user?.dob || '');
-  const [gender, setGender] = useState<string>('Male');
+  const [gender, setGender] = useState<string>(kyc.gender || 'Male');
   const [panNumber, setPanNumber] = useState<string>(user?.panNumber || '');
   const [aadhaarNumber, setAadhaarNumber] = useState<string>(user?.aadhaarNumber || '');
-  const [education, setEducation] = useState<string>('Graduate');
-  const [motherName, setMotherName] = useState<string>('');
-  const [maritalStatus, setMaritalStatus] = useState<string>('Single');
-  const [spouseName, setSpouseName] = useState<string>('');
-  const [spouseDob, setSpouseDob] = useState<string>('');
-  const [spouseProfile, setSpouseProfile] = useState<string>('Salaried');
-  const [dependents, setDependents] = useState<string>('0');
+  const [education, setEducation] = useState<string>(kyc.education || 'Graduate');
+  const [motherName, setMotherName] = useState<string>(kyc.motherName || '');
+  const [maritalStatus, setMaritalStatus] = useState<string>(kyc.maritalStatus || 'Single');
+  const [spouseName, setSpouseName] = useState<string>(kyc.spouseName || '');
+  const [spouseDob, setSpouseDob] = useState<string>(kyc.spouseDob || '');
+  const [spouseProfile, setSpouseProfile] = useState<string>(kyc.spouseProfile || 'Salaried');
+  const [dependents, setDependents] = useState<string>(kyc.dependents || '0');
 
   // Step 3
-  const [currLine1, setCurrLine1] = useState<string>('');
-  const [currLine2, setCurrLine2] = useState<string>('');
-  const [currLandmark, setCurrLandmark] = useState<string>('');
+  const [currLine1, setCurrLine1] = useState<string>(kyc.currLine1 || '');
+  const [currLine2, setCurrLine2] = useState<string>(kyc.currLine2 || '');
+  const [currLandmark, setCurrLandmark] = useState<string>(kyc.currLandmark || '');
   const [currCity, setCurrCity] = useState<string>(user?.city || '');
   const [currPin, setCurrPin] = useState<string>(user?.pincode || '');
-  const [residenceType, setResidenceType] = useState<string>('Owned');
-  const [residenceSince, setResidenceSince] = useState<string>('');
-  const [sameAsCurrent, setSameAsCurrent] = useState<boolean>(false);
-  const [permLine1, setPermLine1] = useState<string>('');
-  const [permLine2, setPermLine2] = useState<string>('');
-  const [permLandmark, setPermLandmark] = useState<string>('');
-  const [permCity, setPermCity] = useState<string>('');
-  const [permPin, setPermPin] = useState<string>('');
+  const [residenceType, setResidenceType] = useState<string>(kyc.residenceType || 'Owned');
+  const [residenceSince, setResidenceSince] = useState<string>(kyc.residenceSince || '');
+  const [sameAsCurrent, setSameAsCurrent] = useState<boolean>(Boolean(kyc.sameAsCurrent));
+  const [permLine1, setPermLine1] = useState<string>(kyc.permLine1 || '');
+  const [permLine2, setPermLine2] = useState<string>(kyc.permLine2 || '');
+  const [permLandmark, setPermLandmark] = useState<string>(kyc.permLandmark || '');
+  const [permCity, setPermCity] = useState<string>(kyc.permCity || '');
+  const [permPin, setPermPin] = useState<string>(kyc.permPin || '');
 
   // Bank Account Details
   const [bankName, setBankName] = useState<string>(user?.salaryBank || 'State Bank of India (SBI)');
@@ -179,6 +188,21 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
   const [accountNumber, setAccountNumber] = useState<string>('');
   const [accountType, setAccountType] = useState<string>('Savings Account');
   const [accountSince, setAccountSince] = useState<string>('');
+
+  // 2 Local References
+  const [ref1Name, setRef1Name] = useState<string>('');
+  const [ref1Mobile, setRef1Mobile] = useState<string>('');
+  const [ref1Relation, setRef1Relation] = useState<string>('Friend');
+  const [ref1Designation, setRef1Designation] = useState<string>('');
+  const [ref1State, setRef1State] = useState<string>('');
+  const [ref1City, setRef1City] = useState<string>('');
+
+  const [ref2Name, setRef2Name] = useState<string>('');
+  const [ref2Mobile, setRef2Mobile] = useState<string>('');
+  const [ref2Relation, setRef2Relation] = useState<string>('Colleague');
+  const [ref2Designation, setRef2Designation] = useState<string>('');
+  const [ref2State, setRef2State] = useState<string>('');
+  const [ref2City, setRef2City] = useState<string>('');
 
   // Salaried Employment Details
   const [officeName, setOfficeName] = useState<string>(user?.companyName || '');
@@ -342,7 +366,7 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
           <Text style={styles.stepHeading}>Step 1: Basic & Employment Details</Text>
 
           <Text style={styles.label}>Full Name *</Text>
-          <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Enter full name" />
+          <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Enter full name" maxLength={60} />
 
           <Text style={styles.label}>Email ID (Optional)</Text>
           <TextInput
@@ -352,6 +376,7 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
             placeholder="name@example.com"
             keyboardType="email-address"
             autoCapitalize="none"
+            maxLength={100}
           />
 
           <Text style={styles.label}>Employment Type (Salaried / Self Employed) *</Text>
@@ -858,6 +883,167 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
             onChangeText={setAccountSince}
             placeholder="e.g. Jan 2019"
           />
+
+          {/* 2 Local References */}
+          <Text style={styles.subHeading}>Local Reference 1</Text>
+          <Text style={styles.label}>1. Full Name</Text>
+          <TextInput style={styles.input} value={ref1Name} onChangeText={setRef1Name} placeholder="Enter full name" />
+
+          <Text style={styles.label}>2. Mobile Number (+91)</Text>
+          <TextInput
+            style={styles.input}
+            value={ref1Mobile}
+            onChangeText={(t) => setRef1Mobile(t.replace(/\D/g, '').slice(0, 10))}
+            placeholder="10-digit mobile number"
+            keyboardType="numeric"
+            maxLength={10}
+          />
+
+          <Text style={styles.label}>3. Relation</Text>
+          <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('ref1Rel')}>
+            <Text style={styles.selectText}>{ref1Relation}</Text>
+            <Ionicons name="chevron-down" size={16} color={colors.primary} />
+          </TouchableOpacity>
+          {renderDropdownOptions('ref1Rel', RELATION_OPTIONS, ref1Relation, setRef1Relation)}
+
+          <Text style={styles.label}>4. Designation</Text>
+          <TextInput style={styles.input} value={ref1Designation} onChangeText={setRef1Designation} placeholder="e.g. Manager / Business" />
+
+          <Text style={styles.label}>5. State of India</Text>
+          <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('ref1State')}>
+            <Text style={[styles.selectText, !ref1State && { color: '#94a3b8' }]}>
+              {ref1State || 'Select State'}
+            </Text>
+            <Ionicons name="chevron-down" size={16} color={colors.primary} />
+          </TouchableOpacity>
+          {activeDropdown === 'ref1State' && (
+            <View style={styles.dropdownCard}>
+              <ScrollView style={{ maxHeight: 150 }} nestedScrollEnabled>
+                {cityLocationService.getStates().map((st) => (
+                  <TouchableOpacity
+                    key={`r1-${st}`}
+                    style={styles.dropdownOption}
+                    onPress={() => {
+                      setRef1State(st);
+                      setRef1City('');
+                      setActiveDropdown('ref1City');
+                    }}
+                  >
+                    <Text style={styles.dropdownText}>{st}</Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
+          )}
+
+          <Text style={styles.label}>6. City</Text>
+          <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('ref1City')}>
+            <Text style={[styles.selectText, !ref1City && { color: '#94a3b8' }]}>
+              {ref1City || 'Select City'}
+            </Text>
+            <Ionicons name="chevron-down" size={16} color={colors.primary} />
+          </TouchableOpacity>
+          {activeDropdown === 'ref1City' && (
+            <View style={styles.dropdownCard}>
+              <ScrollView style={{ maxHeight: 150 }} nestedScrollEnabled>
+                {(ref1State
+                  ? cityLocationService.getDistrictsByState(ref1State)
+                  : cityLocationService.searchSuggestions('a', 30)
+                ).map((item, idx) => (
+                  <TouchableOpacity
+                    key={`r1c-${item.city}-${idx}`}
+                    style={styles.dropdownOption}
+                    onPress={() => {
+                      setRef1City(item.city);
+                      setActiveDropdown(null);
+                    }}
+                  >
+                    <Text style={styles.dropdownText}>{item.city}</Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
+          )}
+
+          <Text style={styles.subHeading}>Local Reference 2</Text>
+          <Text style={styles.label}>1. Full Name</Text>
+          <TextInput style={styles.input} value={ref2Name} onChangeText={setRef2Name} placeholder="Enter full name" />
+
+          <Text style={styles.label}>2. Mobile Number (+91)</Text>
+          <TextInput
+            style={styles.input}
+            value={ref2Mobile}
+            onChangeText={(t) => setRef2Mobile(t.replace(/\D/g, '').slice(0, 10))}
+            placeholder="10-digit mobile number"
+            keyboardType="numeric"
+            maxLength={10}
+          />
+
+          <Text style={styles.label}>3. Relation</Text>
+          <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('ref2Rel')}>
+            <Text style={styles.selectText}>{ref2Relation}</Text>
+            <Ionicons name="chevron-down" size={16} color={colors.primary} />
+          </TouchableOpacity>
+          {renderDropdownOptions('ref2Rel', RELATION_OPTIONS, ref2Relation, setRef2Relation)}
+
+          <Text style={styles.label}>4. Designation</Text>
+          <TextInput style={styles.input} value={ref2Designation} onChangeText={setRef2Designation} placeholder="e.g. Manager / Business" />
+
+          <Text style={styles.label}>5. State of India</Text>
+          <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('ref2State')}>
+            <Text style={[styles.selectText, !ref2State && { color: '#94a3b8' }]}>
+              {ref2State || 'Select State'}
+            </Text>
+            <Ionicons name="chevron-down" size={16} color={colors.primary} />
+          </TouchableOpacity>
+          {activeDropdown === 'ref2State' && (
+            <View style={styles.dropdownCard}>
+              <ScrollView style={{ maxHeight: 150 }} nestedScrollEnabled>
+                {cityLocationService.getStates().map((st) => (
+                  <TouchableOpacity
+                    key={`r2-${st}`}
+                    style={styles.dropdownOption}
+                    onPress={() => {
+                      setRef2State(st);
+                      setRef2City('');
+                      setActiveDropdown('ref2City');
+                    }}
+                  >
+                    <Text style={styles.dropdownText}>{st}</Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
+          )}
+
+          <Text style={styles.label}>6. City</Text>
+          <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('ref2City')}>
+            <Text style={[styles.selectText, !ref2City && { color: '#94a3b8' }]}>
+              {ref2City || 'Select City'}
+            </Text>
+            <Ionicons name="chevron-down" size={16} color={colors.primary} />
+          </TouchableOpacity>
+          {activeDropdown === 'ref2City' && (
+            <View style={styles.dropdownCard}>
+              <ScrollView style={{ maxHeight: 150 }} nestedScrollEnabled>
+                {(ref2State
+                  ? cityLocationService.getDistrictsByState(ref2State)
+                  : cityLocationService.searchSuggestions('a', 30)
+                ).map((item, idx) => (
+                  <TouchableOpacity
+                    key={`r2c-${item.city}-${idx}`}
+                    style={styles.dropdownOption}
+                    onPress={() => {
+                      setRef2City(item.city);
+                      setActiveDropdown(null);
+                    }}
+                  >
+                    <Text style={styles.dropdownText}>{item.city}</Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
+          )}
 
           <View style={styles.navRow}>
             <TouchableOpacity style={styles.cancelBtn} onPress={() => setStep(2)}>

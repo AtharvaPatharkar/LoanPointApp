@@ -454,7 +454,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               <Text style={styles.regInfoLabel}>Full Legal Name</Text>
             </View>
             <View style={styles.regInfoRight}>
-              <Text style={styles.regInfoValue}>{user?.name && user.name !== 'Valued Customer' ? user.name : 'Not provided'}</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxWidth: 150 }}>
+                <Text style={styles.regInfoValue}>{user?.name && user.name !== 'Valued Customer' ? user.name : 'Not provided'}</Text>
+              </ScrollView>
               <View style={styles.lockedBadge}>
                 <Ionicons name="lock-closed" size={10} color="#059669" />
                 <Text style={styles.lockedBadgeText}>Verified</Text>
@@ -472,7 +474,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               <Text style={styles.regInfoLabel}>WhatsApp Mobile</Text>
             </View>
             <View style={styles.regInfoRight}>
-              <Text style={styles.regInfoValue}>{user?.mobile ? `+91 ${user.mobile}` : 'Not provided'}</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxWidth: 150 }}>
+                <Text style={styles.regInfoValue}>{user?.mobile || 'Not provided'}</Text>
+              </ScrollView>
               <View style={styles.lockedBadge}>
                 <Ionicons name="lock-closed" size={10} color="#059669" />
                 <Text style={styles.lockedBadgeText}>Verified</Text>
@@ -490,9 +494,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               <Text style={styles.regInfoLabel}>Email Address</Text>
             </View>
             <View style={styles.regInfoRight}>
-              <Text style={styles.regInfoValue}>
-                {user?.email || 'Not specified'}
-              </Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxWidth: 170 }}>
+                <Text style={styles.regInfoValue}>
+                  {user?.email || 'Not specified'}
+                </Text>
+              </ScrollView>
               <Ionicons name="pencil" size={12} color="#94a3b8" />
             </View>
           </View>
@@ -879,6 +885,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       kycDetails: data,
                       isKycCompleted: Boolean(data.panNumber && data.aadhaarNumber && data.currLine1),
                     } as UserProfile;
+                    try {
+                      await dbSyncService.updateUserProfile(updatedProfile);
+                    } catch {
+                      // continue updating local state
+                    }
                     if (onUpdateUser) {
                       onUpdateUser(updatedProfile);
                     }
@@ -1182,7 +1193,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 11,
+    paddingVertical: 12,
+    gap: 10,
     borderBottomWidth: 1,
     borderBottomColor: '#f1f5f9',
   },
@@ -1190,6 +1202,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    flexShrink: 0,
   },
   fieldIconBox: {
     width: 28,
@@ -1199,19 +1212,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   regInfoLabel: {
-    fontSize: 13,
-    color: '#64748b',
-    fontWeight: '600',
+    fontSize: 12.5,
+    color: '#475569',
+    fontWeight: '700',
   },
   regInfoRight: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'flex-end',
     gap: 6,
   },
   regInfoValue: {
     fontSize: 13,
-    fontWeight: '600',
-    color: '#1e293b',
+    fontWeight: '700',
+    color: '#0f172a',
+    textAlign: 'right',
   },
   lockedBadge: {
     flexDirection: 'row',
