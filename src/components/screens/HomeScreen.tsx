@@ -36,6 +36,22 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     googleReviewsService.getVerifiedData()
   );
   const [activeReviewIndex, setActiveReviewIndex] = useState<number>(0);
+  const [activeBannerIndex, setActiveBannerIndex] = useState<number>(0);
+
+  const HERO_BANNERS = [
+    require('../../../assets/banner/banner-1.jpg'),
+    require('../../../assets/banner/banner-2.jpg'),
+    require('../../../assets/banner/banner-3.jpg'),
+    require('../../../assets/banner/banner-4.jpg'),
+    require('../../../assets/banner/banner-5.jpg'),
+  ];
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setActiveBannerIndex((prev) => (prev + 1) % 5);
+    }, 4000);
+    return () => clearInterval(timer);
+  }, []);
   const [expandedReviews, setExpandedReviews] = useState<Record<string, boolean>>({});
 
   const toggleExpandReview = (reviewId: string) => {
@@ -113,115 +129,72 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         activeOpacity={0.9}
       >
         <Image
-          source={require('../../../assets/banner/need-extra-funds-banner.png')}
-          style={styles.heroFullBannerImage}
-          resizeMode="cover"
+          source={HERO_BANNERS[activeBannerIndex]}
+          style={[styles.heroFullBannerImage, { width: '100%', height: undefined, aspectRatio: 16 / 9 }]}
+          resizeMode="contain"
         />
       </TouchableOpacity>
-
-      {/* 3. Our Loan Products Header */}
-      <View style={styles.loanProductsHeader}>
-        <Text style={styles.loanProductsTitle}>Our Loan Products</Text>
-        <TouchableOpacity
-          onPress={() => onNavigate('services')}
-          style={styles.exploreAllBtn}
-          activeOpacity={0.7}
-        >
-          <Text style={styles.exploreAllText}>Explore All</Text>
-          <Ionicons name="arrow-forward" size={14} color="#004aad" style={{ marginLeft: 3 }} />
-        </TouchableOpacity>
+      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 6, marginBottom: 4 }}>
+        {HERO_BANNERS.map((_, i) => (
+          <TouchableOpacity
+            key={`ban-dot-${i}`}
+            onPress={() => setActiveBannerIndex(i)}
+            style={{
+              width: activeBannerIndex === i ? 16 : 6,
+              height: 6,
+              borderRadius: 3,
+              backgroundColor: activeBannerIndex === i ? '#075665' : '#cbd5e1',
+            }}
+          />
+        ))}
       </View>
 
-      {/* 4. Five Loan Product Cards Row with Attractive Colourful Real Loan Logos */}
-      <View style={styles.loanProductsRow}>
-        {/* Product 1: Home Loan */}
-        <TouchableOpacity
-          style={styles.loanProductCard}
-          onPress={() => onSelectCategory('home')}
-          activeOpacity={0.8}
-        >
-          <LoanIcon
-            type="home"
-            useAssetImage={true}
-            size={36}
-            containerSize={46}
-            borderRadius={23}
-            style={{ marginBottom: 6 }}
-          />
-          <Text style={styles.loanProductText}>Home{'\n'}Loan</Text>
-        </TouchableOpacity>
-
-        {/* Product 2: Personal Loan */}
-        <TouchableOpacity
-          style={styles.loanProductCard}
-          onPress={() => onSelectCategory('personal')}
-          activeOpacity={0.8}
-        >
-          <LoanIcon
-            type="personal"
-            useAssetImage={true}
-            size={36}
-            containerSize={46}
-            borderRadius={23}
-            style={{ marginBottom: 6 }}
-          />
-          <Text style={styles.loanProductText}>Personal{'\n'}Loan</Text>
-        </TouchableOpacity>
-
-        {/* Product 3: Business Loan */}
-        <TouchableOpacity
-          style={styles.loanProductCard}
-          onPress={() => onSelectCategory('business')}
-          activeOpacity={0.8}
-        >
-          <LoanIcon
-            type="business"
-            useAssetImage={true}
-            size={36}
-            containerSize={46}
-            borderRadius={23}
-            style={{ marginBottom: 6 }}
-          />
-          <Text style={styles.loanProductText}>Business{'\n'}Loan</Text>
-        </TouchableOpacity>
-
-        {/* Product 4: Car Loan */}
-        <TouchableOpacity
-          style={styles.loanProductCard}
-          onPress={() => onSelectCategory('car')}
-          activeOpacity={0.8}
-        >
-          <LoanIcon
-            type="car"
-            useAssetImage={true}
-            size={36}
-            containerSize={46}
-            borderRadius={23}
-            style={{ marginBottom: 6 }}
-          />
-          <Text style={styles.loanProductText}>Car{'\n'}Loan</Text>
-        </TouchableOpacity>
-
-        {/* Product 5: Education Loan */}
-        <TouchableOpacity
-          style={styles.loanProductCard}
-          onPress={() => onSelectCategory('education')}
-          activeOpacity={0.8}
-        >
-          <LoanIcon
-            type="education"
-            useAssetImage={true}
-            size={36}
-            containerSize={46}
-            borderRadius={23}
-            style={{ marginBottom: 6 }}
-          />
-          <Text style={styles.loanProductText}>Education{'\n'}Loan</Text>
-        </TouchableOpacity>
+      {/* 3. Our Loan Products Header (Centered, No Explore All) */}
+      <View style={[styles.loanProductsHeader, { justifyContent: 'center' }]}>
+        <Text style={[styles.loanProductsTitle, { textAlign: 'center' }]}>Our Loan Products</Text>
       </View>
+
+      {/* 4. All 10 Loan Products Grid (Row 1: First 5, Row 2: Second 5) */}
+      {[
+        [
+          { label: 'Personal\nLoan', type: 'personal', onPress: () => onSelectCategory('personal') },
+          { label: 'Business\nLoan', type: 'business', onPress: () => onSelectCategory('business') },
+          { label: 'Home\nLoan', type: 'home', onPress: () => onSelectCategory('home') },
+          { label: 'Mortgage\nLoan', type: 'mortgage', onPress: () => onSelectCategory('mortgage') },
+          { label: 'Education\nLoan', type: 'education', onPress: () => onSelectCategory('education') },
+        ],
+        [
+          { label: 'CIBIL\nImprove', type: 'cibil', onPress: () => onNavigate('cibil_services') },
+          { label: 'Credit\nCard', type: 'credit_card', onPress: () => onNavigate('credit_cards') },
+          { label: 'Agriculture\nLoan', type: 'agriculture', onPress: () => onSelectCategory('agriculture') },
+          { label: 'Car\nLoan', type: 'car', onPress: () => onSelectCategory('car') },
+          { label: 'Govt\nSubsidy', type: 'mudra', onPress: () => onSelectCategory('mudra') },
+        ],
+      ].map((rowItems, rowIdx) => (
+        <View key={`prod-row-${rowIdx}`} style={[styles.loanProductsRow, { marginBottom: rowIdx === 0 ? 10 : 0 }]}>
+          {rowItems.map((item, idx) => (
+            <TouchableOpacity
+              key={`prod-${rowIdx}-${idx}`}
+              style={[styles.loanProductCard, { flex: 1, marginHorizontal: 3 }]}
+              onPress={item.onPress}
+              activeOpacity={0.8}
+            >
+              <LoanIcon
+                type={item.type as any}
+                useAssetImage={true}
+                size={32}
+                containerSize={42}
+                borderRadius={21}
+                style={{ marginBottom: 6 }}
+              />
+              <Text style={styles.loanProductText}>{item.label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      ))}
 
       {/* 5. Google Reviews & Happy Customers Review Section matching reference image */}
-      <View style={styles.reviewsContainerCard}>
+      <View style={[styles.reviewsContainerCard, { marginTop: 14 }]}>
         {/* Top Dark Navy Header Strip */}
         <View style={styles.reviewsTopStrip}>
           {/* Left: Gold Laurel Wreath + Google G Logo + Title */}
@@ -259,145 +232,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </View>
         </View>
 
-        {/* Section Title Row: Happy Customers Review & Link in One Clean Line */}
-        <View style={styles.happyRow}>
-          <Text style={styles.happyTitle} numberOfLines={1}>Happy Customers Review</Text>
-          <TouchableOpacity
-            onPress={() => onNavigate('all_reviews')}
-            activeOpacity={0.7}
-            style={styles.seeAllGoogleBtn}
-          >
-            <Text style={styles.seeAllGoogleText} numberOfLines={1}>See All Reviews on Google</Text>
-            <Ionicons name="open-outline" size={11} color="#004aad" style={{ marginLeft: 2 }} />
-          </TouchableOpacity>
-        </View>
-
-        {/* Review Carousel Card Row with Left & Right Arrow Buttons */}
-        <View style={styles.reviewCarouselRow}>
-          {/* Left Arrow Button */}
-          <TouchableOpacity
-            style={styles.carouselNavBtn}
-            onPress={handlePrevReview}
-            activeOpacity={0.75}
-          >
-            <Ionicons name="chevron-back" size={18} color="#0f172a" />
-          </TouchableOpacity>
-
-          {/* Customer Review Card */}
-          <View style={styles.customerCard}>
-            <View style={styles.customerHeader}>
-              {/* Customer Avatar */}
-              <View style={styles.avatarWrap}>
-                {currentReview.profile_photo_url ? (
-                  <Image
-                    source={{ uri: currentReview.profile_photo_url }}
-                    style={styles.customerAvatar}
-                  />
-                ) : (
-                  <View style={styles.avatarPlaceholder}>
-                    <Text style={styles.avatarInitial}>
-                      {currentReview.author_name ? currentReview.author_name.charAt(0).toUpperCase() : 'G'}
-                    </Text>
-                  </View>
-                )}
-              </View>
-
-              {/* Customer Name & Rating */}
-              <View style={styles.customerDetails}>
-                <Text style={styles.customerName}>{currentReview.author_name}</Text>
-                <View style={styles.starsRow}>
-                  {[1, 2, 3, 4, 5].map((s) => (
-                    <Ionicons key={s} name="star" size={13} color="#f59e0b" style={{ marginRight: 2 }} />
-                  ))}
-                  <Text style={styles.reviewTime}>{currentReview.relative_time_description}</Text>
-                </View>
-              </View>
-
-              {/* Google G Logo Badge */}
-              <View style={styles.cardGoogleBadge}>
-                <Ionicons name="logo-google" size={17} color="#ea4335" />
-              </View>
-            </View>
-
-            {/* Review Testimonial Text with 3-line clamp & "..more" button */}
-            <View style={styles.reviewCommentWrap}>
-              <Text
-                style={styles.reviewCommentText}
-                numberOfLines={expandedReviews[currentReview.id] ? undefined : 3}
-              >
-                {currentReview.text}
-              </Text>
-              {currentReview.text && currentReview.text.length > 90 && (
-                <TouchableOpacity
-                  onPress={() => toggleExpandReview(currentReview.id)}
-                  activeOpacity={0.7}
-                  style={styles.moreBtnInline}
-                >
-                  <Text style={styles.moreBtnText}>
-                    {expandedReviews[currentReview.id] ? ' Show Less' : ' ..more'}
-                  </Text>
-                </TouchableOpacity>
-              )}
-            </View>
-          </View>
-
-          {/* Right Arrow Button */}
-          <TouchableOpacity
-            style={styles.carouselNavBtn}
-            onPress={handleNextReview}
-            activeOpacity={0.75}
-          >
-            <Ionicons name="chevron-forward" size={18} color="#0f172a" />
-          </TouchableOpacity>
-        </View>
-
-        {/* Carousel Pagination Dots */}
-        <View style={styles.dotsRow}>
-          {reviewsList.map((item, dot) => (
-            <TouchableOpacity
-              key={item.id || dot}
-              onPress={() => setActiveReviewIndex(dot)}
-              style={[
-                styles.dot,
-                activeReviewIndex === dot ? styles.dotActive : styles.dotInactive,
-              ]}
-            />
-          ))}
-        </View>
       </View>
 
-      {/* 6. Insurance with Loan Point Strip matching exact design in uploaded screenshot */}
-      <View style={styles.insuranceCard}>
-        {/* Decorative Top-Right Umbrella & Family Watermark */}
-        <Image
-          source={require('../../../assets/logo/insurance-watermark-umbrella.png')}
-          style={styles.umbrellaWatermark}
-          resizeMode="contain"
-        />
-
-        {/* Left: Blue Shield with Family Icon */}
-        <Image
-          source={require('../../../assets/logo/insurance-family-shield.png')}
-          style={styles.familyShieldIcon}
-          resizeMode="contain"
-        />
-
-        {/* Middle: Title & Subtitle */}
-        <View style={styles.insuranceContent}>
-          <Text style={styles.insuranceTitle}>Insurance with Loan Point</Text>
-          <Text style={styles.insuranceSubtitle}>Health Insurance  |  Life Insurance</Text>
-        </View>
-
-        {/* Right: Golden Yellow 'Get Quote ->' Pill Button */}
-        <TouchableOpacity
-          style={styles.getQuoteBtn}
-          onPress={() => onNavigate('insurance')}
-          activeOpacity={0.85}
-        >
-          <Text style={styles.getQuoteText}>Get Quote</Text>
-          <Ionicons name="arrow-forward" size={12} color="#000000" style={{ marginLeft: 3 }} />
-        </TouchableOpacity>
-      </View>
     </ScrollView>
   );
 };

@@ -59,7 +59,7 @@ export const ApplicationsScreen: React.FC<ApplicationsScreenProps> = ({
   onOpenCall,
   onOpenWhatsApp,
 }) => {
-  const [activeTab, setActiveTab] = useState<TabType>('all');
+  const [activeTab, setActiveTab] = useState<TabType>('in_progress');
 
   // Categorize applications
   const inProgressList = applications.filter(
@@ -251,37 +251,6 @@ export const ApplicationsScreen: React.FC<ApplicationsScreenProps> = ({
             </Text>
           </TouchableOpacity>
 
-          {/* 4. Top Up (Soft Warm Peach / Amber Tint) */}
-          <TouchableOpacity
-            style={[
-              styles.tabCard,
-              activeTab === 'top_up'
-                ? styles.tabCardTopUpActive
-                : styles.tabCardTopUpDefault,
-            ]}
-            onPress={() => setActiveTab('top_up')}
-            activeOpacity={0.85}
-          >
-            <View style={styles.tabIconRow}>
-              <MaterialCommunityIcons
-                name="cash-plus"
-                size={18}
-                color={activeTab === 'top_up' ? '#ffffff' : '#d97706'}
-              />
-            </View>
-            <Text
-              style={[
-                styles.tabCardText,
-                activeTab === 'top_up'
-                  ? styles.tabCardTextActive
-                  : styles.tabCardTextTopUp,
-              ]}
-              numberOfLines={1}
-            >
-              Top Up ({topUpCount})
-            </Text>
-          </TouchableOpacity>
-
           {/* 5. Rejected (Vibrant Glossy Red with Golden Glow active state) */}
           <TouchableOpacity
             style={[
@@ -312,783 +281,122 @@ export const ApplicationsScreen: React.FC<ApplicationsScreenProps> = ({
               Rejected ({rejectedList.length})
             </Text>
           </TouchableOpacity>
-        </ScrollView>
+          </ScrollView>
 
-        {/* ---------------- ACTIVE TAB CONTENT ---------------- */}
-        {activeTab === 'rejected' ? (
-          /* REJECTED TAB SPECIFIC VIEW */
-          <View>
-            {rejectedList.length === 0 ? (
-              <View style={styles.emptyContainer}>
-                <Ionicons name="checkmark-done-circle-outline" size={44} color="#16a34a" />
-                <Text style={styles.emptyTitle}>No Rejected Loans</Text>
-                <Text style={styles.emptySubtitle}>
-                  You do not have any rejected loan applications. All your applications are processed smoothly!
-                </Text>
-              </View>
-            ) : (
-              rejectedList.map((app) => {
-                const bankName = app.bankName || 'Partner Bank';
-                const appliedOn = app.submissionDate || 'Recently';
-                const rejectedOn = app.rejectedOn || app.statusUpdatedDate || 'Recently';
-                const reapplyDate = app.reapplyDate || '30 days after rejection';
-                const isEligibleToReapply = checkIsReapplyEligible(reapplyDate);
-                const loanAmount = formatAmountINR(app.requestedAmount || 0);
-                const rejectionReason =
-                  app.rejectionReason ||
-                  app.remarks ||
-                  'Application did not meet current lender eligibility guidelines.';
-                const nextStep =
-                  app.nextStepText ||
-                  'Consult your Relationship Manager or reapply with updated documents.';
+      {(() => {
+        const listToShow =
+          activeTab === 'disbursed'
+            ? disbursedList
+            : activeTab === 'rejected'
+            ? rejectedList
+            : inProgressList;
 
-                return (
-                  <View key={app.id} style={styles.rejectedCardWrapper}>
-                  {/* Row 1: Header (Attractive 3D Colourful Loan Image Logo + Title/ID + Bank Name on right) */}
-                  <View style={styles.rejectedCardHeaderRow}>
-                    <LoanIcon
-                      type={app.loanType}
-                      name={app.loanTypeName}
-                      useAssetImage={true}
-                      size={38}
-                      containerSize={52}
-                      borderRadius={14}
-                    />
-
-                    <View style={styles.rejectedTitleCol}>
-                      <Text style={styles.rejectedTitleText}>{app.loanTypeName}</Text>
-                      <View style={styles.rejectedAppIdPill}>
-                        <Text style={styles.rejectedAppIdText}>Application ID: {app.id}</Text>
-                      </View>
-                    </View>
-
-                    {/* Bank Name Col on the Right */}
-                    <View style={styles.rejectedBankCol}>
-                      <Text style={styles.rejectedBankSubLabel}>Bank Name</Text>
-                      <View style={styles.rejectedBankBrandRow}>
-                        <BankLogo bank={bankName} width={22} height={22} />
-                        <Text style={styles.hdfcBrandText} numberOfLines={1}>{bankName}</Text>
-                      </View>
-                    </View>
-                  </View>
-
-                  {/* Row 2: 3 Metrics Row (Loan Amount | Applied On | Rejected Badge) */}
-                  <View style={styles.rejectedMetricsRow}>
-                    {/* Metric 1: Loan Amount */}
-                    <View style={styles.rejectedMetricItem}>
-                      <View style={styles.rejectedMetricLabelRow}>
-                        <View style={styles.moneyBagIconCircle}>
-                          <Text style={styles.moneyBagSymbol}>₹</Text>
-                        </View>
-                        <Text style={styles.rejectedMetricLabel}>Loan Amount</Text>
-                      </View>
-                      <Text style={styles.rejectedMetricBoldValue}>{loanAmount}</Text>
-                    </View>
-
-                    <View style={styles.rejectedVerticalDivider} />
-
-                    {/* Metric 2: Applied On */}
-                    <View style={styles.rejectedMetricItem}>
-                      <View style={styles.rejectedMetricLabelRow}>
-                        <Ionicons name="calendar-outline" size={16} color="#d97706" />
-                        <Text style={styles.rejectedMetricLabel}>Applied On</Text>
-                      </View>
-                      <Text style={styles.rejectedMetricBoldValue}>{appliedOn}</Text>
-                    </View>
-
-                    <View style={styles.rejectedVerticalDivider} />
-
-                    {/* Metric 3: Rejected Status Badge */}
-                    <View style={styles.rejectedStatusItem}>
-                      <View style={styles.rejectedRedPillSolid}>
-                        <Ionicons name="close-circle" size={15} color="#ffffff" style={{ marginRight: 4 }} />
-                        <Text style={styles.rejectedRedPillSolidText}>Rejected</Text>
-                      </View>
-                      <Text style={styles.rejectedOnDateText}>On: {rejectedOn}</Text>
-                    </View>
-                  </View>
-
-                  {/* Row 3: Rejection Reason Callout Banner (Soft Red Tint) */}
-                  <View style={styles.rejectionReasonBanner}>
-                    <View style={styles.docCancelIconWrap}>
-                      <Ionicons name="document-text-outline" size={20} color="#dc2626" />
-                      <View style={styles.miniRedCrossBadge}>
-                        <Ionicons name="close" size={10} color="#ffffff" />
-                      </View>
-                    </View>
-                    <View style={styles.rejectionReasonContent}>
-                      <Text style={styles.rejectionReasonTitle}>Rejection Reason</Text>
-                      <Text style={styles.rejectionReasonText}>{rejectionReason}</Text>
-                    </View>
-                  </View>
-
-                  {/* Row 4: Next Step Row + Reapply Date / Button */}
-                  <View style={styles.nextStepRow}>
-                    <View style={styles.personIconCircleWrap}>
-                      <Ionicons name="person-outline" size={20} color="#004aad" />
-                    </View>
-                    <View style={styles.nextStepContent}>
-                      <Text style={styles.nextStepTitle}>Next Step</Text>
-                      <Text style={styles.nextStepText}>{nextStep}</Text>
-                    </View>
-
-                    <View style={styles.nextStepDivider} />
-
-                    {/* Reapply Button (Shows Reapply Date & Enabled only on/after the specified date) */}
-                    <TouchableOpacity
-                      style={[
-                        styles.reapplyNowBtn,
-                        isEligibleToReapply ? styles.reapplyBtnEnabled : styles.reapplyBtnDisabled,
-                      ]}
-                      onPress={() => {
-                        if (isEligibleToReapply) {
-                          onApplyNew();
-                        } else {
-                          Alert.alert(
-                            'Reapplication Cooldown Active',
-                            `You can reapply for this ${app.loanTypeName} on or after ${reapplyDate}. In the meantime, please contact your Relationship Manager for assistance.`,
-                            [
-                              { text: 'OK' },
-                              { text: 'Contact RM', onPress: () => handleCallRM('+91 9545555999') },
-                            ]
-                          );
-                        }
-                      }}
-                      activeOpacity={isEligibleToReapply ? 0.82 : 0.95}
-                    >
-                      <Ionicons
-                        name={isEligibleToReapply ? 'sync-outline' : 'calendar-outline'}
-                        size={14}
-                        color={isEligibleToReapply ? '#002e75' : '#64748b'}
-                        style={{ marginRight: 4 }}
-                      />
-                      <View style={{ alignItems: 'center' }}>
-                        <Text
-                          style={[
-                            styles.reapplyNowBtnText,
-                            isEligibleToReapply ? styles.reapplyBtnTextEnabled : styles.reapplyBtnTextDisabled,
-                          ]}
-                        >
-                          {isEligibleToReapply ? 'Reapply Now' : 'Reapply On'}
-                        </Text>
-                        <Text
-                          style={[
-                            styles.reapplyDateSubText,
-                            isEligibleToReapply ? styles.reapplyDateSubTextEnabled : styles.reapplyDateSubTextDisabled,
-                          ]}
-                        >
-                          {reapplyDate}
-                        </Text>
-                      </View>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              );
-            }))}
-
-            {/* Need Help Getting Approved? Banner Card */}
-            <View style={styles.needHelpBannerCard}>
-              <View style={styles.needHelpIconWrap}>
-                <Ionicons name="trending-up" size={26} color="#dc2626" />
-              </View>
-              <View style={styles.needHelpTextWrap}>
-                <Text style={styles.needHelpTitle}>Need Help Getting Approved?</Text>
-                <Text style={styles.needHelpSub}>
-                  Our experts will help you resolve the issue and reapply.
-                </Text>
-              </View>
-              <TouchableOpacity
-                style={styles.contactRmBtn}
-                onPress={() => handleCallRM('+91 9545555999')}
-                activeOpacity={0.85}
-              >
-                <Ionicons name="call" size={14} color="#ffffff" style={{ marginRight: 5 }} />
-                <Text style={styles.contactRmBtnText}>Contact RM</Text>
-              </TouchableOpacity>
+        if (listToShow.length === 0) {
+          return (
+            <View style={{ alignItems: 'center', padding: 28, backgroundColor: '#ffffff', borderRadius: 14, borderWidth: 1, borderColor: '#e2e8f0' }}>
+              <Ionicons name="folder-open-outline" size={40} color="#94a3b8" />
+              <Text style={styles.emptyTitle}>No Loans Found</Text>
+              <Text style={styles.emptySubtitle}>
+                No {activeTab === 'disbursed' ? 'disbursed' : activeTab === 'rejected' ? 'rejected' : 'in-progress'} loan applications yet.
+              </Text>
             </View>
-          </View>
-        ) : activeTab === 'top_up' ? (
-          /* Top Up Tab Specific View */
-          <View>
-            {topUpList.length === 0 ? (
-              <View style={styles.emptyContainer}>
-                <MaterialCommunityIcons name="cash-plus" size={44} color="#d97706" />
-                <Text style={styles.emptyTitle}>No Top Up Requests Yet</Text>
-                <Text style={styles.emptySubtitle}>
-                  You haven't requested any top up on your existing loans yet. Tap "Request Loan Top Up" below to get started.
-                </Text>
-              </View>
-            ) : (
-              topUpList.map((app) => {
-                const bankName = app.bankName || 'Partner Bank';
-                const rmName = app.assignedManager?.name || 'Arvind Patil';
-                const rmPhone = app.assignedManager?.phone || '+91 9545555999';
-                const tenureTotal = app.tenureYears || (app.tenureMonths ? `${Math.round(app.tenureMonths / 12)} Years` : '20 Years');
-                const existingLoan = formatAmountINR(app.existingLoanAmount || app.requestedAmount || 0);
-                const topUpRequested = formatAmountINR(app.topUpRequestedAmount || 0);
-                const currentEmi = app.currentEmi || '—';
-                const afterTopUpEmi = app.afterTopUpEmi || (app.emiAmount ? `${app.emiAmount} (Est.)` : '—');
-                const stageIdx = app.topUpStageIndex !== undefined ? app.topUpStageIndex : 1;
+          );
+        }
 
-                return (
-                  <View key={app.id} style={styles.topUpCard}>
-                  {/* Row 1: Header (Attractive 3D Colourful Loan Image Logo, Title + App ID, Golden Pill Button + Arrow) */}
-                  <View style={styles.topUpHeaderRow}>
-                    <LoanIcon
-                      type={app.loanType}
-                      name={app.loanTypeName}
-                      useAssetImage={true}
-                      size={38}
-                      containerSize={52}
-                      borderRadius={14}
-                    />
-
-                    <View style={styles.topUpTitleCol}>
-                      <Text style={styles.topUpTitleText}>{app.loanTypeName || 'Loan'}</Text>
-                      <View style={styles.topUpAppIdPill}>
-                        <Text style={styles.topUpAppIdText}>Request ID: {app.id}</Text>
-                      </View>
-                    </View>
-
-                    <TouchableOpacity
-                      style={styles.topUpRequestBadge}
-                      activeOpacity={0.8}
-                      onPress={() => {
-                        if (onTopUpLoan) onTopUpLoan(app);
-                        else onSelectApplication(app);
-                      }}
-                    >
-                      <MaterialCommunityIcons name="cash-plus" size={17} color="#d97706" style={{ marginRight: 4 }} />
-                      <Text style={styles.topUpRequestBadgeText}>Top Up Request</Text>
-                      <Ionicons name="chevron-forward" size={16} color="#002e75" style={{ marginLeft: 2 }} />
-                    </TouchableOpacity>
-                  </View>
-
-                  {/* 2x3 Grid Table with 1px border dividers */}
-                  <View style={styles.topUpGrid}>
-                    <View style={styles.gridRow}>
-                      <View style={[styles.gridCell, styles.cellBorderRight]}>
-                        <View style={styles.cellHeaderRow}>
-                          <Ionicons name="business-outline" size={15} color="#004aad" />
-                          <Text style={styles.cellLabel}>Bank Name</Text>
-                        </View>
-                        <View style={styles.bankValueRow}>
-                          <BankLogo bank={bankName} width={20} height={20} />
-                          <Text style={styles.cellBoldValue} numberOfLines={1}>
-                            {bankName}
-                          </Text>
-                        </View>
-                      </View>
-
-                      <View style={[styles.gridCell, styles.cellBorderRight]}>
-                        <View style={styles.cellHeaderRow}>
-                          <View style={styles.moneyBagIconCircle}>
-                            <Text style={styles.moneyBagSymbol}>₹</Text>
-                          </View>
-                          <Text style={styles.cellLabel}>Existing Loan</Text>
-                        </View>
-                        <Text style={styles.cellBoldValue}>{existingLoan}</Text>
-                      </View>
-
-                      <View style={styles.gridCell}>
-                        <View style={styles.cellHeaderRow}>
-                          <MaterialCommunityIcons name="cash-plus" size={16} color="#d97706" />
-                          <Text style={styles.cellLabel} numberOfLines={1}>Top Up Requested</Text>
-                        </View>
-                        <Text style={styles.cellBoldValue} numberOfLines={1}>{topUpRequested}</Text>
-                      </View>
-                    </View>
-
-                    <View style={styles.gridHorizontalDivider} />
-
-                    <View style={styles.gridRow}>
-                      <View style={[styles.gridCell, styles.cellBorderRight]}>
-                        <View style={styles.cellHeaderRow}>
-                          <Ionicons name="calendar-outline" size={15} color="#d97706" />
-                          <Text style={styles.cellLabel}>Tenure (Total)</Text>
-                        </View>
-                        <Text style={styles.cellBoldValue}>{tenureTotal}</Text>
-                      </View>
-
-                      <View style={[styles.gridCell, styles.cellBorderRight]}>
-                        <View style={styles.cellHeaderRow}>
-                          <Ionicons name="calendar-outline" size={15} color="#d97706" />
-                          <Text style={styles.cellLabel} numberOfLines={1}>EMI Amount (Current)</Text>
-                        </View>
-                        <Text style={styles.cellBoldValue}>{currentEmi}</Text>
-                      </View>
-
-                      <View style={styles.gridCell}>
-                        <View style={styles.cellHeaderRow}>
-                          <Ionicons name="calendar-outline" size={15} color="#d97706" />
-                          <Text style={styles.cellLabel} numberOfLines={1}>EMI Amount (After Top Up)</Text>
-                        </View>
-                        <Text style={styles.cellBoldValue} numberOfLines={1}>{afterTopUpEmi}</Text>
-                      </View>
-                    </View>
-                  </View>
-
-                  {/* 4-Step Stepper Progress Bar */}
-                  <View style={styles.stepperContainer}>
-                    {TOP_UP_MILESTONES.map((milestone, idx) => {
-                      const isCompleted = idx <= stageIdx;
-
-                      return (
-                        <React.Fragment key={milestone.key}>
-                          <View style={styles.nodeItem}>
-                            {isCompleted ? (
-                              <View style={styles.greenCheckCircle}>
-                                <Ionicons name="checkmark" size={13} color="#ffffff" />
-                              </View>
-                            ) : (
-                              <View style={styles.grayOutlineCircle} />
-                            )}
-
-                            <Text
-                              style={[
-                                styles.milestoneLabel,
-                                isCompleted
-                                  ? styles.milestoneLabelDark
-                                  : styles.milestoneLabelGray,
-                              ]}
-                            >
-                              {milestone.label}
-                            </Text>
-                          </View>
-
-                          {idx < TOP_UP_MILESTONES.length - 1 && (
-                            <View
-                              style={[
-                                styles.connectorLine,
-                                idx < stageIdx
-                                  ? styles.connectorLineGreen
-                                  : styles.connectorLineGray,
-                              ]}
-                            />
-                          )}
-                        </React.Fragment>
-                      );
-                    })}
-                  </View>
-
-                  {/* RM Bottom Bar Row */}
-                  <View style={styles.rmPillContainer}>
-                    <View style={styles.rmNameSection}>
-                      <Ionicons name="person-outline" size={17} color="#004aad" style={{ marginRight: 6 }} />
-                      <Text style={styles.rmNameText}>
-                        RM: <Text style={styles.rmNameBold}>{rmName}</Text>
-                      </Text>
-                    </View>
-
-                    <TouchableOpacity
-                      style={styles.rmCallAction}
-                      onPress={() => handleCallRM(rmPhone)}
-                      activeOpacity={0.75}
-                    >
-                      <View style={styles.rmCallCircle}>
-                        <Ionicons name="call" size={11} color="#ffffff" />
-                      </View>
-                      <Text style={styles.rmPhoneText}>{rmPhone}</Text>
-                    </TouchableOpacity>
-
-                    <View style={styles.rmVerticalDivider} />
-
-                    <TouchableOpacity
-                      style={styles.rmWhatsappAction}
-                      onPress={() => handleWhatsAppRM(rmPhone, rmName, app.id)}
-                      activeOpacity={0.75}
-                    >
-                      <FontAwesome5 name="whatsapp" size={17} color="#16a34a" style={{ marginRight: 5 }} />
-                      <Text style={styles.rmWhatsappText}>WhatsApp</Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              );
-            })
-            )}
-
-            {/* Need More Funds Banner Card */}
+        return listToShow.map((app, cardIdx) => {
+          const execName = app.assignedManager?.name || 'Loan Point Executive';
+          const execPhone = app.assignedManager?.phone || '+91 95455 55999';
+          return (
             <TouchableOpacity
-              style={styles.needMoreFundsCard}
-              onPress={() => {
-                if (onTopUpLoan) onTopUpLoan();
+              key={app.id}
+              style={{
+                backgroundColor: '#ffffff',
+                borderRadius: 14,
+                padding: 14,
+                marginBottom: 12,
+                borderWidth: 1,
+                borderColor: '#e2e8f0',
               }}
-              activeOpacity={0.88}
+              onPress={() => onSelectApplication(app)}
+              activeOpacity={0.85}
             >
-              <View style={styles.needFundsHeaderRow}>
-                <MaterialCommunityIcons name="cash-plus" size={26} color="#d97706" style={{ marginRight: 8 }} />
-                <Text style={styles.needFundsTitle}>Need More Funds?</Text>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: '#e2e8f0' }}>
+                <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#075665' }}>
+                  #{cardIdx + 1} • {app.loanTypeName || 'Loan'}
+                </Text>
+                <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#64748b' }}>
+                  {app.id}
+                </Text>
               </View>
-              <Text style={styles.needFundsSubtitle}>
-                Get a Top Up on your existing loan at attractive rates.
-              </Text>
-            </TouchableOpacity>
-          </View>
-        ) : activeTab === 'disbursed' ? (
-          /* Disbursed Tab Specific View */
-          <View>
-            {disbursedList.map((app) => {
-              const bankName = app.bankName || 'Partner Bank Disbursed';
-              const rmName = app.assignedManager?.name || 'Loan Officer';
-              const rmPhone = app.assignedManager?.phone || '+91 95455 55999';
-              const disbursementDate = app.disbursementDate || app.statusUpdatedDate || 'Recently Disbursed';
-              const tenure = app.tenureYears || (app.tenureMonths ? `${Math.round(app.tenureMonths / 12)} Years` : '—');
-              const interestRate = app.interestRate || '—';
-              const emiAmount = app.emiAmount || '—';
-              const loanAmount = formatAmountINR(app.requestedAmount || 0);
-
-              return (
-                <View key={app.id} style={styles.disbursedCard}>
-                  <View style={styles.disbursedHeaderRow}>
-                    <LoanIcon
-                      type={app.loanType}
-                      name={app.loanTypeName}
-                      useAssetImage={true}
-                      size={38}
-                      containerSize={52}
-                      borderRadius={14}
-                    />
-
-                    <View style={styles.disbursedTitleCol}>
-                      <Text style={styles.disbursedTitleText}>{app.loanTypeName || 'Home Loan'}</Text>
-                      <View style={styles.disbursedAppIdPill}>
-                        <Text style={styles.disbursedAppIdText}>Application ID: {app.id}</Text>
-                      </View>
-                    </View>
-
-                    <View style={styles.disbursedBadgePill}>
-                      <Ionicons name="checkmark-circle" size={16} color="#ffffff" style={{ marginRight: 4 }} />
-                      <Text style={styles.disbursedBadgeText}>Disbursed</Text>
-                    </View>
-                  </View>
-
-                  <View style={styles.disbursedGrid}>
-                    <View style={styles.gridRow}>
-                      <View style={[styles.gridCell, styles.cellBorderRight]}>
-                        <View style={styles.cellHeaderRow}>
-                          <Ionicons name="business-outline" size={16} color="#004aad" />
-                          <Text style={styles.cellLabel}>Bank Name</Text>
-                        </View>
-                        <View style={styles.bankValueRow}>
-                          <BankLogo bank={bankName} width={20} height={20} />
-                          <Text style={styles.cellBoldValue} numberOfLines={1}>
-                            {bankName}
-                          </Text>
-                        </View>
-                      </View>
-
-                      <View style={[styles.gridCell, styles.cellBorderRight]}>
-                        <View style={styles.cellHeaderRow}>
-                          <View style={styles.moneyBagIconCircle}>
-                            <Text style={styles.moneyBagSymbol}>₹</Text>
-                          </View>
-                          <Text style={styles.cellLabel}>Loan Amount</Text>
-                        </View>
-                        <Text style={styles.cellBoldValue}>{loanAmount}</Text>
-                      </View>
-
-                      <View style={styles.gridCell}>
-                        <View style={styles.cellHeaderRow}>
-                          <Ionicons name="calendar-outline" size={16} color="#d97706" />
-                          <Text style={styles.cellLabel} numberOfLines={1}>Disbursement Date</Text>
-                        </View>
-                        <Text style={styles.cellBoldValue} numberOfLines={1}>{disbursementDate}</Text>
-                      </View>
-                    </View>
-
-                    <View style={styles.gridHorizontalDivider} />
-
-                    <View style={styles.gridRow}>
-                      <View style={[styles.gridCell, styles.cellBorderRight]}>
-                        <View style={styles.cellHeaderRow}>
-                          <Ionicons name="calendar-outline" size={16} color="#d97706" />
-                          <Text style={styles.cellLabel}>Tenure</Text>
-                        </View>
-                        <Text style={styles.cellBoldValue}>{tenure}</Text>
-                      </View>
-
-                      <View style={[styles.gridCell, styles.cellBorderRight]}>
-                        <View style={styles.cellHeaderRow}>
-                          <View style={styles.percentIconCircle}>
-                            <Text style={styles.percentSymbol}>%</Text>
-                          </View>
-                          <Text style={styles.cellLabel}>Interest Rate</Text>
-                        </View>
-                        <Text style={styles.cellBoldValue}>{interestRate}</Text>
-                      </View>
-
-                      <View style={styles.gridCell}>
-                        <View style={styles.cellHeaderRow}>
-                          <View style={styles.calendarCoinBox}>
-                            <Text style={styles.calendarCoinSymbol}>₹</Text>
-                          </View>
-                          <Text style={styles.cellLabel}>EMI Amount</Text>
-                        </View>
-                        <Text style={styles.cellBoldValue} numberOfLines={1}>{emiAmount}</Text>
-                      </View>
-                    </View>
-                  </View>
-
-                  <View style={styles.rmPillContainer}>
-                    <View style={styles.rmNameSection}>
-                      <Ionicons name="person-outline" size={17} color="#004aad" style={{ marginRight: 6 }} />
-                      <Text style={styles.rmNameText}>
-                        RM: <Text style={styles.rmNameBold}>{rmName}</Text>
-                      </Text>
-                    </View>
-
-                    <TouchableOpacity
-                      style={styles.rmCallAction}
-                      onPress={() => handleCallRM(rmPhone)}
-                      activeOpacity={0.75}
-                    >
-                      <View style={styles.rmCallCircle}>
-                        <Ionicons name="call" size={11} color="#ffffff" />
-                      </View>
-                      <Text style={styles.rmPhoneText}>{rmPhone}</Text>
-                    </TouchableOpacity>
-
-                    <View style={styles.rmVerticalDivider} />
-
-                    <TouchableOpacity
-                      style={styles.rmWhatsappAction}
-                      onPress={() => handleWhatsAppRM(rmPhone, rmName, app.id)}
-                      activeOpacity={0.75}
-                    >
-                      <FontAwesome5 name="whatsapp" size={17} color="#16a34a" style={{ marginRight: 5 }} />
-                      <Text style={styles.rmWhatsappText}>WhatsApp</Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              );
-            })}
-
-            <View style={styles.noMoreSection}>
-              <View style={styles.stampOuterContainer}>
-                <View style={styles.stampSunburstCircle}>
-                  <Ionicons name="checkmark" size={28} color="#ffffff" />
-                </View>
-                <View style={[styles.stampRay, styles.rayLeft]} />
-                <View style={[styles.stampRay, styles.rayTopLeft]} />
-                <View style={[styles.stampRay, styles.rayTopRight]} />
-                <View style={[styles.stampRay, styles.rayRight]} />
-              </View>
-
-              <Text style={styles.noMoreTitle}>No More Disbursed Loans</Text>
-              <Text style={styles.noMoreSubtitle}>
-                Your successfully disbursed loans will appear here.
-              </Text>
-            </View>
-          </View>
-        ) : currentList.length === 0 ? (
-          <View style={styles.emptyContainer}>
-            <Ionicons name="document-text-outline" size={44} color="#94a3b8" />
-            <Text style={styles.emptyTitle}>No loans in this section</Text>
-            <Text style={styles.emptySubtitle}>
-              Tap "Apply for New Loan" below or check "Top Up My Loan" for instant cash.
-            </Text>
-          </View>
-        ) : (
-          currentList.map((app) => {
-            const stageIndex = getStageIndex(app);
-            const bankName = app.bankName || 'Under Partner Bank Review';
-            const rmName = app.assignedManager?.name || 'Loan Officer Assigned';
-            const rmPhone = app.assignedManager?.phone || '+91 95455 55999';
-
-            return (
-              <TouchableOpacity
-                key={app.id}
-                style={styles.loanCardWrapper}
-                onPress={() => {
-                  if (app.status === 'Application Sent') {
-                    Alert.alert(
-                      'Application Sent — Pending Review',
-                      'Your loan enquiry has been submitted successfully and is awaiting review by our Loan Point branch administrator. Full tracking details will unlock once your enquiry is reviewed.',
-                      [
-                        { text: 'OK' },
-                        {
-                          text: 'Call Advisor',
-                          onPress: () => handleCallRM(rmPhone),
-                        },
-                      ]
-                    );
-                    return;
-                  }
-                  onSelectApplication(app);
-                }}
-                activeOpacity={0.92}
-              >
-                <View style={styles.cardHeaderRow}>
-                  <LoanIcon
-                    type={app.loanType}
-                    name={app.loanTypeName}
-                    useAssetImage={true}
-                    size={38}
-                    containerSize={52}
-                    borderRadius={14}
-                  />
-
-                  <View style={styles.loanTitleCol}>
-                    <Text style={styles.loanTitleText} numberOfLines={1}>{app.loanTypeName}</Text>
-                    <View style={styles.appIdBadgePill}>
-                      <Text style={styles.appIdText}>Application ID: {app.id}</Text>
-                    </View>
-                  </View>
-
-                  <View
-                    style={
-                      app.status === 'Disbursed'
-                        ? styles.disbursedGreenPill
-                        : app.status === 'Rejected'
-                        ? styles.rejectedRedPill
-                        : app.status === 'Application Sent'
-                        ? styles.pendingReviewPill
-                        : styles.inProgressYellowPill
-                    }
+              {(activeTab === 'disbursed'
+                ? [
+                    { label: 'Disb. Date', value: app.disbursementDate || app.statusUpdatedDate || 'Recently' },
+                    { label: 'Bank Name', value: app.bankName || 'Partner Bank' },
+                    { label: 'Loan Type', value: app.loanTypeName || 'Loan' },
+                    { label: 'Loan ID', value: app.id },
+                    { label: 'Loan Amount', value: `₹${(app.requestedAmount || 0).toLocaleString('en-IN')}` },
+                    { label: 'Tenure', value: `${app.tenureMonths || 36} Months` },
+                    { label: 'EMI Start Date', value: app.emiStartDate || 'Next Month' },
+                    { label: 'EMI End Date', value: app.emiEndDate || 'As per Tenure' },
+                    { label: 'Loan TopUp Date', value: app.topUpEligibleDate || 'Eligible after 12 EMIs' },
+                    { label: 'Loan Executive', value: `${execName} (${execPhone})` },
+                  ]
+                : activeTab === 'rejected'
+                ? [
+                    { label: 'Rejected Date', value: app.statusUpdatedDate || 'Recently' },
+                    { label: 'Bank Name', value: app.bankName || 'Partner Bank' },
+                    { label: 'Loan Type', value: app.loanTypeName || 'Loan' },
+                    { label: 'Loan ID', value: app.id },
+                    { label: 'Rejected Reason', value: app.remarks || 'Not Specified' },
+                    { label: 'ReLogin Remark', value: app.nextAction || 'Eligible for Re-login' },
+                    { label: 'ReLogin Date', value: (app as any).reLoginDate || 'After 90 Days' },
+                    { label: 'Loan Executive', value: `${execName} (${execPhone})` },
+                  ]
+                : [
+                    { label: 'Login Date', value: app.submissionDate || 'Recently' },
+                    { label: 'Loan Type', value: app.loanTypeName || 'Loan' },
+                    { label: 'Applied Loan Amt', value: `₹${(app.requestedAmount || 0).toLocaleString('en-IN')}` },
+                    { label: 'Bank Name', value: app.bankName || 'Under Review' },
+                    { label: 'App. ID', value: app.id },
+                    { label: 'Login Status', value: app.status },
+                    { label: 'Remark', value: app.remarks || app.nextAction || 'Under Review' },
+                    { label: 'Loan Executive', value: `${execName} (${execPhone})` },
+                  ]
+              ).map((row, idx, arr) => (
+                <View
+                  key={`row-${idx}`}
+                  style={{
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    paddingVertical: 6,
+                    borderBottomWidth: idx < arr.length - 1 ? 1 : 0,
+                    borderBottomColor: '#f1f5f9',
+                    gap: 10,
+                  }}
+                >
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#64748b' }}>
+                    {row.label}
+                  </Text>
+                  <Text
+                    style={{
+                      fontSize: 12.5,
+                      fontWeight: '700',
+                      color: row.label.includes('Status') ? '#075665' : '#0f172a',
+                      flex: 1,
+                      textAlign: 'right',
+                    }}
+                    numberOfLines={2}
                   >
-                    <Text
-                      style={
-                        app.status === 'Disbursed'
-                          ? styles.disbursedGreenPillText
-                          : app.status === 'Rejected'
-                          ? styles.rejectedRedPillText
-                          : app.status === 'Application Sent'
-                          ? styles.pendingReviewPillText
-                          : styles.inProgressYellowPillText
-                      }
-                      numberOfLines={1}
-                    >
-                      {app.status === 'Application Sent' ? 'Sent (Pending)' : app.status}
-                    </Text>
-                  </View>
+                    {row.value}
+                  </Text>
                 </View>
+              ))}
+            </TouchableOpacity>
+          );
+        });
+      })()}
 
-                {/* 3-Column Summary Information */}
-                <View style={styles.infoThreeColsRow}>
-                  <View style={styles.infoColItem}>
-                    <View style={styles.colHeaderMiniRow}>
-                      <Ionicons name="business-outline" size={16} color="#004aad" />
-                      <Text style={styles.colHeaderLabel} numberOfLines={1}>Bank Name</Text>
-                    </View>
-                    <View style={styles.bankValueRow}>
-                      <BankLogo bank={bankName} width={20} height={20} />
-                      <Text style={styles.bankNameText} numberOfLines={1}>
-                        {bankName}
-                      </Text>
-                    </View>
-                  </View>
-
-                  <View style={styles.colVerticalDivider} />
-
-                  <View style={styles.infoColItem}>
-                    <View style={styles.colHeaderMiniRow}>
-                      <View style={styles.moneyBagIconCircle}>
-                        <Text style={styles.moneyBagSymbol}>₹</Text>
-                      </View>
-                      <Text style={styles.colHeaderLabel} numberOfLines={1}>Loan Amount</Text>
-                    </View>
-                    <Text style={styles.loanAmountValue} numberOfLines={1}>
-                      {formatAmountINR(app.requestedAmount)}
-                    </Text>
-                  </View>
-
-                  <View style={styles.colVerticalDivider} />
-
-                  <View style={styles.infoColItemRM}>
-                    <View style={styles.colHeaderMiniRow}>
-                      <Ionicons name="person-outline" size={14} color="#d97706" />
-                      <Text style={styles.colHeaderLabel} numberOfLines={1}>
-                        RM: {rmName}
-                      </Text>
-                    </View>
-                    <TouchableOpacity
-                      style={styles.rmContactPill}
-                      onPress={() => handleCallRM(rmPhone)}
-                      activeOpacity={0.75}
-                    >
-                      <View style={styles.rmPhoneCallCircle}>
-                        <Ionicons name="call" size={10} color="#ffffff" />
-                      </View>
-                      <Text style={styles.rmPhoneText} numberOfLines={1}>
-                        {rmPhone}
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-
-                {/* Real-time Status Details & Timestamp Banner (Placed outside 3-col row to prevent overflow) */}
-                <View style={styles.appStatusLiveBanner}>
-                  <View style={styles.appStatusLiveRow}>
-                    <View style={styles.appStatusLiveDot} />
-                    <Text style={styles.appStatusLiveText} numberOfLines={1}>
-                      Status: <Text style={{ fontWeight: '800' }}>{app.status}</Text>
-                    </Text>
-                    {app.statusUpdatedDate ? (
-                      <Text style={styles.appStatusLiveDate} numberOfLines={1}>
-                        Updated: {app.statusUpdatedDate}
-                      </Text>
-                    ) : null}
-                  </View>
-                  {app.remarks ? (
-                    <View style={styles.appRemarksBox}>
-                      <Ionicons name="chatbubble-ellipses-outline" size={13} color="#2563eb" />
-                      <Text style={styles.appRemarksText}>
-                        Reason / Remarks: <Text style={{ color: '#1e293b' }}>{app.remarks}</Text>
-                      </Text>
-                    </View>
-                  ) : null}
-                </View>
-
-                <View style={styles.stepperContainer}>
-                  {MILESTONES.map((milestone, idx) => {
-                    const isPassed = stageIndex > idx;
-                    const isCurrent = stageIndex === idx;
-
-                    return (
-                      <React.Fragment key={milestone.key}>
-                        <View style={styles.nodeItem}>
-                          {isPassed ? (
-                            <View style={styles.greenCheckCircle}>
-                              <Ionicons name="checkmark" size={13} color="#ffffff" />
-                            </View>
-                          ) : isCurrent ? (
-                            <View style={styles.yellowActiveRing}>
-                              <View style={styles.yellowActiveInnerDot} />
-                            </View>
-                          ) : (
-                            <View style={styles.grayOutlineCircle} />
-                          )}
-
-                          <Text
-                            style={[
-                              styles.milestoneLabel,
-                              isPassed || isCurrent
-                                ? styles.milestoneLabelDark
-                                : styles.milestoneLabelGray,
-                            ]}
-                          >
-                            {milestone.label}
-                          </Text>
-                        </View>
-
-                        {idx < MILESTONES.length - 1 && (
-                          <View
-                            style={[
-                              styles.connectorLine,
-                              stageIndex > idx
-                                ? styles.connectorLineGreen
-                                : styles.connectorLineGray,
-                            ]}
-                          />
-                        )}
-                      </React.Fragment>
-                    );
-                  })}
-                </View>
-              </TouchableOpacity>
-            );
-          })
-        )}
       </ScrollView>
 
       {/* Bottom Floating Actions Container */}

@@ -1331,11 +1331,11 @@ export const OffersReferralScreen: React.FC<OffersReferralScreenProps> = ({
           </TouchableOpacity>
         </View>
 
-        {/* 1. Hero Banner: Refer & Earn Banner from assets/refer-earn */}
-        <View style={styles.referBannerContainer}>
+        {/* 1. Hero Banner: Refer & Earn Banner matching MyInsuranceScreen */}
+        <View style={{ width: '100%', backgroundColor: '#ffffff', alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
           <Image
             source={require('../../../assets/refer-earn/refer-earn-banner.png')}
-            style={styles.referBannerImage}
+            style={{ width: SCREEN_WIDTH, height: Math.round(SCREEN_WIDTH * (341 / 1024)) }}
             resizeMode="contain"
           />
         </View>

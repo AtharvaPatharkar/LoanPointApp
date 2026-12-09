@@ -137,7 +137,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           </Text>
         </TouchableOpacity>
 
-        {/* TAB 3 (CENTER FAB): Apply Loan */}
+        {/* TAB 3 (CENTER FAB): Apply Loan -> Opens Services & Financial Tools */}
         <TouchableOpacity
           style={styles.centerFabItem}
           onPress={() => onSelectTab('apply')}

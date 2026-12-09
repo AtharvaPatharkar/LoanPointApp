@@ -48,6 +48,9 @@ export interface LoanApplication {
   submissionDate: string;
   status: ApplicationStatus;
   statusUpdatedDate: string;
+  emiStartDate?: string;
+  emiEndDate?: string;
+  topUpEligibleDate?: string;
   assignedManager?: {
     name: string;
     role: string;

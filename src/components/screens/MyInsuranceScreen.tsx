@@ -818,6 +818,82 @@ export const MyInsuranceScreen: React.FC<MyInsuranceScreenProps> = ({
             />
           </View>
 
+          {/* 1B. Particular Insurance Information Card */}
+          {(() => {
+            const t = selectedInsuranceType.toLowerCase();
+            const info = t.includes('health')
+              ? {
+                  coverage: '₹3 Lakh to ₹1 Crore (Individual & Family Floater)',
+                  benefits: [
+                    'Cashless hospitalization at 10,000+ network hospitals',
+                    'Pre & post-hospitalization, day-care & ambulance cover',
+                    'Tax benefits under Section 80D + No-Claim Bonus',
+                  ],
+                  docs: 'Aadhaar, PAN, Age Proof & existing medical history (if any)',
+                }
+              : t.includes('life') || t.includes('term')
+              ? {
+                  coverage: '₹25 Lakh to ₹5 Crore+ Pure Protection / Savings',
+                  benefits: [
+                    'High life cover at affordable monthly/annual premiums',
+                    'Optional Critical Illness & Accidental Death riders',
+                    'Tax deduction under Section 80C & tax-free payout u/s 10(10D)',
+                  ],
+                  docs: 'PAN, Aadhaar, Income Proof (Salary Slip / ITR) & Photo',
+                }
+              : t.includes('car') || t.includes('motor') || t.includes('bike') || t.includes('vehicle')
+              ? {
+                  coverage: 'Zero-Depreciation & Comprehensive Own-Damage + Third-Party',
+                  benefits: [
+                    'Instant cashless repairs at authorized garages across India',
+                    '24x7 Roadside Assistance & Engine/Consumables cover',
+                    'Up to 50% No-Claim Bonus (NCB) transfer on renewal',
+                  ],
+                  docs: 'Vehicle RC Copy, Previous Policy Copy & Owner KYC',
+                }
+              : {
+                  coverage: 'Customized Comprehensive Protection Plan',
+                  benefits: [
+                    'Tailored coverage against unexpected financial risks',
+                    'Fast digital policy issuance & dedicated claim support',
+                    'Flexible premium payment modes with top IRDAI insurers',
+                  ],
+                  docs: 'PAN Card, Aadhaar Card & Basic Proposal Details',
+                };
+
+            return (
+              <View
+                style={{
+                  backgroundColor: '#f0f9ff',
+                  borderRadius: 14,
+                  padding: 14,
+                  marginBottom: 14,
+                  borderWidth: 1,
+                  borderColor: '#bae6fd',
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+                  <Ionicons name="information-circle" size={18} color="#075665" />
+                  <Text style={{ fontSize: 14, fontWeight: '800', color: '#075665' }}>
+                    {selectedInsuranceType} — Key Details
+                  </Text>
+                </View>
+                <Text style={{ fontSize: 12, fontWeight: '700', color: '#0f172a', marginBottom: 6 }}>
+                  Coverage: {info.coverage}
+                </Text>
+                {info.benefits.map((b, i) => (
+                  <View key={`ins-b-${i}`} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginBottom: 3 }}>
+                    <Ionicons name="checkmark-circle" size={14} color="#16a34a" style={{ marginTop: 1 }} />
+                    <Text style={{ fontSize: 12, color: '#334155', flex: 1 }}>{b}</Text>
+                  </View>
+                ))}
+                <Text style={{ fontSize: 11.5, color: '#475665', marginTop: 6, fontWeight: '600' }}>
+                  Required Docs: {info.docs}
+                </Text>
+              </View>
+            );
+          })()}
+
           {/* 2. Insurance Request Details Card */}
           <View style={styles.formCardOuter}>
             <View style={styles.sectionHeaderBanner}>

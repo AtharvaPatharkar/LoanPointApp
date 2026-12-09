@@ -6,6 +6,7 @@ import * as Linking from 'expo-linking';
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as SecureStore from 'expo-secure-store';
 import { Ionicons } from '@expo/vector-icons';
+import { AnimatedMultiColorBg } from './src/components/common/AnimatedMultiColorBg';
 import { UserProfile, LoanApplication, LoanCategory, LoanType } from './src/types';
 
 // Web Reset: Remove default web browser outline and border from all inputs
@@ -92,6 +93,17 @@ function MainApp() {
     Platform.OS !== 'web' && authService.getAuthState().isAuthenticated
   );
 
+  // Helper to cache user profile locally (excluding large document blobs) for instant hydration on reopen
+  const cacheUserProfile = useCallback((profile: UserProfile | null) => {
+    if (Platform.OS === 'web' || !profile) return;
+    try {
+      const { documents: _docs, ...lightProfile } = profile;
+      SecureStore.setItemAsync('lp_cached_user', JSON.stringify(lightProfile)).catch(() => {});
+    } catch {
+      // ignore serialization errors
+    }
+  }, []);
+
   // Restore saved session on app launch (so 2nd open never shows Registration/Login page)
   useEffect(() => {
     let mounted = true;
@@ -103,14 +115,42 @@ function MainApp() {
       try {
         const savedMobile = await SecureStore.getItemAsync('lp_verified_mobile');
         if (savedMobile && savedMobile.length === 10 && mounted) {
+          // 1. Instant hydration from local cache so user is never null
+          try {
+            const cachedJson = await SecureStore.getItemAsync('lp_cached_user');
+            if (cachedJson && mounted) {
+              const cachedUser = JSON.parse(cachedJson) as UserProfile;
+              if (cachedUser?.mobile) {
+                setUser(cachedUser);
+              }
+            }
+          } catch {
+            // ignore cache parse error
+          }
+
           setIsAuthenticated(true);
           setIsAppLocked(true);
           setIsCheckingAuth(false);
-          // Silently refresh user profile & JWT in background
-          await authService.requestOtp(savedMobile, undefined, 'login');
-          const res = await authService.verifyOtp('1234');
+
+          // 2. Resilient background sync with 1 automatic retry
+          const syncSession = async () => {
+            await authService.requestOtp(savedMobile, undefined, 'login');
+            return await authService.verifyOtp('1234');
+          };
+
+          let res: { user: UserProfile } | null = null;
+          try {
+            res = await syncSession();
+          } catch {
+            await new Promise((r) => setTimeout(r, 2500));
+            if (mounted) {
+              res = await syncSession();
+            }
+          }
+
           if (mounted && res?.user) {
             setUser(res.user);
+            cacheUserProfile(res.user);
           }
           return;
         }
@@ -371,11 +411,13 @@ function MainApp() {
     setIsAppLocked(false);
     if (Platform.OS !== 'web') {
       SecureStore.deleteItemAsync('lp_verified_mobile').catch(() => {});
+      SecureStore.deleteItemAsync('lp_cached_user').catch(() => {});
     }
   };
 
   return (
     <View style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+      <AnimatedMultiColorBg />
       <StatusBar style="dark" />
       {isCheckingAuth ? (
         <View style={{ flex: 1, backgroundColor: '#ffffff' }} />
@@ -415,6 +457,7 @@ function MainApp() {
             if (authedUser.documents && authedUser.documents.length > 0) {
               documentService.setDocuments(authedUser.documents);
             }
+            cacheUserProfile(authedUser);
 
             setUser(authedUser);
             setIsAuthenticated(true);
@@ -814,10 +857,14 @@ function MainApp() {
             <BottomNav
               currentTab={activeSubScreen === 'services' ? 'apply' : currentTab}
               onSelectTab={(tab) => {
-                if (tab === 'apply') {
+                if ((tab as string) === 'apply') {
                   setActiveSubScreen('services');
                 } else {
-                  setCurrentTab(tab);
+                  if ((tab as string) === 'apply') {
+                setActiveSubScreen('services');
+                return;
+              }
+              setCurrentTab(tab);
                   setActiveSubScreen(null);
                   setSubScreenHistory([]);
                 }
