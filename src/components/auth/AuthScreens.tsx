@@ -33,7 +33,9 @@ export const AuthScreens: React.FC<AuthScreensProps> = ({
   initialReferralCode = '',
 }) => {
   const [authMode, setAuthMode] = useState<AuthMode>('signup');
+  const [otpChannel, setOtpChannel] = useState<'whatsapp' | 'email'>('whatsapp');
   const [mobileNumber, setMobileNumber] = useState<string>('');
+  const [loginEmail, setLoginEmail] = useState<string>('');
   const [otpCode, setOtpCode] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -82,9 +84,18 @@ export const AuthScreens: React.FC<AuthScreensProps> = ({
       setErrorMessage('Please enter a valid 10-digit mobile number');
       return;
     }
+    if (otpChannel === 'email' && (!loginEmail.trim() || !loginEmail.includes('@'))) {
+      setErrorMessage('Please enter a valid email address for Email OTP');
+      return;
+    }
     setIsLoading(true);
     try {
-      await authService.requestOtp(cleanMobile, undefined, 'login');
+      await authService.requestOtp(
+        cleanMobile,
+        undefined,
+        'login',
+        otpChannel === 'email' ? { name: '', email: loginEmail.trim() } : undefined
+      );
       setOtpCode('');
       setAuthMode('otp');
     } catch (err: unknown) {
@@ -147,7 +158,52 @@ export const AuthScreens: React.FC<AuthScreensProps> = ({
       {authMode === 'login' ? (
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Welcome Back</Text>
-          <Text style={styles.cardSub}>Enter your registered 10-digit mobile number</Text>
+          <Text style={styles.cardSub}>Choose OTP method &amp; enter your registered details</Text>
+
+          {/* OTP Channel Selector: WhatsApp OTP vs Email OTP */}
+          <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
+            <TouchableOpacity
+              onPress={() => setOtpChannel('whatsapp')}
+              style={{
+                flex: 1,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                paddingVertical: 10,
+                borderRadius: 10,
+                borderWidth: 1.5,
+                borderColor: otpChannel === 'whatsapp' ? '#16a34a' : '#cbd5e1',
+                backgroundColor: otpChannel === 'whatsapp' ? '#f0fdf4' : '#f8fafc',
+              }}
+            >
+              <Ionicons name="logo-whatsapp" size={16} color={otpChannel === 'whatsapp' ? '#16a34a' : '#64748b'} />
+              <Text style={{ fontSize: 12.5, fontWeight: '700', color: otpChannel === 'whatsapp' ? '#15803d' : '#475569' }}>
+                WhatsApp OTP
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={() => setOtpChannel('email')}
+              style={{
+                flex: 1,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                paddingVertical: 10,
+                borderRadius: 10,
+                borderWidth: 1.5,
+                borderColor: otpChannel === 'email' ? '#008ecc' : '#cbd5e1',
+                backgroundColor: otpChannel === 'email' ? '#e6f6fc' : '#f8fafc',
+              }}
+            >
+              <Ionicons name="mail-outline" size={16} color={otpChannel === 'email' ? '#008ecc' : '#64748b'} />
+              <Text style={{ fontSize: 12.5, fontWeight: '700', color: otpChannel === 'email' ? '#075665' : '#475569' }}>
+                Email OTP
+              </Text>
+            </TouchableOpacity>
+          </View>
 
           <View style={styles.inputBox}>
             <Text style={styles.prefix}>+91</Text>
@@ -161,6 +217,21 @@ export const AuthScreens: React.FC<AuthScreensProps> = ({
               onChangeText={(t) => setMobileNumber(t.replace(/\D/g, '').slice(0, 10))}
             />
           </View>
+
+          {otpChannel === 'email' && (
+            <View style={styles.inputBox}>
+              <Ionicons name="mail-outline" size={18} color="#008ecc" style={{ marginRight: 8 }} />
+              <TextInput
+                style={styles.input}
+                placeholder="Enter your email address"
+                placeholderTextColor="#94a3b8"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                value={loginEmail}
+                onChangeText={setLoginEmail}
+              />
+            </View>
+          )}
 
           {errorMessage && <Text style={styles.errorText}>{errorMessage}</Text>}
 
@@ -189,7 +260,9 @@ export const AuthScreens: React.FC<AuthScreensProps> = ({
       ) : (
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Verify 4-Digit OTP</Text>
-          <Text style={styles.cardSub}>Sent to +91 {cleanMobile}</Text>
+          <Text style={styles.cardSub}>
+            {otpChannel === 'email' ? `Sent to ${loginEmail.trim()}` : `Sent to +91 ${cleanMobile}`}
+          </Text>
 
           <SixDigitOtpInput
             value={otpCode}

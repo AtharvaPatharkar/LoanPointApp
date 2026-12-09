@@ -12,6 +12,7 @@ import {
   TextInput,
   ActivityIndicator,
   Keyboard,
+  KeyboardAvoidingView,
   Platform,
   Animated,
   Easing,
@@ -839,11 +840,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       <Modal
         visible={isEditModalOpen}
         animationType="slide"
-        transparent
+        transparent={false}
         onRequestClose={() => setIsEditModalOpen(false)}
       >
-        <View style={styles.editBackdrop}>
-          <View style={styles.editModalCard}>
+        <KeyboardAvoidingView
+          style={{ flex: 1, backgroundColor: '#f8fafc' }}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
+          <View style={[styles.editModalCard, { flex: 1, borderRadius: 0, maxHeight: '100%', paddingTop: Platform.OS === 'ios' ? 48 : 16 }]}>
             <View style={styles.editModalHeader}>
               <View>
                 <Text style={styles.editModalTitle}>Complete Your KYC</Text>
@@ -867,7 +871,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             <ScrollView
               showsVerticalScrollIndicator={true}
               persistentScrollbar={true}
-              contentContainerStyle={{ paddingBottom: 24 }}
+              contentContainerStyle={{ paddingBottom: 140 }}
               keyboardShouldPersistTaps="handled"
             >
               <ProfileKycStepsContent
@@ -906,7 +910,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               />
             </ScrollView>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* Info Modals */}

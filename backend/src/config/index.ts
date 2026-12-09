@@ -33,6 +33,9 @@ export interface Config {
   port: number;
   host: string;
   databaseUrl: string;
+  brevoApiKey?: string;
+  brevoSenderEmail?: string;
+  brevoSenderName?: string;
   imageKitPublicKey: string;
   imageKitPrivateKey: string;
   imageKitUrlEndpoint: string;
@@ -52,6 +55,9 @@ export function getConfig(): Config {
     port: parseInt(process.env.PORT || '4000', 10),
     host: process.env.HOST || '0.0.0.0',
     databaseUrl: process.env.DATABASE_URL || '',
+    brevoApiKey: process.env.BREVO_API_KEY || '',
+    brevoSenderEmail: process.env.BREVO_SENDER_EMAIL || 'noreply@loanpoint.in',
+    brevoSenderName: process.env.BREVO_SENDER_NAME || 'Loan Point',
     imageKitPublicKey: process.env.IMAGEKIT_PUBLIC_KEY || '',
     imageKitPrivateKey: process.env.IMAGEKIT_PRIVATE_KEY || '',
     imageKitUrlEndpoint: process.env.IMAGEKIT_URL_ENDPOINT || '',

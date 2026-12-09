@@ -66,7 +66,7 @@ export function signJwt(
  */
 export function signRefreshToken(
   payload: Omit<TokenPayload, 'exp' | 'tokenType'>,
-  expiresInSeconds: number = 7 * 24 * 3600
+  expiresInSeconds: number = 30 * 24 * 3600
 ): string {
   return signJwt(
     {

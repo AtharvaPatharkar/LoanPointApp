@@ -98,6 +98,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
 
   // OTP Verification state after form entry
   const [isOtpStep, setIsOtpStep] = useState<boolean>(false);
+  const [otpChannel, setOtpChannel] = useState<'whatsapp' | 'email'>('whatsapp');
   const [otpCode, setOtpCode] = useState<string>('');
 
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -120,6 +121,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
     isNameValid &&
     isMobileValid &&
     isEmailValid &&
+    (otpChannel !== 'email' || isEmailEntered) &&
     agreeToTerms &&
     isReferralValidOrEmpty;
 
@@ -132,6 +134,10 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
     }
     if (!isMobileValid) {
       setErrorMessage('Please enter a valid 10-digit mobile number');
+      return;
+    }
+    if (otpChannel === 'email' && (!isEmailEntered || !isEmailValid)) {
+      setErrorMessage('Please enter a valid email address for Email OTP');
       return;
     }
     if (isEmailEntered && !isEmailValid) {
@@ -596,6 +602,51 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
             ) : null}
           </View>
 
+          {/* OTP Channel Selector */}
+          <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
+            <TouchableOpacity
+              onPress={() => setOtpChannel('whatsapp')}
+              style={{
+                flex: 1,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                paddingVertical: 10,
+                borderRadius: 10,
+                borderWidth: 1.5,
+                borderColor: otpChannel === 'whatsapp' ? '#16a34a' : '#cbd5e1',
+                backgroundColor: otpChannel === 'whatsapp' ? '#f0fdf4' : '#f8fafc',
+              }}
+            >
+              <Ionicons name="logo-whatsapp" size={16} color={otpChannel === 'whatsapp' ? '#16a34a' : '#64748b'} />
+              <Text style={{ fontSize: 12.5, fontWeight: '700', color: otpChannel === 'whatsapp' ? '#15803d' : '#475569' }}>
+                WhatsApp OTP
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={() => setOtpChannel('email')}
+              style={{
+                flex: 1,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                paddingVertical: 10,
+                borderRadius: 10,
+                borderWidth: 1.5,
+                borderColor: otpChannel === 'email' ? '#008ecc' : '#cbd5e1',
+                backgroundColor: otpChannel === 'email' ? '#e6f6fc' : '#f8fafc',
+              }}
+            >
+              <Ionicons name="mail-outline" size={16} color={otpChannel === 'email' ? '#008ecc' : '#64748b'} />
+              <Text style={{ fontSize: 12.5, fontWeight: '700', color: otpChannel === 'email' ? '#075665' : '#475569' }}>
+                Email OTP
+              </Text>
+            </TouchableOpacity>
+          </View>
+
           {/* Terms & Conditions Checkbox */}
           <TouchableOpacity
             style={styles.termsRow}
@@ -631,7 +682,9 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
                 <View style={styles.primaryBtnIconWrap}>
                   <Ionicons name="arrow-forward" size={17} color="#ffffff" />
                 </View>
-                <Text style={styles.primaryBtnText}>Continue & Verify WhatsApp OTP</Text>
+                <Text style={styles.primaryBtnText}>
+                  {otpChannel === 'email' ? 'Continue & Verify Email OTP' : 'Continue & Verify WhatsApp OTP'}
+                </Text>
               </>
             )}
           </TouchableOpacity>
@@ -657,13 +710,21 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
           </TouchableOpacity>
 
           <View style={styles.channelBadge}>
-            <Ionicons name="logo-whatsapp" size={16} color="#059669" />
-            <Text style={styles.channelBadgeText}>WhatsApp Verification</Text>
+            <Ionicons
+              name={otpChannel === 'email' ? 'mail-outline' : 'logo-whatsapp'}
+              size={16}
+              color={otpChannel === 'email' ? '#008ecc' : '#059669'}
+            />
+            <Text style={styles.channelBadgeText}>
+              {otpChannel === 'email' ? 'Email Verification' : 'WhatsApp Verification'}
+            </Text>
           </View>
 
           <Text style={styles.otpTitle}>Enter 4-Digit Code</Text>
           <Text style={styles.otpSubtitle}>
-            We've sent a verification code to WhatsApp number <Text style={{ fontWeight: '700', color: '#0f172a' }}>+91 {mobileNumber}</Text>
+            {otpChannel === 'email'
+              ? `We've sent a verification code to ${emailAddress.trim() || 'your email'}`
+              : `We've sent a verification code to WhatsApp number +91 ${mobileNumber}`}
           </Text>
 
           <SixDigitOtpInput
