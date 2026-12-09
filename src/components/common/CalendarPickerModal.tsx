@@ -101,7 +101,7 @@ export const CalendarPickerModal: React.FC<CalendarPickerModalProps> = ({
     const dd = String(selectedDay).padStart(2, '0');
     const mm = String(activeMonth + 1).padStart(2, '0');
     const yyyy = String(activeYear);
-    onSelectDate(`${dd}/${mm}/${yyyy}`);
+    onSelectDate(`${dd}-${mm}-${yyyy}`);
     onClose();
   };
 

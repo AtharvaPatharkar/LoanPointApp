@@ -43,7 +43,7 @@ export async function handleRequestOtp(req: AuthenticatedRequest, res: ServerRes
     const result = await authService.requestOtp(
       mobile,
       mode === 'signup' ? 'signup' : 'login',
-      mode === 'signup' ? registrationData : undefined
+      registrationData
     );
     return sendSuccess(res, result, 'OTP dispatched successfully');
   } catch (err: any) {

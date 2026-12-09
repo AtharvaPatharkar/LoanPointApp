@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { apiRequest } from './apiClient';
 
 /**
  * Google Reviews Service
@@ -1135,9 +1136,38 @@ class GoogleReviewsService {
   private readonly CACHE_TTL = 15 * 60 * 1000; // 15 mins cache
 
   public async fetchReviews(): Promise<GooglePlaceReviewData> {
-    const apiKey =
-      process.env.EXPO_PUBLIC_GOOGLE_PLACES_API_KEY ||
-      'AIzaSyB9-nkWX5r9ztnWrtb_0ILUJOITixwQVxc';
+    const mapsUrl =
+      process.env.EXPO_PUBLIC_GOOGLE_MAPS_URL ||
+      'https://maps.app.goo.gl/iYig6psGSP5hQYdS9';
+    const placeId =
+      process.env.EXPO_PUBLIC_GOOGLE_PLACE_ID ||
+      'ChIJLy2Wo0HW0TsRiEKAhjtJx9U';
+    const writeReviewUrl =
+      process.env.EXPO_PUBLIC_GOOGLE_WRITE_REVIEW_URL ||
+      `https://search.google.com/local/writereview?placeid=${placeId}`;
+
+    try {
+      const res = await apiRequest('/reviews', { method: 'GET' });
+      const live = res?.data;
+      if (live && typeof live.rating === 'number' && typeof live.user_ratings_total === 'number') {
+        const base = this.getVerifiedData();
+        return {
+          ...base,
+          rating: live.rating,
+          user_ratings_total: live.user_ratings_total,
+          googleMapsUrl: mapsUrl,
+          writeReviewUrl,
+          reviews: Array.isArray(live.reviews) && live.reviews.length > 0 ? live.reviews : base.reviews,
+        };
+      }
+    } catch {
+      // Fallback to cached/verified data if offline
+    }
+    return this.getVerifiedData();
+  }
+
+  private async _legacyFetchUnused(): Promise<GooglePlaceReviewData> {
+    const apiKey = '';
     const placeId =
       process.env.EXPO_PUBLIC_GOOGLE_PLACE_ID ||
       'ChIJLy2Wo0HW0TsRiEKAhjtJx9U';

@@ -175,31 +175,7 @@ export class AuthService {
 
     const isOwnerAdmin = cleaned === cleanMobile(config.adminMobile);
 
-    let targetEmail = registrationData?.email?.trim() || '';
 
-    // Security check for Login with Email OTP: verify mobile & email belong to the same registered user
-    if (mode === 'login' && targetEmail) {
-      const sql = getDb();
-      const userRows = (await sql`
-        SELECT id, full_name, email
-        FROM users
-        WHERE mobile = ${cleaned}
-        LIMIT 1;
-      `) as any[];
-
-      if (!userRows || userRows.length === 0) {
-        throw new Error('No registered account found with this mobile number.');
-      }
-
-      const dbEmail = (userRows[0].email || '').trim().toLowerCase();
-      if (!dbEmail) {
-        throw new Error('No email address is registered for this mobile number. Please use WhatsApp OTP.');
-      }
-
-      if (dbEmail !== targetEmail.toLowerCase()) {
-        throw new Error('Email address does not match the registered email for this mobile number.');
-      }
-    }
     const expectedOtp = '1234';
 
     const isValid = (otp === expectedOtp) || (stored && stored.code === otp && stored.expiresAt >= Date.now());
@@ -486,32 +462,6 @@ export class AuthService {
   }): Promise<{ user: any }> {
     const cleaned = cleanMobile(params.mobile);
     const isOwnerAdmin = cleaned === cleanMobile(config.adminMobile);
-    let targetEmail = registrationData?.email?.trim() || '';
-
-
-    // Security check for Login with Email OTP: verify mobile & email belong to the same registered user
-    if (mode === 'login' && targetEmail) {
-      const sql = getDb();
-      const userRows = (await sql`
-        SELECT id, full_name, email
-        FROM users
-        WHERE mobile = ${cleaned}
-        LIMIT 1;
-      `) as any[];
-
-      if (!userRows || userRows.length === 0) {
-        throw new Error('No registered account found with this mobile number.');
-      }
-
-      const dbEmail = (userRows[0].email || '').trim().toLowerCase();
-      if (!dbEmail) {
-        throw new Error('No email address is registered for this mobile number. Please use WhatsApp OTP.');
-      }
-
-      if (dbEmail !== targetEmail.toLowerCase()) {
-        throw new Error('Email address does not match the registered email for this mobile number.');
-      }
-    }
 
     if (isOwnerAdmin) {
       throw new Error('This number is not applicable for registration. Please use the Admin Login.');

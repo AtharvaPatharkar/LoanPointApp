@@ -7,6 +7,7 @@ import * as loanController from '../controllers/loanController.js';
 import * as businessController from '../controllers/businessController.js';
 import * as imageKitController from '../controllers/imageKitController.js';
 import { testDbConnection } from '../database/index.js';
+import { config } from '../config/index.js';
 
 export type RouteHandler = (req: AuthenticatedRequest, res: ServerResponse) => Promise<any> | any;
 
@@ -89,6 +90,43 @@ export function buildAppRouter(): Router {
         timestamp: new Date().toISOString(),
       })
     );
+  });
+
+  // Google Places Reviews Proxy (cached 1 hour)
+  let cachedReviews: { data: any; expiresAt: number } | null = null;
+  router.register('GET', '/api/v1/reviews', async (_req, res) => {
+    try {
+      if (cachedReviews && cachedReviews.expiresAt > Date.now()) {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: true, data: cachedReviews.data }));
+        return;
+      }
+      const apiKey = config.googlePlacesApiKey;
+      const placeId = config.googlePlaceId || 'ChIJLy2Wo0HW0TsRiEKAhjtJx9U';
+      if (!apiKey) {
+        sendError(res, 500, 'GOOGLE_PLACES_API_KEY is not configured');
+        return;
+      }
+      const url = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${encodeURIComponent(placeId)}&fields=name,rating,user_ratings_total,reviews&key=${encodeURIComponent(apiKey)}`;
+      const gRes = await fetch(url);
+      const gJson: any = await gRes.json();
+      if (gJson?.status === 'OK' && gJson?.result) {
+        cachedReviews = {
+          data: {
+            rating: gJson.result.rating,
+            user_ratings_total: gJson.result.user_ratings_total,
+            reviews: gJson.result.reviews || [],
+          },
+          expiresAt: Date.now() + 60 * 60 * 1000,
+        };
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: true, data: cachedReviews.data }));
+        return;
+      }
+      sendError(res, 502, gJson?.error_message || 'Failed to fetch Google Places reviews');
+    } catch (err: any) {
+      sendError(res, 500, err?.message || 'Reviews proxy error');
+    }
   });
 
   // Auth Routes

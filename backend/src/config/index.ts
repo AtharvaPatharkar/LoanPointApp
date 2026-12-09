@@ -36,6 +36,8 @@ export interface Config {
   brevoApiKey?: string;
   brevoSenderEmail?: string;
   brevoSenderName?: string;
+  googlePlacesApiKey?: string;
+  googlePlaceId?: string;
   imageKitPublicKey: string;
   imageKitPrivateKey: string;
   imageKitUrlEndpoint: string;
@@ -58,6 +60,8 @@ export function getConfig(): Config {
     brevoApiKey: process.env.BREVO_API_KEY || '',
     brevoSenderEmail: process.env.BREVO_SENDER_EMAIL || 'noreply@loanpoint.in',
     brevoSenderName: process.env.BREVO_SENDER_NAME || 'Loan Point',
+    googlePlacesApiKey: process.env.GOOGLE_PLACES_API_KEY || '',
+    googlePlaceId: process.env.GOOGLE_PLACE_ID || 'ChIJLy2Wo0HW0TsRiEKAhjtJx9U',
     imageKitPublicKey: process.env.IMAGEKIT_PUBLIC_KEY || '',
     imageKitPrivateKey: process.env.IMAGEKIT_PRIVATE_KEY || '',
     imageKitUrlEndpoint: process.env.IMAGEKIT_URL_ENDPOINT || '',
