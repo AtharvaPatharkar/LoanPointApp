@@ -1211,7 +1211,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: 14,
-    paddingBottom: 110,
+    paddingBottom: 24,
   },
 
   // ---------------- MY POLICIES SCREEN STYLES ----------------

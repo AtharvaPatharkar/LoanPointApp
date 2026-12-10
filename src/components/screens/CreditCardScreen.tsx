@@ -206,8 +206,11 @@ export const CreditCardScreen: React.FC<CreditCardScreenProps> = ({
     setShowPreviewModal(true);
   };
 
-  // City modal
+  // State & City modals
   const [allCities, setAllCities] = useState<CityResultItem[]>([]);
+  const [selectedState, setSelectedState] = useState<string>('');
+  const [stateSearch, setStateSearch] = useState<string>('');
+  const [showStateModal, setShowStateModal] = useState<boolean>(false);
   const [citySearch, setCitySearch] = useState<string>('');
   const [showCityModal, setShowCityModal] = useState<boolean>(false);
 
@@ -596,12 +599,35 @@ export const CreditCardScreen: React.FC<CreditCardScreenProps> = ({
               </View>
             </View>
 
+            {/* State Selection */}
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>State *</Text>
+              <TouchableOpacity
+                style={styles.selectBtn}
+                onPress={() => setShowStateModal(true)}
+                activeOpacity={0.8}
+              >
+                <Ionicons name="map-outline" size={18} color="#64748b" style={styles.inputIcon} />
+                <Text style={[styles.selectBtnText, !selectedState && { color: '#94a3b8' }]}>
+                  {selectedState || 'Select your state'}
+                </Text>
+                <Ionicons name="chevron-down" size={18} color="#64748b" />
+              </TouchableOpacity>
+            </View>
+
             {/* City Selection */}
             <View style={styles.inputGroup}>
               <Text style={styles.inputLabel}>City of Residence *</Text>
               <TouchableOpacity
                 style={styles.selectBtn}
-                onPress={() => setShowCityModal(true)}
+                onPress={() => {
+                  if (!selectedState) {
+                    Alert.alert('Select State', 'Please select your state first.');
+                    setShowStateModal(true);
+                    return;
+                  }
+                  setShowCityModal(true);
+                }}
                 activeOpacity={0.8}
               >
                 <Ionicons name="location-outline" size={18} color="#64748b" style={styles.inputIcon} />
@@ -1255,6 +1281,52 @@ export const CreditCardScreen: React.FC<CreditCardScreenProps> = ({
         )}
       </ScrollView>
 
+      {/* State Modal */}
+      <Modal visible={showStateModal} animationType="slide" transparent>
+        <View style={styles.modalOverlay}>
+          <View style={styles.cityModalContainer}>
+            <View style={styles.cityModalHeader}>
+              <Text style={styles.cityModalTitle}>Select Your State</Text>
+              <TouchableOpacity onPress={() => setShowStateModal(false)}>
+                <Ionicons name="close" size={24} color="#0f172a" />
+              </TouchableOpacity>
+            </View>
+            <View style={styles.citySearchInputWrap}>
+              <Ionicons name="search" size={18} color="#64748b" />
+              <TextInput
+                style={styles.citySearchInput}
+                placeholder="Search state..."
+                placeholderTextColor="#94a3b8"
+                value={stateSearch}
+                onChangeText={setStateSearch}
+              />
+            </View>
+            <FlatList
+              data={Array.from(new Set(allCities.map((c) => c.state).filter(Boolean)))
+                .sort()
+                .filter((st) => st.toLowerCase().includes(stateSearch.trim().toLowerCase()))}
+              keyExtractor={(item) => item}
+              renderItem={({ item }) => (
+                <TouchableOpacity
+                  style={styles.cityListItem}
+                  onPress={() => {
+                    setSelectedState(item);
+                    setCity('');
+                    setCitySearch('');
+                    setShowStateModal(false);
+                    setShowCityModal(true);
+                  }}
+                >
+                  <Ionicons name="map-outline" size={18} color="#004aad" />
+                  <Text style={styles.cityItemName}>{item}</Text>
+                </TouchableOpacity>
+              )}
+              keyboardShouldPersistTaps="handled"
+            />
+          </View>
+        </View>
+      </Modal>
+
       {/* City Modal */}
       <Modal visible={showCityModal} animationType="slide" transparent>
         <View style={styles.modalOverlay}>
@@ -1276,7 +1348,7 @@ export const CreditCardScreen: React.FC<CreditCardScreenProps> = ({
               />
             </View>
             <FlatList
-              data={filteredCities}
+              data={filteredCities.filter((c) => !selectedState || c.state === selectedState)}
               keyExtractor={(item) => `${item.city}-${item.state}`}
               renderItem={({ item }) => (
                 <TouchableOpacity
@@ -1348,20 +1420,16 @@ const styles = StyleSheet.create({
   },
   heroBannerImageContainer: {
     width: '100%',
-    aspectRatio: 2.36,
-    borderRadius: 18,
-    overflow: 'hidden',
+    backgroundColor: '#ffffff',
+    alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: 14,
-    backgroundColor: '#0a3875',
-    shadowColor: '#0a3875',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.16,
-    shadowRadius: 8,
-    elevation: 3,
+    borderRadius: 14,
+    overflow: 'hidden',
   },
   heroBannerImage: {
     width: '100%',
-    height: '100%',
+    height: 150,
   },
 
   /* Stepper */

@@ -212,7 +212,7 @@ class LoanService {
       pendingDocuments: [],
       submittedDocuments: ['Initial KYC Form'],
       nextAction: 'Application submitted. Awaiting review and verification by Loan Point admin.',
-      remarks: `Online portal enquiry for ${categoryTitle}. Stated monthly income: ₹${params.monthlyIncome.toLocaleString('en-IN')}.`,
+      remarks: '',
       applicantName: params.applicantName,
       applicantMobile: params.mobile,
     };

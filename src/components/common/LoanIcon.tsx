@@ -21,7 +21,7 @@ export interface LoanIconProps {
 }
 
 export interface LoanTypeVisualMeta {
-  id: LoanType;
+  id: LoanType | string;
   title: string;
   shortName: string;
   gradientBg: string;
@@ -31,12 +31,12 @@ export interface LoanTypeVisualMeta {
   accentColor: string;
   iconFamily: 'Ionicons' | 'MaterialCommunityIcons' | 'FontAwesome5';
   iconName: string;
-  imageSource: ImageSourcePropType;
+  imageSource?: ImageSourcePropType;
   badgeTag: string;
   badgeColor: string;
 }
 
-export const LOAN_TYPE_VISUALS: Record<LoanType, LoanTypeVisualMeta> = {
+export const LOAN_TYPE_VISUALS: Record<string, LoanTypeVisualMeta> = {
   home: {
     id: 'home',
     title: 'Home Loan',
@@ -96,6 +96,36 @@ export const LOAN_TYPE_VISUALS: Record<LoanType, LoanTypeVisualMeta> = {
     imageSource: require('../../../assets/exploreAllLoanProducts/carloan.png'),
     badgeTag: '90% On-Road',
     badgeColor: '#2563eb',
+  },
+  credit_card: {
+    id: 'credit_card',
+    title: 'Credit Card',
+    shortName: 'Card',
+    gradientBg: '#eff6ff',
+    softBg: '#f8fafc',
+    borderColor: '#bfdbfe',
+    primaryColor: '#0a3875',
+    accentColor: '#1d4ed8',
+    iconFamily: 'Ionicons',
+    iconName: 'card',
+    imageSource: require('../../../assets/loan-icons/credit_card.png'),
+    badgeTag: 'Instant',
+    badgeColor: '#0a3875',
+  },
+  cibil: {
+    id: 'cibil',
+    title: 'CIBIL Improve',
+    shortName: 'CIBIL',
+    gradientBg: '#ecfeff',
+    softBg: '#f0fdfa',
+    borderColor: '#a5f3fc',
+    primaryColor: '#075665',
+    accentColor: '#0e7490',
+    iconFamily: 'Ionicons',
+    iconName: 'speedometer',
+    imageSource: require('../../../assets/loan-icons/cibil.png'),
+    badgeTag: 'Score Boost',
+    badgeColor: '#075665',
   },
   education: {
     id: 'education',
@@ -160,12 +190,14 @@ export const LOAN_TYPE_VISUALS: Record<LoanType, LoanTypeVisualMeta> = {
 };
 
 /** Normalize any incoming key/string to a standard LoanType */
-export function normalizeLoanType(raw?: string | LoanType | null): LoanType {
+export function normalizeLoanType(raw?: string | LoanType | null): string {
   if (!raw) return 'home';
   const val = String(raw).toLowerCase().trim();
   if (val.includes('home') || val === 'hl') return 'home';
   if (val.includes('personal') || val.includes('wallet') || val.includes('user') || val === 'pl') return 'personal';
   if (val.includes('business') || val.includes('trade') || val.includes('msme') || val === 'bl') return 'business';
+  if (val.includes('credit_card') || val.includes('credit card') || val === 'cc') return 'credit_card';
+  if (val.includes('cibil')) return 'cibil';
   if (val.includes('car') || val.includes('auto') || val.includes('vehicle') || val === 'cl') return 'car';
   if (val.includes('edu') || val.includes('study') || val.includes('school') || val.includes('grad') || val === 'el') return 'education';
   if (val.includes('agri') || val.includes('farm') || val.includes('kisan') || val.includes('crop') || val === 'al') return 'agriculture';

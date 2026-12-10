@@ -871,7 +871,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             <ScrollView
               showsVerticalScrollIndicator={true}
               persistentScrollbar={true}
-              contentContainerStyle={{ paddingBottom: 140 }}
+              contentContainerStyle={{ paddingBottom: 24 }}
               keyboardShouldPersistTaps="handled"
             >
               <ProfileKycStepsContent

@@ -72,6 +72,24 @@ export const ApplicationsScreen: React.FC<ApplicationsScreenProps> = ({
         app.status === 'Application Sent')
   );
 
+  const formatDateDDMMYYYY = (raw?: string | null, fallback = 'Recently') => {
+    if (!raw) return fallback;
+    const str = String(raw).trim();
+    if (!str) return fallback;
+    const ddmmyyyy = str.match(/^(\d{2})[-/](\d{2})[-/](\d{4})$/);
+    if (ddmmyyyy) return `${ddmmyyyy[1]}/${ddmmyyyy[2]}/${ddmmyyyy[3]}`;
+    const yyyymmdd = str.match(/^(\d{4})[-/](\d{2})[-/](\d{2})/);
+    if (yyyymmdd) return `${yyyymmdd[3]}/${yyyymmdd[2]}/${yyyymmdd[1]}`;
+    const parsed = new Date(str);
+    if (!Number.isNaN(parsed.getTime())) {
+      const dd = String(parsed.getDate()).padStart(2, '0');
+      const mm = String(parsed.getMonth() + 1).padStart(2, '0');
+      const yyyy = parsed.getFullYear();
+      return `${dd}/${mm}/${yyyy}`;
+    }
+    return str;
+  };
+
   const disbursedList = applications.filter((app) => !app.isTopUp && app.status === 'Disbursed');
   const rejectedList = applications.filter((app) => app.status === 'Rejected');
   const topUpList = applications.filter((app) => app.isTopUp);
@@ -152,12 +170,8 @@ export const ApplicationsScreen: React.FC<ApplicationsScreenProps> = ({
           <Text style={styles.headerTitleText}>My Loans</Text>
         </View>
 
-        {/* 5 Custom Segmented Tabs (All Applied Loans, In Progress, Disbursed, Top Up, Rejected) */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.tabsGridRow}
-        >
+        {/* 4 Segmented Tabs in a Single Row (No Horizontal Scroll) */}
+        <View style={{ flexDirection: 'row', gap: 6, marginBottom: 12 }}>
           {/* 1. All Loans (Navy Dark) */}
           <TouchableOpacity
             style={[
@@ -281,7 +295,7 @@ export const ApplicationsScreen: React.FC<ApplicationsScreenProps> = ({
               Rejected ({rejectedList.length})
             </Text>
           </TouchableOpacity>
-          </ScrollView>
+        </View>
 
       {(() => {
         const listToShow =
@@ -307,7 +321,7 @@ export const ApplicationsScreen: React.FC<ApplicationsScreenProps> = ({
           const execName = app.assignedManager?.name || 'Loan Point Executive';
           const execPhone = app.assignedManager?.phone || '+91 95455 55999';
           return (
-            <TouchableOpacity
+            <View
               key={app.id}
               style={{
                 backgroundColor: '#ffffff',
@@ -317,49 +331,60 @@ export const ApplicationsScreen: React.FC<ApplicationsScreenProps> = ({
                 borderWidth: 1,
                 borderColor: '#e2e8f0',
               }}
-              onPress={() => onSelectApplication(app)}
-              activeOpacity={0.85}
             >
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: '#e2e8f0' }}>
+              <TouchableOpacity
+                onPress={() => onSelectApplication(app)}
+                activeOpacity={0.75}
+                style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: '#e2e8f0' }}
+              >
                 <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#075665' }}>
                   #{cardIdx + 1} • {app.loanTypeName || 'Loan'}
                 </Text>
-                <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#64748b' }}>
-                  {app.id}
-                </Text>
-              </View>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#64748b' }}>
+                    {app.id}
+                  </Text>
+                  <Ionicons name="chevron-forward" size={14} color="#075665" />
+                </View>
+              </TouchableOpacity>
               {(activeTab === 'disbursed'
                 ? [
-                    { label: 'Disb. Date', value: app.disbursementDate || app.statusUpdatedDate || 'Recently' },
+                    { label: 'Disb. Date', value: formatDateDDMMYYYY(app.disbursementDate || app.statusUpdatedDate, 'Recently') },
                     { label: 'Bank Name', value: app.bankName || 'Partner Bank' },
                     { label: 'Loan Type', value: app.loanTypeName || 'Loan' },
                     { label: 'Loan ID', value: app.id },
                     { label: 'Loan Amount', value: `₹${(app.requestedAmount || 0).toLocaleString('en-IN')}` },
                     { label: 'Tenure', value: `${app.tenureMonths || 36} Months` },
-                    { label: 'EMI Start Date', value: app.emiStartDate || 'Next Month' },
-                    { label: 'EMI End Date', value: app.emiEndDate || 'As per Tenure' },
-                    { label: 'Loan TopUp Date', value: app.topUpEligibleDate || 'Eligible after 12 EMIs' },
+                    { label: 'EMI Start Date', value: formatDateDDMMYYYY(app.emiStartDate, 'Next Month') },
+                    { label: 'EMI End Date', value: formatDateDDMMYYYY(app.emiEndDate, 'As per Tenure') },
+                    { label: 'Loan TopUp Date', value: formatDateDDMMYYYY(app.topUpEligibleDate, 'Eligible after 12 EMIs') },
                     { label: 'Loan Executive', value: `${execName} (${execPhone})` },
                   ]
                 : activeTab === 'rejected'
                 ? [
-                    { label: 'Rejected Date', value: app.statusUpdatedDate || 'Recently' },
+                    { label: 'Rejected Date', value: formatDateDDMMYYYY(app.statusUpdatedDate, 'Recently') },
                     { label: 'Bank Name', value: app.bankName || 'Partner Bank' },
                     { label: 'Loan Type', value: app.loanTypeName || 'Loan' },
                     { label: 'Loan ID', value: app.id },
-                    { label: 'Rejected Reason', value: app.remarks || 'Not Specified' },
-                    { label: 'ReLogin Remark', value: app.nextAction || 'Eligible for Re-login' },
-                    { label: 'ReLogin Date', value: (app as any).reLoginDate || 'After 90 Days' },
+                    { label: 'Rejected Reason', value: app.remarks?.trim() || '-' },
+                    { label: 'ReLogin Remark', value: app.nextAction?.trim() || '-' },
+                    { label: 'ReLogin Date', value: formatDateDDMMYYYY((app as any).reLoginDate, 'After 90 Days') },
                     { label: 'Loan Executive', value: `${execName} (${execPhone})` },
                   ]
                 : [
-                    { label: 'Login Date', value: app.submissionDate || 'Recently' },
+                    { label: 'Login Date', value: formatDateDDMMYYYY(app.submissionDate, 'Recently') },
                     { label: 'Loan Type', value: app.loanTypeName || 'Loan' },
                     { label: 'Applied Loan Amt', value: `₹${(app.requestedAmount || 0).toLocaleString('en-IN')}` },
                     { label: 'Bank Name', value: app.bankName || 'Under Review' },
                     { label: 'App. ID', value: app.id },
                     { label: 'Login Status', value: app.status },
-                    { label: 'Remark', value: app.remarks || app.nextAction || 'Under Review' },
+                    {
+                      label: 'Remark',
+                      value:
+                        app.remarks?.trim() && !app.remarks.trim().toLowerCase().startsWith('online portal enquiry')
+                          ? app.remarks.trim()
+                          : '-',
+                    },
                     { label: 'Loan Executive', value: `${execName} (${execPhone})` },
                   ]
               ).map((row, idx, arr) => (
@@ -392,7 +417,7 @@ export const ApplicationsScreen: React.FC<ApplicationsScreenProps> = ({
                   </Text>
                 </View>
               ))}
-            </TouchableOpacity>
+            </View>
           );
         });
       })()}
@@ -453,7 +478,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: 16,
-    paddingBottom: 170,
+    paddingBottom: 24,
   },
   headerTitleRow: {
     flexDirection: 'row',
@@ -521,10 +546,11 @@ const styles = StyleSheet.create({
     paddingRight: 10,
   },
   tabCard: {
-    minWidth: 110,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 14,
+    flex: 1,
+    minWidth: 0,
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+    borderRadius: 12,
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
@@ -533,7 +559,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   tabCardText: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '700',
     textAlign: 'center',
   },
@@ -1658,16 +1684,12 @@ const styles = StyleSheet.create({
 
   // ---------------- BOTTOM BUTTONS ----------------
   bottomBarContainer: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
     backgroundColor: '#ffffff',
     paddingHorizontal: 16,
     paddingTop: 10,
     paddingBottom: Platform.OS === 'ios' ? 20 : 12,
     borderTopWidth: 1,
-    borderTopColor: '#f1f5f9',
+    borderTopColor: '#e2e8f0',
     gap: 8,
   },
   requestLoanTopUpBtn: {

@@ -343,15 +343,15 @@ const styles = StyleSheet.create({
 
   // 5. Google Reviews & Happy Customers Review Section
   reviewsContainerCard: {
-    backgroundColor: '#ffffff',
-    borderRadius: 20,
+    backgroundColor: '#0a3875',
+    borderRadius: 16,
     borderWidth: 1.5,
     borderColor: '#facc15', // Golden Yellow Border
     overflow: 'hidden',
-    paddingBottom: 14,
+    paddingBottom: 0,
     shadowColor: '#0f172a',
     shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.06,
+    shadowOpacity: 0.08,
     shadowRadius: 6,
     elevation: 3,
   },
@@ -362,8 +362,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 8,
-    paddingHorizontal: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
   },
   stripLeft: {
     flexDirection: 'row',

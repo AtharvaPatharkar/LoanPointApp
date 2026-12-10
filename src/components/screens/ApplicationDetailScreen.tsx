@@ -165,18 +165,16 @@ Contact Support: +91 95455 55999
           </View>
         </View>
 
-        {/* 3-Column Financial Overview Grid */}
-        <View style={styles.summaryGrid}>
-          <View style={styles.gridCol}>
+        {/* Clean Mobile-Friendly Financial Overview List */}
+        <View style={{ marginTop: 12, backgroundColor: '#f8fafc', borderRadius: 12, paddingHorizontal: 12, borderWidth: 1, borderColor: '#e2e8f0' }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#e2e8f0', gap: 10 }}>
             <Text style={styles.gridLabel}>Loan Amount</Text>
-            <Text style={styles.gridValueHighlight}>{formatINR(currentApp.requestedAmount)}</Text>
+            <Text style={[styles.gridValueHighlight, { flexShrink: 1, textAlign: 'right' }]}>{formatINR(currentApp.requestedAmount)}</Text>
           </View>
 
-          <View style={styles.gridDivider} />
-
-          <View style={styles.gridCol}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#e2e8f0', gap: 10 }}>
             <Text style={styles.gridLabel}>Tenure</Text>
-            <Text style={styles.gridValue}>
+            <Text style={[styles.gridValue, { flexShrink: 1, textAlign: 'right' }]}>
               {currentApp.tenureYears
                 ? currentApp.tenureYears
                 : currentApp.tenureMonths
@@ -185,46 +183,20 @@ Contact Support: +91 95455 55999
             </Text>
           </View>
 
-          <View style={styles.gridDivider} />
-
-          <View style={styles.gridCol}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10, gap: 10 }}>
             <Text style={styles.gridLabel}>Bank / Partner</Text>
             {currentApp.bankName ? (
-              <View style={styles.bankValueRow}>
+              <View style={[styles.bankValueRow, { flex: 1, justifyContent: 'flex-end' }]}>
                 <BankLogo bank={currentApp.bankName} width={16} height={16} />
-                <Text style={styles.gridValue} numberOfLines={1}>
+                <Text style={[styles.gridValue, { flexShrink: 1, textAlign: 'right' }]} numberOfLines={2}>
                   {currentApp.bankName}
                 </Text>
               </View>
             ) : (
-              <Text style={styles.gridValueMuted}>Under Partner Review</Text>
+              <Text style={[styles.gridValueMuted, { flexShrink: 1, textAlign: 'right' }]}>Under Partner Review</Text>
             )}
           </View>
         </View>
-
-        {/* Date Row */}
-        <View style={styles.metaRow}>
-          <View style={styles.metaItem}>
-            <Ionicons name="calendar-outline" size={13} color="#64748b" />
-            <Text style={styles.metaText}>Submitted: {currentApp.submissionDate || 'Recently'}</Text>
-          </View>
-          {currentApp.statusUpdatedDate ? (
-            <View style={styles.metaItem}>
-              <Ionicons name="time-outline" size={13} color="#64748b" />
-              <Text style={styles.metaText}>Updated: {currentApp.statusUpdatedDate}</Text>
-            </View>
-          ) : null}
-        </View>
-
-        {/* Next Action / Remarks Banner */}
-        {(currentApp.remarks || currentApp.nextAction) ? (
-          <View style={styles.actionNoteBox}>
-            <Ionicons name="information-circle" size={17} color="#0284c7" />
-            <Text style={styles.actionNoteText}>
-              {currentApp.remarks || currentApp.nextAction}
-            </Text>
-          </View>
-        ) : null}
       </View>
 
       {/* Application Status Timeline */}

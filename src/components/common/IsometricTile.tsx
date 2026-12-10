@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { StyleSheet, View, Text, Animated, Easing } from 'react-native';
+import { StyleSheet, View, Text, Animated, Easing, Image } from 'react-native';
 import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
 
 export interface IsometricIconProps {
@@ -308,17 +308,13 @@ export const IsometricTile: React.FC<IsometricIconProps> = ({
         );
 
       case 'credit_card':
-        // 45° Isometric Floating Metallic Credit Card
         return (
           <View style={styles.isoArtBox}>
-            <View style={[styles.groundShadow, { width: 34, height: 10 }]} />
-            <View style={styles.card45Base}>
-              <View style={styles.card45Chip} />
-              <View style={styles.card45Circles}>
-                <View style={[styles.cardDot, { backgroundColor: '#ea580c' }]} />
-                <View style={[styles.cardDot, { backgroundColor: '#facc15', marginLeft: -3 }]} />
-              </View>
-            </View>
+            <Image
+              source={require('../../../assets/loan-icons/credit_card.png')}
+              style={{ width: 44, height: 44 }}
+              resizeMode="contain"
+            />
           </View>
         );
 

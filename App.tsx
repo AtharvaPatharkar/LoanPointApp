@@ -198,6 +198,16 @@ function MainApp() {
   const [currentTab, setCurrentTab] = useState<TabType>('home');
   const [activeSubScreen, setActiveSubScreen] = useState<string | null>(null);
   const [subScreenHistory, setSubScreenHistory] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      window.scrollTo(0, 0);
+      if (typeof document !== 'undefined') {
+        document.documentElement.scrollTop = 0;
+        document.body.scrollTop = 0;
+      }
+    }
+  }, [currentTab, activeSubScreen]);
   const [showCompleteProfileModal, setShowCompleteProfileModal] = useState<boolean>(false);
 
   // Entities

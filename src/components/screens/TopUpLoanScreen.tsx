@@ -1309,17 +1309,17 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: 16,
-    paddingBottom: 110,
+    paddingBottom: 24,
   },
   scrollContentSuccess: {
     padding: 16,
     paddingTop: 18,
-    paddingBottom: 110,
+    paddingBottom: 24,
     alignItems: 'center',
   },
   scrollContentTrack: {
     padding: 16,
-    paddingBottom: 110,
+    paddingBottom: 24,
   },
 
   // ---------------- TRACK STATUS HEADER (TOP BAR) ----------------

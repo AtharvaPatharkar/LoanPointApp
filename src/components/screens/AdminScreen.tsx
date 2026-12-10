@@ -15,6 +15,8 @@ import {
   Platform,
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import * as FileSystem from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
 import Svg, { Circle, Rect, G, Text as SvgText, Path, Defs, LinearGradient, Stop } from 'react-native-svg';
 import {
   LoanApplication,
@@ -116,6 +118,16 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
   const [newCustCity, setNewCustCity] = useState<string>('');
   const [newCustEmployment, setNewCustEmployment] = useState<UserProfile['employmentType']>('Salaried');
   const [newCustIncome, setNewCustIncome] = useState<string>('');
+
+  // Export Filter Modal State
+  const [showExportFilterModal, setShowExportFilterModal] = useState<boolean>(false);
+  const [exportFormat, setExportFormat] = useState<'csv' | 'xls'>('csv');
+  const [exportDateMode, setExportDateMode] = useState<'all' | 'range'>('all');
+  const [exportFromDate, setExportFromDate] = useState<string>('');
+  const [exportToDate, setExportToDate] = useState<string>('');
+  const [calendarTarget, setCalendarTarget] = useState<'from' | 'to' | null>(null);
+  const [calendarMonth, setCalendarMonth] = useState<Date>(new Date());
+  const [exportFilterError, setExportFilterError] = useState<string>('');
   const [newCustPan, setNewCustPan] = useState<string>('');
   const [newCustAadhaar, setNewCustAadhaar] = useState<string>('');
   const [newCustKyc, setNewCustKyc] = useState<boolean>(false);
@@ -1042,6 +1054,267 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
     (a) => a.status === 'Documents Pending' || a.status === 'Enquiry Received' || a.status === 'Application Sent'
   ).length;
 
+  const formatExportDateInput = (text: string) => {
+    const digits = text.replace(/\D/g, '').slice(0, 8);
+    if (digits.length <= 2) return digits;
+    if (digits.length <= 4) return `${digits.slice(0, 2)}-${digits.slice(2)}`;
+    return `${digits.slice(0, 2)}-${digits.slice(2, 4)}-${digits.slice(4)}`;
+  };
+
+  const parseExportDate = (raw?: string | null): number | null => {
+    if (!raw) return null;
+    const str = String(raw).trim();
+    if (!str) return null;
+    const ddmmyyyy = str.match(/^(\d{2})[-/](\d{2})[-/](\d{4})$/);
+    if (ddmmyyyy) {
+      const d = new Date(Number(ddmmyyyy[3]), Number(ddmmyyyy[2]) - 1, Number(ddmmyyyy[1]));
+      return Number.isNaN(d.getTime()) ? null : d.setHours(0, 0, 0, 0);
+    }
+    const yyyymmdd = str.match(/^(\d{4})[-/](\d{2})[-/](\d{2})/);
+    if (yyyymmdd) {
+      const d = new Date(Number(yyyymmdd[1]), Number(yyyymmdd[2]) - 1, Number(yyyymmdd[3]));
+      return Number.isNaN(d.getTime()) ? null : d.setHours(0, 0, 0, 0);
+    }
+    const parsed = new Date(str);
+    if (Number.isNaN(parsed.getTime())) return null;
+    return parsed.setHours(0, 0, 0, 0);
+  };
+
+  const openExportModal = (format: 'csv' | 'xls') => {
+    setExportFormat(format);
+    setExportFilterError('');
+    setShowExportFilterModal(true);
+  };
+
+  const applyQuickExportRange = (days: number) => {
+    const to = new Date();
+    const from = new Date();
+    from.setDate(to.getDate() - days);
+    const fmt = (d: Date) =>
+      `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`;
+    setExportDateMode('range');
+    setExportFromDate(fmt(from));
+    setExportToDate(fmt(to));
+  };
+
+  const getExportTabData = (dateMode: 'all' | 'range' = 'all', fromStr = '', toStr = '') => {
+    let headers: string[] = [];
+    let rows: any[][] = [];
+    const filePrefix = activeAdminTab;
+
+    const fromTs = dateMode === 'range' ? parseExportDate(fromStr) : null;
+    const toTs = dateMode === 'range' ? parseExportDate(toStr) : null;
+
+    const matchesDateFilter = (rawDate?: string | null) => {
+      if (dateMode === 'all') return true;
+      const itemTs = parseExportDate(rawDate);
+      if (itemTs === null) return false;
+      if (fromTs !== null && itemTs < fromTs) return false;
+      if (toTs !== null && itemTs > toTs) return false;
+      return true;
+    };
+
+    if (activeAdminTab === 'loans') {
+      headers = ['App ID', 'Applicant Name', 'Mobile', 'Loan Type', 'Amount', 'Status', 'Bank Name', 'Submission Date', 'Remarks'];
+      rows = filteredApps
+        .filter((a) => matchesDateFilter(a.submissionDate || (a as any).createdAt))
+        .map((a) => [
+          a.id,
+          a.applicantName || '',
+          a.applicantMobile || '',
+          a.loanTypeName,
+          a.requestedAmount,
+          a.status,
+          a.bankName || '',
+          a.submissionDate || '',
+          a.remarks || '',
+        ]);
+    } else if (activeAdminTab === 'insurance') {
+      headers = ['Request ID', 'Applicant Name', 'Mobile', 'Insurance Type', 'Status', 'Remarks'];
+      rows = filteredInsuranceApps
+        .filter((ins) => matchesDateFilter((ins as any).createdAt || (ins as any).submissionDate))
+        .map((ins) => [
+          ins.id,
+          ins.applicantName || '',
+          ins.mobile || '',
+          ins.insuranceTypeName || ins.insuranceType,
+          ins.status,
+          ins.remarks || '',
+        ]);
+    } else if (activeAdminTab === 'referrals') {
+      headers = ['Lead ID', 'Friend Name', 'Friend Mobile', 'Product', 'City', 'Status', 'Payout Amount', 'Payout Status', 'Referrer Mobile'];
+      rows = filteredReferralLeads
+        .filter((r) => matchesDateFilter((r as any).createdAt))
+        .map((r) => [
+          r.id,
+          r.friendName,
+          r.friendMobile,
+          r.loanProduct,
+          r.city || '',
+          r.status,
+          r.payoutAmount || 0,
+          r.payoutStatus || 'Pending',
+          r.referrerMobile,
+        ]);
+    } else if (activeAdminTab === 'users') {
+      headers = ['Name', 'Mobile', 'Email', 'City', 'Employment', 'Monthly Income', 'PAN', 'KYC Verified', 'Referral Code'];
+      rows = filteredUsers
+        .filter((u) => matchesDateFilter((u as any).createdAt))
+        .map((u) => [
+          u.name || '',
+          u.mobile,
+          u.email || '',
+          u.city || '',
+          u.employmentType || '',
+          u.monthlyIncome || 0,
+          u.panNumber || '',
+          u.isKycCompleted ? 'Yes' : 'No',
+          u.referralCode || u.mobile,
+        ]);
+    } else {
+      headers = ['Message ID', 'User Name', 'User Mobile', 'Title', 'Message', 'Date'];
+      rows = customerMessages
+        .filter((m) => matchesDateFilter(m.createdAt))
+        .map((m) => [
+          m.id || '',
+          m.userName || '',
+          m.userMobile || '',
+          m.title || '',
+          m.message || '',
+          m.createdAt || '',
+        ]);
+    }
+
+    return { headers, rows, filePrefix };
+  };
+
+  const handleExportCurrentTabCsv = async (dateMode: 'all' | 'range' = 'all', fromStr = '', toStr = '') => {
+    const escapeCsv = (val: any) => {
+      const str = String(val ?? '').replace(/"/g, '""');
+      return `"${str}"`;
+    };
+
+    const { headers, rows, filePrefix } = getExportTabData(dateMode, fromStr, toStr);
+
+    if (rows.length === 0) {
+      Alert.alert('No Data', `No ${activeAdminTab} records available to export.`);
+      return;
+    }
+
+    const csvContent = [
+      headers.map(escapeCsv).join(','),
+      ...rows.map((r) => r.map(escapeCsv).join(',')),
+    ].join('\n');
+
+    const fileName = `loanpoint_${filePrefix}_${new Date().toISOString().slice(0, 10)}.csv`;
+
+    try {
+      if (Platform.OS === 'web' && typeof document !== 'undefined') {
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.setAttribute('download', fileName);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        return;
+      }
+
+      const fileUri = `${(FileSystem as any).documentDirectory || (FileSystem as any).cacheDirectory}${fileName}`;
+      await FileSystem.writeAsStringAsync(fileUri, csvContent, { encoding: 'utf8' as any });
+      const canShare = await Sharing.isAvailableAsync();
+      if (canShare) {
+        await Sharing.shareAsync(fileUri, {
+          mimeType: 'text/csv',
+          dialogTitle: `Download ${fileName}`,
+        });
+      } else {
+        Alert.alert('CSV Saved', `Saved to ${fileUri}`);
+      }
+    } catch (err: any) {
+      Alert.alert('Export Failed', err?.message || 'Could not export CSV file.');
+    }
+  };
+
+  const handleExportCurrentTabXls = async (dateMode: 'all' | 'range' = 'all', fromStr = '', toStr = '') => {
+    const { headers, rows, filePrefix } = getExportTabData(dateMode, fromStr, toStr);
+
+    if (rows.length === 0) {
+      Alert.alert('No Data', `No ${activeAdminTab} records available to export.`);
+      return;
+    }
+
+    const escapeHtml = (val: any) =>
+      String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+
+    const getCellStyle = (val: any, rowIdx: number) => {
+      const normalized = String(val ?? '').trim().toLowerCase();
+      if (['approved', 'disbursed', 'active', 'yes', 'paid', 'completed', 'verified'].includes(normalized)) {
+        return 'background-color:#DCFCE7;color:#166534;font-weight:bold;';
+      }
+      if (['in progress', 'pending', 'under review', 'processing', 'submitted', 'in_progress'].includes(normalized)) {
+        return 'background-color:#FEF3C7;color:#92400E;font-weight:bold;';
+      }
+      if (['rejected', 'hold', 'failed', 'no', 'cancelled', 'inactive'].includes(normalized)) {
+        return 'background-color:#FEE2E2;color:#991B1B;font-weight:bold;';
+      }
+      return rowIdx % 2 === 1
+        ? 'background-color:#F8FAFC;color:#0F172A;'
+        : 'background-color:#FFFFFF;color:#0F172A;';
+    };
+
+    const headerCells = headers
+      .map((h) => `<th style="background-color:#075665;color:#FFFFFF;font-weight:bold;padding:8px;border:1px solid #CBD5E1;text-align:left;">${escapeHtml(h)}</th>`)
+      .join('');
+
+    const bodyRows = rows
+      .map((r, rowIdx) => {
+        const cells = r
+          .map((cell) => `<td style="${getCellStyle(cell, rowIdx)}padding:6px 8px;border:1px solid #CBD5E1;">${escapeHtml(cell)}</td>`)
+          .join('');
+        return `<tr>${cells}</tr>`;
+      })
+      .join('');
+
+    const xlsContent = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8" /></head><body><table border="1" cellspacing="0" cellpadding="4"><thead><tr>${headerCells}</tr></thead><tbody>${bodyRows}</tbody></table></body></html>`;
+    const fileName = `loanpoint_${filePrefix}_${new Date().toISOString().slice(0, 10)}.xls`;
+
+    try {
+      if (Platform.OS === 'web' && typeof document !== 'undefined') {
+        const blob = new Blob([xlsContent], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.setAttribute('download', fileName);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        return;
+      }
+
+      const fileUri = `${(FileSystem as any).documentDirectory || (FileSystem as any).cacheDirectory}${fileName}`;
+      await FileSystem.writeAsStringAsync(fileUri, xlsContent, { encoding: 'utf8' as any });
+      const canShare = await Sharing.isAvailableAsync();
+      if (canShare) {
+        await Sharing.shareAsync(fileUri, {
+          mimeType: 'application/vnd.ms-excel',
+          dialogTitle: `Download ${fileName}`,
+        });
+      } else {
+        Alert.alert('Excel Saved', `Saved to ${fileUri}`);
+      }
+    } catch (err: any) {
+      Alert.alert('Export Failed', err?.message || 'Could not export Excel file.');
+    }
+  };
+
   return (
     <View style={styles.container}>
       {/* Top Admin Header Bar */}
@@ -1797,6 +2070,14 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
                 <Text style={styles.addCustomerBtnText}>+ Add</Text>
               </TouchableOpacity>
             )}
+            <TouchableOpacity onPress={() => openExportModal('csv')} style={styles.refreshBtn} activeOpacity={0.75}>
+              <Ionicons name="download-outline" size={13} color="#075665" />
+              <Text style={[styles.refreshBtnText, { color: '#075665' }]}>CSV</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => openExportModal('xls')} style={styles.refreshBtn} activeOpacity={0.75}>
+              <Ionicons name="document-text-outline" size={13} color="#166534" />
+              <Text style={[styles.refreshBtnText, { color: '#166534' }]}>XLS</Text>
+            </TouchableOpacity>
             <TouchableOpacity onPress={refreshList} style={styles.refreshBtn} activeOpacity={0.75}>
               <Ionicons name="reload" size={13} color="#059669" />
               <Text style={styles.refreshBtnText}>Refresh</Text>
@@ -4012,6 +4293,342 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
                   </View>
                 )}
               </ScrollView>
+            </View>
+          </View>
+        </Modal>
+      )}
+
+      {/* ---------------- EXPORT FILTER MODAL ---------------- */}
+      {showExportFilterModal && (
+        <Modal
+          visible={true}
+          transparent={true}
+          animationType="fade"
+          onRequestClose={() => setShowExportFilterModal(false)}
+        >
+          <View style={styles.modalOverlay}>
+            <View style={[styles.modalCard, { maxWidth: 420 }]}>
+              <View style={styles.modalHeader}>
+                <Text style={styles.modalTitle}>
+                  Export {activeAdminTab.toUpperCase()} ({exportFormat.toUpperCase()})
+                </Text>
+                <TouchableOpacity onPress={() => setShowExportFilterModal(false)} style={{ padding: 4 }}>
+                  <Ionicons name="close" size={20} color="#64748B" />
+                </TouchableOpacity>
+              </View>
+
+              <View style={{ padding: 16, gap: 14 }}>
+                <Text style={{ fontSize: 13, fontWeight: '600', color: '#334155' }}>
+                  Select Date Filter
+                </Text>
+
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <TouchableOpacity
+                    onPress={() => setExportDateMode('all')}
+                    style={{
+                      flex: 1,
+                      paddingVertical: 10,
+                      borderRadius: 10,
+                      borderWidth: 1.5,
+                      borderColor: exportDateMode === 'all' ? '#075665' : '#CBD5E1',
+                      backgroundColor: exportDateMode === 'all' ? '#ECFEFF' : '#FFFFFF',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <Text style={{ fontSize: 13, fontWeight: '700', color: exportDateMode === 'all' ? '#075665' : '#475569' }}>
+                      All Days
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    onPress={() => setExportDateMode('range')}
+                    style={{
+                      flex: 1,
+                      paddingVertical: 10,
+                      borderRadius: 10,
+                      borderWidth: 1.5,
+                      borderColor: exportDateMode === 'range' ? '#075665' : '#CBD5E1',
+                      backgroundColor: exportDateMode === 'range' ? '#ECFEFF' : '#FFFFFF',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <Text style={{ fontSize: 13, fontWeight: '700', color: exportDateMode === 'range' ? '#075665' : '#475569' }}>
+                      Date Range
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+
+                {exportDateMode === 'range' && (
+                  <View style={{ gap: 12 }}>
+                    <View style={{ flexDirection: 'row', gap: 8 }}>
+                      {[
+                        { label: 'Today', days: 0 },
+                        { label: 'Last 7 Days', days: 7 },
+                        { label: 'Last 30 Days', days: 30 },
+                      ].map((preset) => (
+                        <TouchableOpacity
+                          key={preset.label}
+                          onPress={() => applyQuickExportRange(preset.days)}
+                          style={{
+                            paddingHorizontal: 10,
+                            paddingVertical: 6,
+                            borderRadius: 8,
+                            backgroundColor: '#F1F5F9',
+                            borderWidth: 1,
+                            borderColor: '#E2E8F0',
+                          }}
+                        >
+                          <Text style={{ fontSize: 12, fontWeight: '600', color: '#334155' }}>
+                            {preset.label}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+
+                    <View style={{ flexDirection: 'row', gap: 10 }}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 12, fontWeight: '600', color: '#475569', marginBottom: 4 }}>
+                          From Date
+                        </Text>
+                        <TouchableOpacity
+                          onPress={() => {
+                            const parsed = parseExportDate(exportFromDate);
+                            setCalendarMonth(parsed ? new Date(parsed) : new Date());
+                            setCalendarTarget('from');
+                          }}
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            borderWidth: 1,
+                            borderColor: '#CBD5E1',
+                            borderRadius: 8,
+                            paddingHorizontal: 10,
+                            paddingVertical: 10,
+                            backgroundColor: '#FFFFFF',
+                          }}
+                        >
+                          <Text style={{ fontSize: 13, color: exportFromDate ? '#0F172A' : '#94A3B8' }}>
+                            {exportFromDate || 'DD-MM-YYYY'}
+                          </Text>
+                          <Ionicons name="calendar-outline" size={16} color="#075665" />
+                        </TouchableOpacity>
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 12, fontWeight: '600', color: '#475569', marginBottom: 4 }}>
+                          To Date
+                        </Text>
+                        <TouchableOpacity
+                          onPress={() => {
+                            const parsed = parseExportDate(exportToDate) || parseExportDate(exportFromDate);
+                            setCalendarMonth(parsed ? new Date(parsed) : new Date());
+                            setCalendarTarget('to');
+                          }}
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            borderWidth: 1,
+                            borderColor: '#CBD5E1',
+                            borderRadius: 8,
+                            paddingHorizontal: 10,
+                            paddingVertical: 10,
+                            backgroundColor: '#FFFFFF',
+                          }}
+                        >
+                          <Text style={{ fontSize: 13, color: exportToDate ? '#0F172A' : '#94A3B8' }}>
+                            {exportToDate || 'DD-MM-YYYY'}
+                          </Text>
+                          <Ionicons name="calendar-outline" size={16} color="#075665" />
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  </View>
+                )}
+
+                {exportFilterError ? (
+                  <Text style={{ fontSize: 12, fontWeight: '600', color: '#DC2626' }}>
+                    {exportFilterError}
+                  </Text>
+                ) : null}
+
+                <View style={{ flexDirection: 'row', gap: 10, marginTop: 6 }}>
+                  <TouchableOpacity
+                    onPress={() => setShowExportFilterModal(false)}
+                    style={{
+                      flex: 1,
+                      paddingVertical: 11,
+                      borderRadius: 10,
+                      borderWidth: 1,
+                      borderColor: '#CBD5E1',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <Text style={{ fontSize: 13, fontWeight: '700', color: '#475569' }}>Cancel</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={async () => {
+                      setExportFilterError('');
+                      if (exportDateMode === 'range') {
+                        if (!exportFromDate.trim() || !exportToDate.trim()) {
+                          const msg = 'Please select both From Date and To Date.';
+                          setExportFilterError(msg);
+                          Alert.alert('Missing Date', msg);
+                          return;
+                        }
+                        const fromTs = parseExportDate(exportFromDate);
+                        const toTs = parseExportDate(exportToDate);
+                        if (fromTs === null || toTs === null) {
+                          const msg = 'Please select valid From Date and To Date.';
+                          setExportFilterError(msg);
+                          Alert.alert('Invalid Date', msg);
+                          return;
+                        }
+                        if (toTs < fromTs) {
+                          const msg = 'To Date cannot be earlier than From Date.';
+                          setExportFilterError(msg);
+                          Alert.alert('Invalid Date Range', msg);
+                          return;
+                        }
+                      }
+                      const { rows } = getExportTabData(exportDateMode, exportFromDate, exportToDate);
+                      if (rows.length === 0) {
+                        const msg = `No ${activeAdminTab} records found for the selected date range.`;
+                        setExportFilterError(msg);
+                        Alert.alert('No Data', msg);
+                        return;
+                      }
+                      setShowExportFilterModal(false);
+                      if (exportFormat === 'csv') {
+                        await handleExportCurrentTabCsv(exportDateMode, exportFromDate, exportToDate);
+                      } else {
+                        await handleExportCurrentTabXls(exportDateMode, exportFromDate, exportToDate);
+                      }
+                    }}
+                    style={{
+                      flex: 1,
+                      paddingVertical: 11,
+                      borderRadius: 10,
+                      backgroundColor: exportFormat === 'xls' ? '#166534' : '#075665',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <Text style={{ fontSize: 13, fontWeight: '700', color: '#FFFFFF' }}>
+                      Download {exportFormat.toUpperCase()}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </View>
+          </View>
+        </Modal>
+      )}
+
+      {/* ---------------- CALENDAR PICKER MODAL ---------------- */}
+      {calendarTarget !== null && (
+        <Modal
+          visible={true}
+          transparent={true}
+          animationType="fade"
+          onRequestClose={() => setCalendarTarget(null)}
+        >
+          <View style={styles.modalOverlay}>
+            <View style={[styles.modalCard, { maxWidth: 360, padding: 16 }]}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+                <TouchableOpacity
+                  onPress={() => setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1))}
+                  style={{ padding: 6, borderRadius: 8, backgroundColor: '#F1F5F9' }}
+                >
+                  <Ionicons name="chevron-back" size={18} color="#0F172A" />
+                </TouchableOpacity>
+                <Text style={{ fontSize: 15, fontWeight: '700', color: '#0F172A' }}>
+                  {calendarMonth.toLocaleString('en-IN', { month: 'long', year: 'numeric' })}
+                </Text>
+                <TouchableOpacity
+                  onPress={() => setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1))}
+                  style={{ padding: 6, borderRadius: 8, backgroundColor: '#F1F5F9' }}
+                >
+                  <Ionicons name="chevron-forward" size={18} color="#0F172A" />
+                </TouchableOpacity>
+              </View>
+
+              <View style={{ flexDirection: 'row', marginBottom: 6 }}>
+                {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
+                  <Text key={d} style={{ flex: 1, textAlign: 'center', fontSize: 12, fontWeight: '700', color: '#64748B' }}>
+                    {d}
+                  </Text>
+                ))}
+              </View>
+
+              {(() => {
+                const year = calendarMonth.getFullYear();
+                const month = calendarMonth.getMonth();
+                const firstDay = new Date(year, month, 1).getDay();
+                const daysInMonth = new Date(year, month + 1, 0).getDate();
+                const cells: (number | null)[] = Array(firstDay).fill(null);
+                for (let day = 1; day <= daysInMonth; day++) cells.push(day);
+                while (cells.length % 7 !== 0) cells.push(null);
+
+                const fromTs = parseExportDate(exportFromDate);
+                const selectedStr = calendarTarget === 'from' ? exportFromDate : exportToDate;
+
+                const rows: (number | null)[][] = [];
+                for (let i = 0; i < cells.length; i += 7) {
+                  rows.push(cells.slice(i, i + 7));
+                }
+
+                return rows.map((week, wIdx) => (
+                  <View key={wIdx} style={{ flexDirection: 'row', marginBottom: 4 }}>
+                    {week.map((day, dIdx) => {
+                      if (!day) return <View key={dIdx} style={{ flex: 1, height: 36 }} />;
+                      const cellDate = new Date(year, month, day);
+                      const cellTs = cellDate.setHours(0, 0, 0, 0);
+                      const cellStr = `${String(day).padStart(2, '0')}-${String(month + 1).padStart(2, '0')}-${year}`;
+                      const isDisabled = calendarTarget === 'to' && fromTs !== null && cellTs < fromTs;
+                      const isSelected = selectedStr === cellStr;
+
+                      return (
+                        <TouchableOpacity
+                          key={dIdx}
+                          disabled={isDisabled}
+                          onPress={() => {
+                            if (calendarTarget === 'from') {
+                              setExportFromDate(cellStr);
+                              const currentToTs = parseExportDate(exportToDate);
+                              if (currentToTs !== null && currentToTs < cellTs) {
+                                setExportToDate(cellStr);
+                              }
+                            } else {
+                              setExportToDate(cellStr);
+                            }
+                            setCalendarTarget(null);
+                          }}
+                          style={{
+                            flex: 1,
+                            height: 36,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            borderRadius: 8,
+                            backgroundColor: isSelected ? '#075665' : 'transparent',
+                            opacity: isDisabled ? 0.3 : 1,
+                          }}
+                        >
+                          <Text style={{ fontSize: 13, fontWeight: isSelected ? '700' : '500', color: isSelected ? '#FFFFFF' : '#0F172A' }}>
+                            {day}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                ));
+              })()}
+
+              <TouchableOpacity
+                onPress={() => setCalendarTarget(null)}
+                style={{ marginTop: 10, paddingVertical: 9, borderRadius: 8, borderWidth: 1, borderColor: '#CBD5E1', alignItems: 'center' }}
+              >
+                <Text style={{ fontSize: 13, fontWeight: '600', color: '#475569' }}>Close</Text>
+              </TouchableOpacity>
             </View>
           </View>
         </Modal>
