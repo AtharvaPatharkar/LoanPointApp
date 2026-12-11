@@ -194,14 +194,15 @@ export function buildAppRouter(): Router {
 
       const accessToken = tokenJson.access_token;
       let body: any = (req as any).body;
-      if (!body) {
+      if (!body || (typeof body === 'object' && !Array.isArray(body) && Object.keys(body).length === 0)) {
         const chunks: Buffer[] = [];
         for await (const chunk of req) {
           chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
         }
         const rawBody = Buffer.concat(chunks).toString('utf8').trim();
         body = rawBody ? JSON.parse(rawBody) : {};
-      } else if (typeof body === 'string') {
+      }
+      if (typeof body === 'string') {
         body = JSON.parse(body);
       }
       const tabName = String(body.tabName || 'Sheet1').trim();
