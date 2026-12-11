@@ -137,27 +137,36 @@ export function buildAppRouter(): Router {
       const crypto = await import('crypto');
 
       const sheetId = (process.env.GOOGLE_SHEET_ID || '1F4Ee39mVdUPDanhBY7uilmAC_PMu69LTmQqxZYyrr-U').trim();
-      let sa: any = null;
-      if (process.env.GOOGLE_SERVICE_ACCOUNT_JSON) {
-        sa = JSON.parse(process.env.GOOGLE_SERVICE_ACCOUNT_JSON);
-      } else {
-        const candidates = [
-          process.env.GOOGLE_SERVICE_ACCOUNT_FILE ? path.resolve(process.cwd(), process.env.GOOGLE_SERVICE_ACCOUNT_FILE.trim()) : '',
-          '/etc/secrets/google-service-account.json',
-          path.resolve(process.cwd(), 'google-service-account.json'),
-        ].filter(Boolean);
-        const foundPath = candidates.find((p) => fs.existsSync(p));
-        if (!foundPath) {
-          sendError(res, 500, `Service account file not found. Checked: ${candidates.join(', ')}`);
-          return;
+      let clientEmail = (process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL || '').trim();
+      let privateKey = (process.env.GOOGLE_PRIVATE_KEY || '').replace(/\\n/g, '\n').trim();
+
+      if (!clientEmail || !privateKey) {
+        if (process.env.GOOGLE_SERVICE_ACCOUNT_JSON) {
+          const sa = JSON.parse(process.env.GOOGLE_SERVICE_ACCOUNT_JSON);
+          clientEmail = sa.client_email;
+          privateKey = sa.private_key;
+        } else {
+          const candidates = [
+            process.env.GOOGLE_SERVICE_ACCOUNT_FILE ? path.resolve(process.cwd(), process.env.GOOGLE_SERVICE_ACCOUNT_FILE.trim()) : '',
+            '/etc/secrets/google-service-account.json',
+            path.resolve(process.cwd(), 'google-service-account.json'),
+          ].filter(Boolean);
+          const foundPath = candidates.find((p) => fs.existsSync(p));
+          if (!foundPath) {
+            sendError(res, 500, 'Missing GOOGLE_SERVICE_ACCOUNT_EMAIL / GOOGLE_PRIVATE_KEY in .env');
+            return;
+          }
+          const sa = JSON.parse(fs.readFileSync(foundPath, 'utf8'));
+          clientEmail = sa.client_email;
+          privateKey = sa.private_key;
         }
-        sa = JSON.parse(fs.readFileSync(foundPath, 'utf8'));
       }
+
       const nowSec = Math.floor(Date.now() / 1000);
       const header = Buffer.from(JSON.stringify({ alg: 'RS256', typ: 'JWT' })).toString('base64url');
       const claim = Buffer.from(
         JSON.stringify({
-          iss: sa.client_email,
+          iss: clientEmail,
           scope: 'https://www.googleapis.com/auth/spreadsheets',
           aud: 'https://oauth2.googleapis.com/token',
           exp: nowSec + 3600,
@@ -166,7 +175,7 @@ export function buildAppRouter(): Router {
       ).toString('base64url');
       const signer = crypto.createSign('RSA-SHA256');
       signer.update(`${header}.${claim}`);
-      const signature = signer.sign(sa.private_key, 'base64url');
+      const signature = signer.sign(privateKey, 'base64url');
       const jwt = `${header}.${claim}.${signature}`;
 
       const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
