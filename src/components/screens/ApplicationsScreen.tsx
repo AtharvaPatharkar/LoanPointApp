@@ -77,15 +77,24 @@ export const ApplicationsScreen: React.FC<ApplicationsScreenProps> = ({
     const str = String(raw).trim();
     if (!str) return fallback;
     const ddmmyyyy = str.match(/^(\d{2})[-/](\d{2})[-/](\d{4})$/);
-    if (ddmmyyyy) return `${ddmmyyyy[1]}/${ddmmyyyy[2]}/${ddmmyyyy[3]}`;
+    if (ddmmyyyy) return `${ddmmyyyy[1]}-${ddmmyyyy[2]}-${ddmmyyyy[3]}`;
     const yyyymmdd = str.match(/^(\d{4})[-/](\d{2})[-/](\d{2})/);
-    if (yyyymmdd) return `${yyyymmdd[3]}/${yyyymmdd[2]}/${yyyymmdd[1]}`;
+    if (yyyymmdd) return `${yyyymmdd[3]}-${yyyymmdd[2]}-${yyyymmdd[1]}`;
+    const monthNames: Record<string, string> = {
+      jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06',
+      jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12',
+    };
+    const alphaMatch = str.match(/^(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})/);
+    if (alphaMatch) {
+      const mm = monthNames[alphaMatch[2].slice(0, 3).toLowerCase()];
+      if (mm) return `${alphaMatch[1].padStart(2, '0')}-${mm}-${alphaMatch[3]}`;
+    }
     const parsed = new Date(str);
     if (!Number.isNaN(parsed.getTime())) {
       const dd = String(parsed.getDate()).padStart(2, '0');
       const mm = String(parsed.getMonth() + 1).padStart(2, '0');
       const yyyy = parsed.getFullYear();
-      return `${dd}/${mm}/${yyyy}`;
+      return `${dd}-${mm}-${yyyy}`;
     }
     return str;
   };
