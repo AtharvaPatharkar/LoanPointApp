@@ -129,6 +129,124 @@ export function buildAppRouter(): Router {
     }
   });
 
+  // Google Sheets Sync (Admin) - Service Account JWT
+  router.register('POST', '/api/v1/admin/sync-google-sheet', async (req, res) => {
+    try {
+      const fs = await import('fs');
+      const path = await import('path');
+      const crypto = await import('crypto');
+
+      const sheetId = (process.env.GOOGLE_SHEET_ID || '1F4Ee39mVdUPDanhBY7uilmAC_PMu69LTmQqxZYyrr-U').trim();
+      const saFile = (process.env.GOOGLE_SERVICE_ACCOUNT_FILE || './google-service-account.json').trim();
+      const saPath = path.resolve(process.cwd(), saFile);
+
+      if (!fs.existsSync(saPath)) {
+        sendError(res, 500, `Service account file not found at ${saPath}`);
+        return;
+      }
+
+      const sa = JSON.parse(fs.readFileSync(saPath, 'utf8'));
+      const nowSec = Math.floor(Date.now() / 1000);
+      const header = Buffer.from(JSON.stringify({ alg: 'RS256', typ: 'JWT' })).toString('base64url');
+      const claim = Buffer.from(
+        JSON.stringify({
+          iss: sa.client_email,
+          scope: 'https://www.googleapis.com/auth/spreadsheets',
+          aud: 'https://oauth2.googleapis.com/token',
+          exp: nowSec + 3600,
+          iat: nowSec,
+        })
+      ).toString('base64url');
+      const signer = crypto.createSign('RSA-SHA256');
+      signer.update(`${header}.${claim}`);
+      const signature = signer.sign(sa.private_key, 'base64url');
+      const jwt = `${header}.${claim}.${signature}`;
+
+      const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+          assertion: jwt,
+        }).toString(),
+      });
+      const tokenJson: any = await tokenRes.json();
+      if (!tokenJson?.access_token) {
+        sendError(res, 401, tokenJson?.error_description || 'Failed to obtain Google Service Account access token');
+        return;
+      }
+
+      const accessToken = tokenJson.access_token;
+      const body: any = (req as any).body || {};
+      const tabName = String(body.tabName || 'Sheet1').trim();
+      const headers: any[] = Array.isArray(body.headers) ? body.headers : [];
+      const rows: any[][] = Array.isArray(body.rows) ? body.rows : [];
+      const values = headers.length > 0 ? [headers, ...rows] : rows;
+
+      // Ensure tab exists (auto-create if missing)
+      const metaRes = await fetch(
+        `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}?fields=sheets.properties.title`,
+        { headers: { Authorization: `Bearer ${accessToken}` } }
+      );
+      const metaJson: any = await metaRes.json();
+      const existingTabs: string[] = (metaJson?.sheets || []).map((s: any) => s?.properties?.title);
+      if (!existingTabs.includes(tabName)) {
+        await fetch(
+          `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}:batchUpdate`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              requests: [{ addSheet: { properties: { title: tabName } } }],
+            }),
+          }
+        );
+      }
+
+      const range = encodeURIComponent(`${tabName}!A1`);
+
+      await fetch(
+        `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}/values/${range}:clear`,
+        {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${accessToken}` },
+        }
+      );
+
+      const updateRes = await fetch(
+        `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}/values/${range}?valueInputOption=USER_ENTERED`,
+        {
+          method: 'PUT',
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ values }),
+        }
+      );
+      const updateJson: any = await updateRes.json();
+      if (!updateRes.ok) {
+        sendError(res, 502, updateJson?.error?.message || 'Google Sheets update failed');
+        return;
+      }
+
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          success: true,
+          updatedRows: updateJson?.updatedRows || values.length,
+          sheetUrl: `https://docs.google.com/spreadsheets/d/${sheetId}`,
+        })
+      );
+    } catch (err: any) {
+      console.error('Google Sheets sync error:', err);
+      sendError(res, 500, err?.message || 'Google Sheets sync error');
+    }
+  });
+
   // Auth Routes
   router.register('POST', '/api/v1/auth/validate-referral', authController.handleValidateReferral);
   router.register('POST', '/api/v1/auth/request-otp', authController.handleRequestOtp);

@@ -49,3 +49,7 @@ web-build/
 
 backup_config/
 .neon
+
+# Google Service Account credentials
+google-service-account.json
+backend/google-service-account.json

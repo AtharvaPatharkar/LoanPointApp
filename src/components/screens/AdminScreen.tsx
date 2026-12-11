@@ -17,6 +17,7 @@ import {
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
+import { apiRequest } from '../../services/apiClient';
 import Svg, { Circle, Rect, G, Text as SvgText, Path, Defs, LinearGradient, Stop } from 'react-native-svg';
 import {
   LoanApplication,
@@ -1238,6 +1239,27 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
     }
   };
 
+  const handleSyncGoogleSheet = async () => {
+    const { headers, rows, filePrefix } = getExportTabData('all', '', '');
+    if (rows.length === 0) {
+      Alert.alert('No Data', `No ${activeAdminTab} records available to sync.`);
+      return;
+    }
+    const tabTitle = filePrefix.charAt(0).toUpperCase() + filePrefix.slice(1);
+    try {
+      const res = await apiRequest('/admin/sync-google-sheet', {
+        method: 'POST',
+        body: JSON.stringify({ tabName: tabTitle, headers, rows }),
+      });
+      Alert.alert(
+        'Google Sheet Synced',
+        `Synced ${res?.updatedRows ?? rows.length} rows to "${tabTitle}" tab.`
+      );
+    } catch (err: any) {
+      Alert.alert('Sync Failed', err?.message || 'Could not sync to Google Sheet.');
+    }
+  };
+
   const handleExportCurrentTabXls = async (dateMode: 'all' | 'range' = 'all', fromStr = '', toStr = '') => {
     const { headers, rows, filePrefix } = getExportTabData(dateMode, fromStr, toStr);
 
@@ -2077,6 +2099,10 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
             <TouchableOpacity onPress={() => openExportModal('xls')} style={styles.refreshBtn} activeOpacity={0.75}>
               <Ionicons name="document-text-outline" size={13} color="#166534" />
               <Text style={[styles.refreshBtnText, { color: '#166534' }]}>XLS</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={handleSyncGoogleSheet} style={styles.refreshBtn} activeOpacity={0.75}>
+              <Ionicons name="logo-google" size={13} color="#2563eb" />
+              <Text style={[styles.refreshBtnText, { color: '#2563eb' }]}>Sheet</Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={refreshList} style={styles.refreshBtn} activeOpacity={0.75}>
               <Ionicons name="reload" size={13} color="#059669" />
