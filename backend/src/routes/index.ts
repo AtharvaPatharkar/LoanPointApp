@@ -266,22 +266,22 @@ export function buildAppRouter(): Router {
       };
 
       if (headers.length === 0 && rows.length === 0) {
-        const loansRows = await sql`SELECT id, applicant_name, applicant_mobile, loan_type_name, requested_amount, status, bank_name, submission_date, remarks FROM loan_applications ORDER BY created_at DESC`;
-        const insRows = await sql`SELECT id, applicant_name, mobile, insurance_type_name, status, remarks FROM insurance_applications ORDER BY created_at DESC`;
-        const refRows = await sql`SELECT id, friend_name, friend_mobile, loan_product, city, status, payout_amount, payout_status, referrer_mobile FROM referral_leads ORDER BY created_at DESC`;
-        const usersRows = await sql`SELECT name, mobile, email, city, employment_type, monthly_income, pan_number, is_kyc_completed, referral_code FROM users ORDER BY created_at DESC`;
-        const msgRows = await sql`SELECT id, user_name, user_mobile, title, message, created_at FROM customer_messages ORDER BY created_at DESC`;
+        const loansRows = await sql`SELECT * FROM loan_applications ORDER BY created_at DESC`;
+        const insRows = await sql`SELECT * FROM insurance_applications ORDER BY created_at DESC`;
+        const refRows = await sql`SELECT * FROM referral_leads ORDER BY created_at DESC`;
+        const usersRows = await sql`SELECT * FROM users ORDER BY created_at DESC`;
+        const msgRows = await sql`SELECT * FROM customer_messages ORDER BY created_at DESC`;
 
         const totalUpdated =
           (await syncSingleTab(
             'Loans',
             ['App ID', 'Applicant Name', 'Mobile', 'Loan Type', 'Amount', 'Status', 'Bank Name', 'Submission Date', 'Remarks'],
-            loansRows.map((r: any) => [r.id, r.applicant_name || '', r.applicant_mobile || '', r.loan_type_name || '', r.requested_amount || 0, r.status || '', r.bank_name || '', r.submission_date || '', r.remarks || ''])
+            loansRows.map((r: any) => [r.id, r.applicant_name || '', r.applicant_mobile || r.mobile || '', r.loan_type_name || '', r.requested_amount || 0, r.status || '', r.bank_name || '', r.submission_date || '', r.remarks || ''])
           )) +
           (await syncSingleTab(
             'Insurance',
             ['Request ID', 'Applicant Name', 'Mobile', 'Insurance Type', 'Status', 'Remarks'],
-            insRows.map((r: any) => [r.id, r.applicant_name || '', r.mobile || '', r.insurance_type_name || '', r.status || '', r.remarks || ''])
+            insRows.map((r: any) => [r.id, r.applicant_name || '', r.mobile || '', r.insurance_type_name || r.insurance_type || '', r.status || '', r.remarks || ''])
           )) +
           (await syncSingleTab(
             'Referrals',
