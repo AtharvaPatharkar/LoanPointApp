@@ -1317,7 +1317,7 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
       for (const tab of tabsToSync) {
         const res = await apiRequest('/admin/sync-google-sheet', {
           method: 'POST',
-          body: JSON.stringify(tab),
+          body: tab,
         });
         summary.push(`${tab.tabName}: ${res?.updatedRows ?? tab.rows.length}`);
       }
