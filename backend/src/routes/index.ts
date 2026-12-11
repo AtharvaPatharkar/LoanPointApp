@@ -184,7 +184,17 @@ export function buildAppRouter(): Router {
       }
 
       const accessToken = tokenJson.access_token;
-      const body: any = (req as any).body || {};
+      let body: any = (req as any).body;
+      if (!body) {
+        const chunks: Buffer[] = [];
+        for await (const chunk of req) {
+          chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+        }
+        const rawBody = Buffer.concat(chunks).toString('utf8').trim();
+        body = rawBody ? JSON.parse(rawBody) : {};
+      } else if (typeof body === 'string') {
+        body = JSON.parse(body);
+      }
       const tabName = String(body.tabName || 'Sheet1').trim();
       const headers: any[] = Array.isArray(body.headers) ? body.headers : [];
       const rows: any[][] = Array.isArray(body.rows) ? body.rows : [];
