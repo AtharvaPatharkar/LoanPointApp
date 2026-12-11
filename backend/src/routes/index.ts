@@ -193,6 +193,8 @@ export function buildAppRouter(): Router {
       }
 
       const accessToken = tokenJson.access_token;
+      const { getDb } = await import('../database/index.js');
+      const sql = getDb();
       let body: any = (req as any).body;
       if (!body || (typeof body === 'object' && !Array.isArray(body) && Object.keys(body).length === 0)) {
         const chunks: Buffer[] = [];
@@ -208,70 +210,106 @@ export function buildAppRouter(): Router {
       const tabName = String(body.tabName || 'Sheet1').trim();
       const headers: any[] = Array.isArray(body.headers) ? body.headers : [];
       const rows: any[][] = Array.isArray(body.rows) ? body.rows : [];
-      const values = headers.length > 0 ? [headers, ...rows] : rows;
 
-      console.log(`[GoogleSheetsSync] tab=${tabName} headers=${headers.length} rows=${rows.length} sheetId=${sheetId}`);
+      const syncSingleTab = async (tName: string, tHeaders: any[], tRows: any[][]) => {
+        const values = tHeaders.length > 0 ? [tHeaders, ...tRows] : tRows;
+        console.log(`[GoogleSheetsSync] tab=${tName} headers=${tHeaders.length} rows=${tRows.length} sheetId=${sheetId}`);
 
-      // Ensure tab exists (auto-create if missing)
-      const metaRes = await fetch(
-        `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}?fields=sheets.properties.title`,
-        { headers: { Authorization: `Bearer ${accessToken}` } }
-      );
-      const metaJson: any = await metaRes.json();
-      console.log(`[GoogleSheetsSync] metaRes status=${metaRes.status}`, JSON.stringify(metaJson));
-      const existingTabs: string[] = (metaJson?.sheets || []).map((s: any) => s?.properties?.title);
-      if (!existingTabs.includes(tabName)) {
-        const addRes = await fetch(
-          `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}:batchUpdate`,
+        const metaRes = await fetch(
+          `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}?fields=sheets.properties.title`,
+          { headers: { Authorization: `Bearer ${accessToken}` } }
+        );
+        const metaJson: any = await metaRes.json();
+        const existingTabs: string[] = (metaJson?.sheets || []).map((s: any) => s?.properties?.title);
+        if (!existingTabs.includes(tName)) {
+          await fetch(
+            `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}:batchUpdate`,
+            {
+              method: 'POST',
+              headers: {
+                Authorization: `Bearer ${accessToken}`,
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                requests: [{ addSheet: { properties: { title: tName } } }],
+              }),
+            }
+          );
+        }
+
+        const range = encodeURIComponent(`${tName}!A1`);
+        await fetch(
+          `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}/values/${range}:clear`,
           {
             method: 'POST',
+            headers: { Authorization: `Bearer ${accessToken}` },
+          }
+        );
+
+        const updateRes = await fetch(
+          `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}/values/${range}?valueInputOption=USER_ENTERED`,
+          {
+            method: 'PUT',
             headers: {
               Authorization: `Bearer ${accessToken}`,
               'Content-Type': 'application/json',
             },
-            body: JSON.stringify({
-              requests: [{ addSheet: { properties: { title: tabName } } }],
-            }),
+            body: JSON.stringify({ values }),
           }
         );
-        const addJson: any = await addRes.json();
-        console.log(`[GoogleSheetsSync] addSheet status=${addRes.status}`, JSON.stringify(addJson));
-      }
-
-      const range = encodeURIComponent(`${tabName}!A1`);
-
-      const clearRes = await fetch(
-        `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}/values/${range}:clear`,
-        {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${accessToken}` },
+        const updateJson: any = await updateRes.json();
+        console.log(`[GoogleSheetsSync] updateRes status=${updateRes.status}`, JSON.stringify(updateJson));
+        if (!updateRes.ok) {
+          throw new Error(updateJson?.error?.message || 'Google Sheets update failed');
         }
-      );
-      console.log(`[GoogleSheetsSync] clearRes status=${clearRes.status}`);
+        return updateJson?.updatedRows || values.length;
+      };
 
-      const updateRes = await fetch(
-        `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}/values/${range}?valueInputOption=USER_ENTERED`,
-        {
-          method: 'PUT',
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ values }),
-        }
-      );
-      const updateJson: any = await updateRes.json();
-      console.log(`[GoogleSheetsSync] updateRes status=${updateRes.status}`, JSON.stringify(updateJson));
-      if (!updateRes.ok) {
-        sendError(res, 502, updateJson?.error?.message || 'Google Sheets update failed');
+      if (headers.length === 0 && rows.length === 0) {
+        const loansRows = await sql`SELECT id, applicant_name, applicant_mobile, loan_type_name, requested_amount, status, bank_name, submission_date, remarks FROM loan_applications ORDER BY created_at DESC`;
+        const insRows = await sql`SELECT id, applicant_name, mobile, insurance_type_name, status, remarks FROM insurance_applications ORDER BY created_at DESC`;
+        const refRows = await sql`SELECT id, friend_name, friend_mobile, loan_product, city, status, payout_amount, payout_status, referrer_mobile FROM referral_leads ORDER BY created_at DESC`;
+        const usersRows = await sql`SELECT name, mobile, email, city, employment_type, monthly_income, pan_number, is_kyc_completed, referral_code FROM users ORDER BY created_at DESC`;
+        const msgRows = await sql`SELECT id, user_name, user_mobile, title, message, created_at FROM customer_messages ORDER BY created_at DESC`;
+
+        const totalUpdated =
+          (await syncSingleTab(
+            'Loans',
+            ['App ID', 'Applicant Name', 'Mobile', 'Loan Type', 'Amount', 'Status', 'Bank Name', 'Submission Date', 'Remarks'],
+            loansRows.map((r: any) => [r.id, r.applicant_name || '', r.applicant_mobile || '', r.loan_type_name || '', r.requested_amount || 0, r.status || '', r.bank_name || '', r.submission_date || '', r.remarks || ''])
+          )) +
+          (await syncSingleTab(
+            'Insurance',
+            ['Request ID', 'Applicant Name', 'Mobile', 'Insurance Type', 'Status', 'Remarks'],
+            insRows.map((r: any) => [r.id, r.applicant_name || '', r.mobile || '', r.insurance_type_name || '', r.status || '', r.remarks || ''])
+          )) +
+          (await syncSingleTab(
+            'Referrals',
+            ['Lead ID', 'Friend Name', 'Friend Mobile', 'Product', 'City', 'Status', 'Payout Amount', 'Payout Status', 'Referrer Mobile'],
+            refRows.map((r: any) => [r.id, r.friend_name || '', r.friend_mobile || '', r.loan_product || '', r.city || '', r.status || '', r.payout_amount || 0, r.payout_status || '', r.referrer_mobile || ''])
+          )) +
+          (await syncSingleTab(
+            'Users',
+            ['Name', 'Mobile', 'Email', 'City', 'Employment', 'Monthly Income', 'PAN', 'KYC Verified', 'Referral Code'],
+            usersRows.map((r: any) => [r.name || '', r.mobile || '', r.email || '', r.city || '', r.employment_type || '', r.monthly_income || 0, r.pan_number || '', r.is_kyc_completed ? 'Yes' : 'No', r.referral_code || r.mobile || ''])
+          )) +
+          (await syncSingleTab(
+            'Messages',
+            ['Message ID', 'User Name', 'User Mobile', 'Title', 'Message', 'Date'],
+            msgRows.map((r: any) => [r.id || '', r.user_name || '', r.user_mobile || '', r.title || '', r.message || '', r.created_at || ''])
+          ));
+
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: true, updatedRows: totalUpdated, sheetUrl: `https://docs.google.com/spreadsheets/d/${sheetId}` }));
         return;
       }
 
+      const updatedRows = await syncSingleTab(tabName, headers, rows);
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(
         JSON.stringify({
           success: true,
-          updatedRows: updateJson?.updatedRows || values.length,
+          updatedRows,
           sheetUrl: `https://docs.google.com/spreadsheets/d/${sheetId}`,
         })
       );
