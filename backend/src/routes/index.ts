@@ -137,15 +137,22 @@ export function buildAppRouter(): Router {
       const crypto = await import('crypto');
 
       const sheetId = (process.env.GOOGLE_SHEET_ID || '1F4Ee39mVdUPDanhBY7uilmAC_PMu69LTmQqxZYyrr-U').trim();
-      const saFile = (process.env.GOOGLE_SERVICE_ACCOUNT_FILE || './google-service-account.json').trim();
-      const saPath = path.resolve(process.cwd(), saFile);
-
-      if (!fs.existsSync(saPath)) {
-        sendError(res, 500, `Service account file not found at ${saPath}`);
-        return;
+      let sa: any = null;
+      if (process.env.GOOGLE_SERVICE_ACCOUNT_JSON) {
+        sa = JSON.parse(process.env.GOOGLE_SERVICE_ACCOUNT_JSON);
+      } else {
+        const candidates = [
+          process.env.GOOGLE_SERVICE_ACCOUNT_FILE ? path.resolve(process.cwd(), process.env.GOOGLE_SERVICE_ACCOUNT_FILE.trim()) : '',
+          '/etc/secrets/google-service-account.json',
+          path.resolve(process.cwd(), 'google-service-account.json'),
+        ].filter(Boolean);
+        const foundPath = candidates.find((p) => fs.existsSync(p));
+        if (!foundPath) {
+          sendError(res, 500, `Service account file not found. Checked: ${candidates.join(', ')}`);
+          return;
+        }
+        sa = JSON.parse(fs.readFileSync(foundPath, 'utf8'));
       }
-
-      const sa = JSON.parse(fs.readFileSync(saPath, 'utf8'));
       const nowSec = Math.floor(Date.now() / 1000);
       const header = Buffer.from(JSON.stringify({ alg: 'RS256', typ: 'JWT' })).toString('base64url');
       const claim = Buffer.from(
