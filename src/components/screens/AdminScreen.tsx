@@ -2159,14 +2159,6 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
                 <Text style={styles.addCustomerBtnText}>+ Add</Text>
               </TouchableOpacity>
             )}
-            <TouchableOpacity onPress={() => openExportModal('csv')} style={styles.refreshBtn} activeOpacity={0.75}>
-              <Ionicons name="download-outline" size={13} color="#075665" />
-              <Text style={[styles.refreshBtnText, { color: '#075665' }]}>CSV</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => openExportModal('xls')} style={styles.refreshBtn} activeOpacity={0.75}>
-              <Ionicons name="document-text-outline" size={13} color="#166534" />
-              <Text style={[styles.refreshBtnText, { color: '#166534' }]}>XLS</Text>
-            </TouchableOpacity>
             <TouchableOpacity onPress={handleSyncGoogleSheet} style={styles.refreshBtn} activeOpacity={0.75}>
               <Ionicons name="logo-google" size={13} color="#2563eb" />
               <Text style={[styles.refreshBtnText, { color: '#2563eb' }]}>Sheet</Text>
