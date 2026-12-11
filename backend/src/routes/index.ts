@@ -209,15 +209,18 @@ export function buildAppRouter(): Router {
       const rows: any[][] = Array.isArray(body.rows) ? body.rows : [];
       const values = headers.length > 0 ? [headers, ...rows] : rows;
 
+      console.log(`[GoogleSheetsSync] tab=${tabName} headers=${headers.length} rows=${rows.length} sheetId=${sheetId}`);
+
       // Ensure tab exists (auto-create if missing)
       const metaRes = await fetch(
         `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}?fields=sheets.properties.title`,
         { headers: { Authorization: `Bearer ${accessToken}` } }
       );
       const metaJson: any = await metaRes.json();
+      console.log(`[GoogleSheetsSync] metaRes status=${metaRes.status}`, JSON.stringify(metaJson));
       const existingTabs: string[] = (metaJson?.sheets || []).map((s: any) => s?.properties?.title);
       if (!existingTabs.includes(tabName)) {
-        await fetch(
+        const addRes = await fetch(
           `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}:batchUpdate`,
           {
             method: 'POST',
@@ -230,17 +233,20 @@ export function buildAppRouter(): Router {
             }),
           }
         );
+        const addJson: any = await addRes.json();
+        console.log(`[GoogleSheetsSync] addSheet status=${addRes.status}`, JSON.stringify(addJson));
       }
 
       const range = encodeURIComponent(`${tabName}!A1`);
 
-      await fetch(
+      const clearRes = await fetch(
         `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}/values/${range}:clear`,
         {
           method: 'POST',
           headers: { Authorization: `Bearer ${accessToken}` },
         }
       );
+      console.log(`[GoogleSheetsSync] clearRes status=${clearRes.status}`);
 
       const updateRes = await fetch(
         `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}/values/${range}?valueInputOption=USER_ENTERED`,
@@ -254,6 +260,7 @@ export function buildAppRouter(): Router {
         }
       );
       const updateJson: any = await updateRes.json();
+      console.log(`[GoogleSheetsSync] updateRes status=${updateRes.status}`, JSON.stringify(updateJson));
       if (!updateRes.ok) {
         sendError(res, 502, updateJson?.error?.message || 'Google Sheets update failed');
         return;
