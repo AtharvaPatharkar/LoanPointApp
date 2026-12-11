@@ -1240,21 +1240,88 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
   };
 
   const handleSyncGoogleSheet = async () => {
-    const { headers, rows, filePrefix } = getExportTabData('all', '', '');
-    if (rows.length === 0) {
-      Alert.alert('No Data', `No ${activeAdminTab} records available to sync.`);
-      return;
-    }
-    const tabTitle = filePrefix.charAt(0).toUpperCase() + filePrefix.slice(1);
+    const tabsToSync = [
+      {
+        tabName: 'Loans',
+        headers: ['App ID', 'Applicant Name', 'Mobile', 'Loan Type', 'Amount', 'Status', 'Bank Name', 'Submission Date', 'Remarks'],
+        rows: filteredApps.map((a) => [
+          a.id,
+          a.applicantName || '',
+          a.applicantMobile || '',
+          a.loanTypeName,
+          a.requestedAmount,
+          a.status,
+          a.bankName || '',
+          a.submissionDate || '',
+          a.remarks || '',
+        ]),
+      },
+      {
+        tabName: 'Insurance',
+        headers: ['Request ID', 'Applicant Name', 'Mobile', 'Insurance Type', 'Status', 'Remarks'],
+        rows: filteredInsuranceApps.map((ins) => [
+          ins.id,
+          ins.applicantName || '',
+          ins.mobile || '',
+          ins.insuranceTypeName || ins.insuranceType,
+          ins.status,
+          ins.remarks || '',
+        ]),
+      },
+      {
+        tabName: 'Referrals',
+        headers: ['Lead ID', 'Friend Name', 'Friend Mobile', 'Product', 'City', 'Status', 'Payout Amount', 'Payout Status', 'Referrer Mobile'],
+        rows: filteredReferralLeads.map((r) => [
+          r.id,
+          r.friendName,
+          r.friendMobile,
+          r.loanProduct,
+          r.city || '',
+          r.status,
+          r.payoutAmount || 0,
+          r.payoutStatus || 'Pending',
+          r.referrerMobile,
+        ]),
+      },
+      {
+        tabName: 'Users',
+        headers: ['Name', 'Mobile', 'Email', 'City', 'Employment', 'Monthly Income', 'PAN', 'KYC Verified', 'Referral Code'],
+        rows: filteredUsers.map((u) => [
+          u.name || '',
+          u.mobile,
+          u.email || '',
+          u.city || '',
+          u.employmentType || '',
+          u.monthlyIncome || 0,
+          u.panNumber || '',
+          u.isKycCompleted ? 'Yes' : 'No',
+          u.referralCode || u.mobile,
+        ]),
+      },
+      {
+        tabName: 'Messages',
+        headers: ['Message ID', 'User Name', 'User Mobile', 'Title', 'Message', 'Date'],
+        rows: customerMessages.map((m) => [
+          m.id || '',
+          m.userName || '',
+          m.userMobile || '',
+          m.title || '',
+          m.message || '',
+          m.createdAt || '',
+        ]),
+      },
+    ];
+
     try {
-      const res = await apiRequest('/admin/sync-google-sheet', {
-        method: 'POST',
-        body: JSON.stringify({ tabName: tabTitle, headers, rows }),
-      });
-      Alert.alert(
-        'Google Sheet Synced',
-        `Synced ${res?.updatedRows ?? rows.length} rows to "${tabTitle}" tab.`
-      );
+      const summary: string[] = [];
+      for (const tab of tabsToSync) {
+        const res = await apiRequest('/admin/sync-google-sheet', {
+          method: 'POST',
+          body: JSON.stringify(tab),
+        });
+        summary.push(`${tab.tabName}: ${res?.updatedRows ?? tab.rows.length}`);
+      }
+      Alert.alert('Google Sheet Synced', `All data synced:\n${summary.join('\n')}`);
     } catch (err: any) {
       Alert.alert('Sync Failed', err?.message || 'Could not sync to Google Sheet.');
     }
