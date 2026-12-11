@@ -266,11 +266,18 @@ export function buildAppRouter(): Router {
       };
 
       if (headers.length === 0 && rows.length === 0) {
-        const loansRows = await sql`SELECT * FROM loan_applications ORDER BY created_at DESC`;
-        const insRows = await sql`SELECT * FROM insurance_applications ORDER BY created_at DESC`;
-        const refRows = await sql`SELECT * FROM referral_leads ORDER BY created_at DESC`;
-        const usersRows = await sql`SELECT * FROM users ORDER BY created_at DESC`;
-        const msgRows = await sql`SELECT * FROM customer_messages ORDER BY created_at DESC`;
+        const safeQuery = async (fn: () => Promise<any[]>) => {
+          try {
+            return await fn();
+          } catch {
+            return [];
+          }
+        };
+        const loansRows = await safeQuery(() => sql`SELECT * FROM loan_applications ORDER BY created_at DESC`);
+        const insRows = await safeQuery(() => sql`SELECT * FROM insurance_applications ORDER BY created_at DESC`);
+        const refRows = await safeQuery(() => sql`SELECT * FROM referral_leads ORDER BY created_at DESC`);
+        const usersRows = await safeQuery(() => sql`SELECT * FROM users ORDER BY created_at DESC`);
+        const msgRows = await safeQuery(() => sql`SELECT * FROM customer_messages ORDER BY created_at DESC`);
 
         const totalUpdated =
           (await syncSingleTab(
