@@ -89,6 +89,7 @@ export interface UserProfile {
   mobile: string;
   email: string;
   city: string;
+  state?: string;
   pincode?: string;
   employmentType: 'Salaried' | 'Self Employed' | 'Business Owner' | 'Agriculturist' | 'Others';
   monthlyIncome: number;
@@ -313,6 +314,7 @@ export interface ReferralLead {
   friendMobile: string;
   loanProduct: string;
   city: string;
+  state?: string;
   loanAmount: number;
   status: ReferralStatus | string;
   payoutAmount: number;

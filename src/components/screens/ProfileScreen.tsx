@@ -888,6 +888,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       email: data.email || user?.email || '',
                       employmentType: data.employmentType,
                       city: data.city || user?.city || '',
+                      state: data.state || user?.state || '',
                       pincode: data.currPin || user?.pincode || '',
                       dob: data.dob || user?.dob || '',
                       panNumber: data.panNumber || user?.panNumber || '',

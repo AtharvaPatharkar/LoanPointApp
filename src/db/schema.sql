@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS users (
   mobile VARCHAR(15) UNIQUE NOT NULL,
   email VARCHAR(150),
   city VARCHAR(100),
+  state VARCHAR(100),
   employment_type VARCHAR(50),
   monthly_income NUMERIC(12, 2) DEFAULT 0,
   referral_code VARCHAR(20) UNIQUE,
@@ -77,6 +78,7 @@ CREATE TABLE IF NOT EXISTS users (
   existing_emi VARCHAR(50),
   loan_purpose VARCHAR(150),
   is_kyc_completed BOOLEAN DEFAULT FALSE,
+  kyc_details JSONB DEFAULT '{}'::jsonb,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );

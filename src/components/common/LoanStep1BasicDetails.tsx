@@ -81,12 +81,12 @@ export const LoanStep1BasicDetails: React.FC<LoanStep1BasicDetailsProps> = ({
 
   // Dropdown states
   const [selectedState, setSelectedState] = useState<string>(
-    initialData?.state || user?.kycDetails?.state || ''
+    initialData?.state || (user as any)?.state || user?.kycDetails?.state || ''
   );
 
   useEffect(() => {
     if (!selectedState) {
-      const savedState = initialData?.state || user?.kycDetails?.state || '';
+      const savedState = initialData?.state || (user as any)?.state || user?.kycDetails?.state || '';
       if (savedState) setSelectedState(savedState);
     }
     if (!city) {
@@ -178,6 +178,7 @@ export const LoanStep1BasicDetails: React.FC<LoanStep1BasicDetailsProps> = ({
           employmentType:
             payload.employmentType === 'Self Employed' ? 'Self Employed' : 'Salaried',
           city: payload.city || user.city,
+          state: payload.state || (user as any).state || '',
           kycDetails: {
             ...(user.kycDetails || {}),
             name: payload.fullName || user.name,
