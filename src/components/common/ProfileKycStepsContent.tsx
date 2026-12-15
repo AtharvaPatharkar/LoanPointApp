@@ -133,6 +133,9 @@ interface ProfileKycStepsContentProps {
   isSaving: boolean;
   onSaveProfile: (data: ProfileKycFormData) => void;
   onCancel: () => void;
+  hideBasicFields?: boolean;
+  initialState?: string;
+  initialCity?: string;
 }
 
 export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
@@ -140,6 +143,9 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
   isSaving,
   onSaveProfile,
   onCancel,
+  hideBasicFields = false,
+  initialState = '',
+  initialCity = '',
 }) => {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const kyc = (user?.kycDetails || {}) as Record<string, any>;
@@ -210,8 +216,8 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
   const [officeLine1, setOfficeLine1] = useState<string>(kyc.officeLine1 || '');
   const [officeLine2, setOfficeLine2] = useState<string>(kyc.officeLine2 || '');
   const [officeLandmark, setOfficeLandmark] = useState<string>(kyc.officeLandmark || '');
-  const [officeState, setOfficeState] = useState<string>(kyc.officeState || '');
-  const [officeCity, setOfficeCity] = useState<string>(kyc.officeCity || '');
+  const [officeState, setOfficeState] = useState<string>(kyc.officeState || initialState || '');
+  const [officeCity, setOfficeCity] = useState<string>(kyc.officeCity || initialCity || '');
   const [officePin, setOfficePin] = useState<string>(kyc.officePin || '');
   const [designation, setDesignation] = useState<string>(kyc.designation || '');
   const [dateOfJoining, setDateOfJoining] = useState<string>(kyc.dateOfJoining || '');
@@ -434,29 +440,35 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
       {/* ================= STEP 1: BASIC & EMPLOYMENT ================= */}
       {step === 1 && (
         <View>
-          <Text style={styles.stepHeading}>Step 1: Basic & Employment Details</Text>
+          <Text style={styles.stepHeading}>
+            {hideBasicFields ? 'Step 1: Employment Details' : 'Step 1: Basic & Employment Details'}
+          </Text>
 
-          <Text style={styles.label}>Full Name *</Text>
-          <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Enter full name" maxLength={60} />
+          {!hideBasicFields && (
+            <>
+              <Text style={styles.label}>Full Name *</Text>
+              <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Enter full name" maxLength={60} />
 
-          <Text style={styles.label}>Email ID (Optional)</Text>
-          <TextInput
-            style={styles.input}
-            value={email}
-            onChangeText={setEmail}
-            placeholder="name@example.com"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            maxLength={100}
-          />
+              <Text style={styles.label}>Email ID (Optional)</Text>
+              <TextInput
+                style={styles.input}
+                value={email}
+                onChangeText={setEmail}
+                placeholder="name@example.com"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                maxLength={100}
+              />
 
-          <Text style={styles.label}>Employment Type (Salaried / Self Employed) *</Text>
-          <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('emp')}>
-            <Text style={styles.selectText}>{employmentType}</Text>
-            <Ionicons name="chevron-down" size={16} color={colors.primary} />
-          </TouchableOpacity>
-          {renderDropdownOptions('emp', ['Salaried', 'Self Employed'], employmentType, (v) =>
-            setEmploymentType(v as 'Salaried' | 'Self Employed')
+              <Text style={styles.label}>Employment Type (Salaried / Self Employed) *</Text>
+              <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('emp')}>
+                <Text style={styles.selectText}>{employmentType}</Text>
+                <Ionicons name="chevron-down" size={16} color={colors.primary} />
+              </TouchableOpacity>
+              {renderDropdownOptions('emp', ['Salaried', 'Self Employed'], employmentType, (v) =>
+                setEmploymentType(v as 'Salaried' | 'Self Employed')
+              )}
+            </>
           )}
 
           {employmentType === 'Salaried' && (

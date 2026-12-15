@@ -31,6 +31,8 @@ import { LoanIcon } from '../common/LoanIcon';
 import { isUserDocUploaded, getUserIncomeFormatted, getUserEmploymentType, findUserDocument, getLatestApplicationForType, parseApplicationPurposeData } from '../../utils/formPreFill';
 import { LoanDocItemRow } from '../common/LoanDocItemRow';
 import { LoanStep1BasicDetails, LoanStep1Data } from '../common/LoanStep1BasicDetails';
+import { ProfileKycStepsContent, ProfileKycFormData } from '../common/ProfileKycStepsContent';
+import { dbSyncService } from '../../services/dbSyncService';
 import { DocumentViewPreviewModal } from '../common/DocumentViewPreviewModal';
 import { DocumentItem } from '../../types';
 import { documentService } from '../../services/documentService';
@@ -365,6 +367,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
     '₹30,00,000',
     '₹40,00,000',
     '₹50,00,000',
+    'Custom',
   ];
 
   const tenureOptions = [
@@ -375,6 +378,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
     '5 Years (60 Months)',
     '6 Years (72 Months)',
     '7 Years (84 Months)',
+    'Custom',
   ];
 
   const experienceOptions = [
@@ -425,6 +429,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
     'Two Wheeler / Car Purchase',
     'Consumer Electronics / Household',
     'Personal / Other Needs',
+    'Custom',
   ];
 
   const existingEmiOptions = [
@@ -434,6 +439,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
     '₹10,000 - ₹20,000 / month',
     '₹20,000 - ₹50,000 / month',
     'Above ₹50,000 / month',
+    'Custom',
   ];
 
   const cibilOptions = [
@@ -442,7 +448,14 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
     '650 - 699 (Average)',
     'Below 650 (Needs Improvement)',
     'New to Credit (No CIBIL History)',
+    'Custom',
   ];
+
+  const [customLoanAmount, setCustomLoanAmount] = useState<string>('');
+  const [customTenure, setCustomTenure] = useState<string>('');
+  const [customPurpose, setCustomPurpose] = useState<string>('');
+  const [customExistingEmi, setCustomExistingEmi] = useState<string>('');
+  const [customCibilScore, setCustomCibilScore] = useState<string>('');
 
   // Count uploaded docs
   const uploadedCount = Object.values(uploadedDocs).filter(Boolean).length;
@@ -805,6 +818,10 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
               setEmailId(data.email);
               setCity(data.city);
               setLoanAmount(data.loanAmount);
+              if (data.loanAmount) {
+                setDetailedLoanAmount('Custom');
+                setCustomLoanAmount(data.loanAmount.replace(/\D/g, ''));
+              }
               setCurrentStep(2);
             }}
             onApplyAndClose={(newApp) => {
@@ -814,6 +831,54 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
         )}
 
         {currentStep === 2 && (
+          <View style={styles.formCard}>
+            <ProfileKycStepsContent
+              user={user}
+              isSaving={false}
+              hideBasicFields={true}
+              initialState={step1SavedData?.state || user?.kycDetails?.state || ''}
+              initialCity={step1SavedData?.city || city || ''}
+              onCancel={() => setCurrentStep(1)}
+              onSaveProfile={async (data: ProfileKycFormData) => {
+                setEmploymentType(data.employmentType === 'Self Employed' ? 'Self-Employed' : 'Salaried');
+                if (data.officeName || data.businessName) {
+                  setCompanyName(data.officeName || data.businessName || '');
+                }
+                if (data.salariedMonthlyIncome || data.bizMonthlyIncome) {
+                  setMonthlySalaryInHand(String(data.salariedMonthlyIncome || data.bizMonthlyIncome || ''));
+                }
+                if (data.bankName) {
+                  setSalaryBankAccount(data.bankName);
+                }
+                if (data.panNumber) setPanNumber(data.panNumber);
+                if (data.aadhaarNumber) setAadhaarNumber(data.aadhaarNumber);
+                if (user) {
+                  try {
+                    await dbSyncService.updateUserProfile({
+                      ...user,
+                      name: data.name || user.name,
+                      email: data.email || user.email,
+                      employmentType: data.employmentType,
+                      city: data.city || user.city,
+                      pincode: data.currPin || user.pincode,
+                      dob: data.dob || user.dob,
+                      panNumber: data.panNumber || user.panNumber,
+                      aadhaarNumber: data.aadhaarNumber || user.aadhaarNumber,
+                      salaryBank: data.bankName || user.salaryBank,
+                      kycDetails: data,
+                      isKycCompleted: Boolean(data.panNumber && data.aadhaarNumber && data.currLine1),
+                    });
+                  } catch {
+                    // continue
+                  }
+                }
+                setCurrentStep(3);
+              }}
+            />
+          </View>
+        )}
+
+        {false && currentStep === 2 && (
           <>
             <View style={styles.formCard}>
               <View style={styles.reqHeaderRow}>
@@ -1046,6 +1111,16 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                     <Text style={styles.dropdownText}>{detailedLoanAmount}</Text>
                     <Ionicons name="chevron-down" size={16} color="#0f172a" />
                   </TouchableOpacity>
+                  {detailedLoanAmount === 'Custom' && (
+                    <TextInput
+                      style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]}
+                      value={customLoanAmount}
+                      onChangeText={(t) => setCustomLoanAmount(t.replace(/\D/g, ''))}
+                      placeholder="Enter custom loan amount (₹)"
+                      placeholderTextColor="#94a3b8"
+                      keyboardType="numeric"
+                    />
+                  )}
                 </View>
               </View>
 
@@ -1065,6 +1140,16 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                     <Text style={styles.dropdownText}>{detailedTenure}</Text>
                     <Ionicons name="chevron-down" size={16} color="#0f172a" />
                   </TouchableOpacity>
+                  {detailedTenure === 'Custom' && (
+                    <TextInput
+                      style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]}
+                      value={customTenure}
+                      onChangeText={(t) => setCustomTenure(t.replace(/\D/g, '').slice(0, 3))}
+                      placeholder="Enter tenure in months (e.g. 36)"
+                      placeholderTextColor="#94a3b8"
+                      keyboardType="numeric"
+                    />
+                  )}
                 </View>
               </View>
 
@@ -1084,6 +1169,15 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                     <Text style={styles.dropdownText}>{loanPurpose}</Text>
                     <Ionicons name="chevron-down" size={16} color="#0f172a" />
                   </TouchableOpacity>
+                  {loanPurpose === 'Custom' && (
+                    <TextInput
+                      style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]}
+                      value={customPurpose}
+                      onChangeText={setCustomPurpose}
+                      placeholder="Enter custom purpose of loan"
+                      placeholderTextColor="#94a3b8"
+                    />
+                  )}
                 </View>
               </View>
 
@@ -1106,6 +1200,16 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                       </Text>
                       <Ionicons name="chevron-down" size={16} color="#0f172a" />
                     </TouchableOpacity>
+                    {existingEmi === 'Custom' && (
+                      <TextInput
+                        style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]}
+                        value={customExistingEmi}
+                        onChangeText={(t) => setCustomExistingEmi(t.replace(/\D/g, ''))}
+                        placeholder="Monthly EMI (₹)"
+                        placeholderTextColor="#94a3b8"
+                        keyboardType="numeric"
+                      />
+                    )}
                   </View>
                 </View>
 
@@ -1127,6 +1231,17 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                       </Text>
                       <Ionicons name="chevron-down" size={16} color="#0f172a" />
                     </TouchableOpacity>
+                    {cibilScoreRange === 'Custom' && (
+                      <TextInput
+                        style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]}
+                        value={customCibilScore}
+                        onChangeText={(t) => setCustomCibilScore(t.replace(/\D/g, '').slice(0, 3))}
+                        placeholder="Score (300-900)"
+                        placeholderTextColor="#94a3b8"
+                        keyboardType="numeric"
+                        maxLength={3}
+                      />
+                    )}
                   </View>
                 </View>
               </View>

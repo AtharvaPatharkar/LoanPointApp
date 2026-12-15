@@ -34,6 +34,7 @@ export interface LoanStep1Data {
   mobile: string;
   email: string;
   employmentType: string;
+  state?: string;
   city: string;
   loanType: LoanType;
   loanTypeName: string;
@@ -78,7 +79,9 @@ export const LoanStep1BasicDetails: React.FC<LoanStep1BasicDetailsProps> = ({
   );
 
   // Dropdown states
-  const [selectedState, setSelectedState] = useState<string>('');
+  const [selectedState, setSelectedState] = useState<string>(
+    initialData?.state || user?.kycDetails?.state || ''
+  );
   const [showStateDropdown, setShowStateDropdown] = useState<boolean>(false);
   const [showEmpDropdown, setShowEmpDropdown] = useState<boolean>(false);
   const [showCityDropdown, setShowCityDropdown] = useState<boolean>(false);
@@ -143,6 +146,7 @@ export const LoanStep1BasicDetails: React.FC<LoanStep1BasicDetailsProps> = ({
     mobile: mobile.replace(/\D/g, '').slice(-10),
     email: email.trim(),
     employmentType,
+    state: selectedState,
     city: city.trim(),
     loanType,
     loanTypeName,
