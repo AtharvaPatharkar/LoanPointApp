@@ -356,6 +356,7 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
     'Limited Liability Partnership (LLP)',
     'One Person Company (OPC)',
     'Self-Employed Professional',
+    'Custom',
   ];
 
   const vintageOptions = [
@@ -365,6 +366,7 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
     '3 - 5 Years',
     '5 - 10 Years',
     'More than 10 Years',
+    'Custom',
   ];
 
   const industryTypes = [
@@ -376,6 +378,7 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
     'Construction & Real Estate Contracts',
     'IT & Technical Services',
     'Agri-Processing & Dairy',
+    'Custom',
   ];
 
   const turnoverRanges = [
@@ -385,6 +388,7 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
     '₹1 Crore - ₹3 Crores',
     '₹3 Crores - ₹5 Crores',
     'Above ₹5 Crores',
+    'Custom',
   ];
 
   const amountOptions = [
@@ -397,6 +401,7 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
     '₹50,00,000',
     '₹75,00,000',
     '₹1,00,00,000',
+    'Custom',
   ];
 
   const tenureOptions = [
@@ -406,6 +411,7 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
     '4 Years (48 Months)',
     '5 Years (60 Months)',
     '7 Years (84 Months)',
+    'Custom',
   ];
 
   const loanPurposes = [
@@ -415,6 +421,7 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
     'Supplier / Vendor Payment Clearance',
     'Debt Consolidation & Restructuring',
     'Office Renovation & Infrastructure',
+    'Custom',
   ];
 
   const bankOptions = [
@@ -426,6 +433,7 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
     'Punjab National Bank',
     'Kotak Mahindra Bank',
     'Other Bank Current Account',
+    'Custom',
   ];
 
   const existingEmiOptions = [
@@ -435,6 +443,7 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
     '₹25,000 - ₹50,000',
     '₹50,000 - ₹1,00,000',
     'Above ₹1,00,000',
+    'Custom',
   ];
 
   const cibilOptions = [
@@ -443,7 +452,19 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
     '650 - 699 (Fair)',
     'Below 650 (Needs Review)',
     'No Credit History / First Time',
+    'Custom',
   ];
+
+  const [customBusinessType, setCustomBusinessType] = useState<string>('');
+  const [customVintage, setCustomVintage] = useState<string>('');
+  const [customIndustry, setCustomIndustry] = useState<string>('');
+  const [customTurnover, setCustomTurnover] = useState<string>('');
+  const [customLoanAmount, setCustomLoanAmount] = useState<string>('');
+  const [customTenure, setCustomTenure] = useState<string>('');
+  const [customPurpose, setCustomPurpose] = useState<string>('');
+  const [customBank, setCustomBank] = useState<string>('');
+  const [customExistingEmi, setCustomExistingEmi] = useState<string>('');
+  const [customCibilScore, setCustomCibilScore] = useState<string>('');
 
   // Filter cities
   useEffect(() => {
@@ -791,6 +812,9 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
                 <Text style={styles.dropdownPickerText}>{businessType}</Text>
                 <Ionicons name="chevron-down" size={16} color="#64748b" />
               </TouchableOpacity>
+                {businessType === 'Custom' && (
+                  <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customBusinessType} onChangeText={setCustomBusinessType} placeholder="Enter custom entity type" placeholderTextColor="#94a3b8" />
+                )}
             </View>
 
             {/* Business Vintage & Industry Sector */}
@@ -808,6 +832,9 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
                   <Text style={styles.dropdownPickerText} numberOfLines={1}>{businessVintage}</Text>
                   <Ionicons name="chevron-down" size={14} color="#64748b" />
                 </TouchableOpacity>
+                  {businessVintage === 'Custom' && (
+                    <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customVintage} onChangeText={setCustomVintage} placeholder="Years in business" placeholderTextColor="#94a3b8" />
+                  )}
               </View>
 
               <View style={[styles.fieldGroup, { flex: 1, marginLeft: 8 }]}>
@@ -823,6 +850,9 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
                   <Text style={styles.dropdownPickerText} numberOfLines={1}>{industryType}</Text>
                   <Ionicons name="chevron-down" size={14} color="#64748b" />
                 </TouchableOpacity>
+                  {industryType === 'Custom' && (
+                    <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customIndustry} onChangeText={setCustomIndustry} placeholder="Enter industry" placeholderTextColor="#94a3b8" />
+                  )}
               </View>
             </View>
 
@@ -842,6 +872,9 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
                 <Text style={styles.dropdownPickerText}>{annualTurnover}</Text>
                 <Ionicons name="chevron-down" size={16} color="#64748b" />
               </TouchableOpacity>
+                {annualTurnover === 'Custom' && (
+                  <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customTurnover} onChangeText={(t) => setCustomTurnover(t.replace(/\D/g, ''))} placeholder="Enter annual turnover (₹)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
+                )}
             </View>
 
             {/* GST Registration Question */}
@@ -969,6 +1002,9 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
                 <Text style={styles.dropdownPickerTextHighlight}>{requiredLoanAmount}</Text>
                 <Ionicons name="chevron-down" size={16} color="#64748b" />
               </TouchableOpacity>
+                {requiredLoanAmount === 'Custom' && (
+                  <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customLoanAmount} onChangeText={(t) => setCustomLoanAmount(t.replace(/\D/g, ''))} placeholder="Enter custom loan amount (₹)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
+                )}
             </View>
 
             {/* Tenure & Purpose Row */}
@@ -986,6 +1022,9 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
                   <Text style={styles.dropdownPickerText} numberOfLines={1}>{loanTenure}</Text>
                   <Ionicons name="chevron-down" size={14} color="#64748b" />
                 </TouchableOpacity>
+                  {loanTenure === 'Custom' && (
+                    <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customTenure} onChangeText={(t) => setCustomTenure(t.replace(/\D/g, '').slice(0, 3))} placeholder="Tenure (months)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
+                  )}
               </View>
 
               <View style={[styles.fieldGroup, { flex: 1, marginLeft: 8 }]}>
@@ -1001,6 +1040,9 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
                   <Text style={styles.dropdownPickerText} numberOfLines={1}>{loanPurpose}</Text>
                   <Ionicons name="chevron-down" size={14} color="#64748b" />
                 </TouchableOpacity>
+                  {loanPurpose === 'Custom' && (
+                    <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customPurpose} onChangeText={setCustomPurpose} placeholder="Enter purpose" placeholderTextColor="#94a3b8" />
+                  )}
               </View>
             </View>
 
@@ -1024,6 +1066,9 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
                 <Text style={styles.dropdownPickerText}>{primaryBank}</Text>
                 <Ionicons name="chevron-down" size={16} color="#64748b" />
               </TouchableOpacity>
+                {primaryBank === 'Custom' && (
+                  <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customBank} onChangeText={setCustomBank} placeholder="Enter bank name" placeholderTextColor="#94a3b8" />
+                )}
             </View>
 
             {/* Existing Monthly EMIs & CIBIL */}
@@ -1041,6 +1086,9 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
                   <Text style={styles.dropdownPickerText} numberOfLines={1}>{existingMonthlyEmi}</Text>
                   <Ionicons name="chevron-down" size={14} color="#64748b" />
                 </TouchableOpacity>
+                  {existingMonthlyEmi === 'Custom' && (
+                    <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customExistingEmi} onChangeText={(t) => setCustomExistingEmi(t.replace(/\D/g, ''))} placeholder="Monthly EMI (₹)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
+                  )}
               </View>
 
               <View style={[styles.fieldGroup, { flex: 1, marginLeft: 8 }]}>
@@ -1056,6 +1104,9 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
                   <Text style={styles.dropdownPickerText} numberOfLines={1}>{cibilScoreRange}</Text>
                   <Ionicons name="chevron-down" size={14} color="#64748b" />
                 </TouchableOpacity>
+                  {cibilScoreRange === 'Custom' && (
+                    <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customCibilScore} onChangeText={(t) => setCustomCibilScore(t.replace(/\D/g, '').slice(0, 3))} placeholder="Score (300-900)" placeholderTextColor="#94a3b8" keyboardType="numeric" maxLength={3} />
+                  )}
               </View>
             </View>
 

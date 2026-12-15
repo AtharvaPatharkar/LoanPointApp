@@ -348,6 +348,7 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
     '5 - 10 Acres',
     '10 - 20 Acres',
     'Above 20 Acres',
+    'Custom',
   ];
 
   const irrigationSources = [
@@ -356,6 +357,7 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
     'River Lift Irrigation',
     'Rainfed (Jirayat / Dryland)',
     'Farm Pond (Shet-tale)',
+    'Custom',
   ];
 
   const farmingTypes = [
@@ -364,6 +366,7 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
     'Fruit Orchard / Horticulture',
     'Poultry / Goat Farming',
     'Polyhouse / Green House Farming',
+    'Custom',
   ];
 
   const agriLoanTypes = [
@@ -372,6 +375,7 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
     'Solar Agriculture Pump & Drip Subsidy',
     'Dairy & Cattle Farming Credit',
     'Warehouse & Cold Storage Financing',
+    'Custom',
   ];
 
   const amountOptions = [
@@ -383,6 +387,7 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
     '₹10,00,000',
     '₹15,00,000',
     '₹25,00,000',
+    'Custom',
   ];
 
   const tenureOptions = [
@@ -390,6 +395,7 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
     '3 Years (Renewable Annually)',
     '5 Years (Machinery / Tractor Term Loan)',
     '7 Years (Irrigation & Farm Infra)',
+    'Custom',
   ];
 
   const repaymentPatterns = [
@@ -397,6 +403,7 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
     'Half-Yearly (Biannual Installments)',
     'Monthly EMI (Allied Dairy / Term Loan)',
     'Annual Harvest Lump Sum',
+    'Custom',
   ];
 
   const agriBanks = [
@@ -406,7 +413,17 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
     'Central Bank of India',
     'Punjab National Bank',
     'Canara Bank',
+    'Custom',
   ];
+
+  const [customLandArea, setCustomLandArea] = useState<string>('');
+  const [customIrrigation, setCustomIrrigation] = useState<string>('');
+  const [customFarmingType, setCustomFarmingType] = useState<string>('');
+  const [customAgriLoanType, setCustomAgriLoanType] = useState<string>('');
+  const [customLoanAmount, setCustomLoanAmount] = useState<string>('');
+  const [customTenure, setCustomTenure] = useState<string>('');
+  const [customRepayment, setCustomRepayment] = useState<string>('');
+  const [customBank, setCustomBank] = useState<string>('');
 
   useEffect(() => {
     if (!citySearch.trim()) {
@@ -718,6 +735,9 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
                 <Text style={styles.dropdownPickerText}>{landHoldingAcres}</Text>
                 <Ionicons name="chevron-down" size={16} color="#64748b" />
               </TouchableOpacity>
+                {landHoldingAcres === 'Custom' && (
+                  <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customLandArea} onChangeText={setCustomLandArea} placeholder="Enter land area (acres)" placeholderTextColor="#94a3b8" />
+                )}
             </View>
 
             {/* Village & Taluka */}
@@ -768,6 +788,9 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
                   <Text style={styles.dropdownPickerText} numberOfLines={1}>{irrigationSource}</Text>
                   <Ionicons name="chevron-down" size={14} color="#64748b" />
                 </TouchableOpacity>
+                  {irrigationSource === 'Custom' && (
+                    <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customIrrigation} onChangeText={setCustomIrrigation} placeholder="Enter irrigation source" placeholderTextColor="#94a3b8" />
+                  )}
               </View>
 
               <View style={[styles.fieldGroup, { flex: 1, marginLeft: 8 }]}>
@@ -780,6 +803,9 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
                   <Text style={styles.dropdownPickerText} numberOfLines={1}>{farmingType}</Text>
                   <Ionicons name="chevron-down" size={14} color="#64748b" />
                 </TouchableOpacity>
+                  {farmingType === 'Custom' && (
+                    <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customFarmingType} onChangeText={setCustomFarmingType} placeholder="Enter farming type" placeholderTextColor="#94a3b8" />
+                  )}
               </View>
             </View>
 
@@ -902,6 +928,9 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
                 <Text style={styles.dropdownPickerText}>{agriLoanType}</Text>
                 <Ionicons name="chevron-down" size={16} color="#64748b" />
               </TouchableOpacity>
+                {agriLoanType === 'Custom' && (
+                  <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customAgriLoanType} onChangeText={setCustomAgriLoanType} placeholder="Enter agri loan type" placeholderTextColor="#94a3b8" />
+                )}
             </View>
 
             {/* Required Loan Amount */}
@@ -920,6 +949,9 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
                 <Text style={styles.dropdownPickerTextHighlight}>{requiredLoanAmount}</Text>
                 <Ionicons name="chevron-down" size={16} color="#64748b" />
               </TouchableOpacity>
+                {requiredLoanAmount === 'Custom' && (
+                  <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customLoanAmount} onChangeText={(t) => setCustomLoanAmount(t.replace(/\D/g, ''))} placeholder="Enter custom loan amount (₹)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
+                )}
             </View>
 
             {/* Tenure & Repayment Row */}
@@ -934,6 +966,9 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
                   <Text style={styles.dropdownPickerText} numberOfLines={1}>{loanTenure}</Text>
                   <Ionicons name="chevron-down" size={14} color="#64748b" />
                 </TouchableOpacity>
+                  {loanTenure === 'Custom' && (
+                    <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customTenure} onChangeText={(t) => setCustomTenure(t.replace(/\D/g, '').slice(0, 3))} placeholder="Tenure (months)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
+                  )}
               </View>
 
               <View style={[styles.fieldGroup, { flex: 1, marginLeft: 8 }]}>
@@ -946,6 +981,9 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
                   <Text style={styles.dropdownPickerText} numberOfLines={1}>{repaymentPattern}</Text>
                   <Ionicons name="chevron-down" size={14} color="#64748b" />
                 </TouchableOpacity>
+                  {repaymentPattern === 'Custom' && (
+                    <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customRepayment} onChangeText={setCustomRepayment} placeholder="Enter repayment mode" placeholderTextColor="#94a3b8" />
+                  )}
               </View>
             </View>
 
@@ -967,6 +1005,9 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
                 <Text style={styles.dropdownPickerText}>{primaryAgriBank}</Text>
                 <Ionicons name="chevron-down" size={16} color="#64748b" />
               </TouchableOpacity>
+                {primaryAgriBank === 'Custom' && (
+                  <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customBank} onChangeText={setCustomBank} placeholder="Enter bank name" placeholderTextColor="#94a3b8" />
+                )}
             </View>
 
             {/* Action Buttons */}

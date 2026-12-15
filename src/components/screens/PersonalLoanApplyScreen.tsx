@@ -818,10 +818,6 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
               setEmailId(data.email);
               setCity(data.city);
               setLoanAmount(data.loanAmount);
-              if (data.loanAmount) {
-                setDetailedLoanAmount('Custom');
-                setCustomLoanAmount(data.loanAmount.replace(/\D/g, ''));
-              }
               setCurrentStep(2);
             }}
             onApplyAndClose={(newApp) => {

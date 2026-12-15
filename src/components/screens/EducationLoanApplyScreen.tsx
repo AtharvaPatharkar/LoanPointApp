@@ -350,6 +350,7 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
     'Doctorate (Ph.D / Research)',
     'Professional Certification / Pilot Training',
     'Diploma / Vocational Course',
+    'Custom',
   ];
 
   const courseDurations = [
@@ -358,12 +359,14 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
     '3 Years',
     '4 Years',
     '5 Years (e.g. Dual Degree / Medicine)',
+    'Custom',
   ];
 
   const admissionStatuses = [
     'Confirmed / Offer Letter Received',
     'Exam Cleared / Awaiting Counselling',
     'Applied / Awaiting Final Admission',
+    'Custom',
   ];
 
   const coApplicantRelations = [
@@ -371,6 +374,7 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
     'Spouse (Husband / Wife)',
     'Brother / Sister',
     'Legal Guardian',
+    'Custom',
   ];
 
   const amountOptions = [
@@ -383,6 +387,7 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
     '₹30,00,000',
     '₹50,00,000',
     'Above ₹50,00,000 (Overseas)',
+    'Custom',
   ];
 
   const tenureOptions = [
@@ -391,12 +396,14 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
     '10 Years (120 Months)',
     '12 Years (144 Months)',
     '15 Years (180 Months)',
+    'Custom',
   ];
 
   const moratoriumOptions = [
     'Course Duration + 6 Months',
     'Course Duration + 1 Year',
     'Course Duration only',
+    'Custom',
   ];
 
   const cibilOptions = [
@@ -405,7 +412,17 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
     '650 - 699 (Fair)',
     'Below 650 (Needs Review)',
     'Co-applicant has no credit history',
+    'Custom',
   ];
+
+  const [customCourseLevel, setCustomCourseLevel] = useState<string>('');
+  const [customDuration, setCustomDuration] = useState<string>('');
+  const [customAdmission, setCustomAdmission] = useState<string>('');
+  const [customCoAppRel, setCustomCoAppRel] = useState<string>('');
+  const [customLoanAmount, setCustomLoanAmount] = useState<string>('');
+  const [customMoratorium, setCustomMoratorium] = useState<string>('');
+  const [customTenure, setCustomTenure] = useState<string>('');
+  const [customCibilScore, setCustomCibilScore] = useState<string>('');
 
   useEffect(() => {
     if (!citySearch.trim()) {
@@ -812,6 +829,9 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
                   <Text style={styles.dropdownPickerText} numberOfLines={1}>{courseLevel}</Text>
                   <Ionicons name="chevron-down" size={14} color="#64748b" />
                 </TouchableOpacity>
+                  {courseLevel === 'Custom' && (
+                    <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customCourseLevel} onChangeText={setCustomCourseLevel} placeholder="Enter course level" placeholderTextColor="#94a3b8" />
+                  )}
               </View>
 
               <View style={[styles.fieldGroup, { flex: 0.8, marginLeft: 8 }]}>
@@ -824,6 +844,9 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
                   <Text style={styles.dropdownPickerText} numberOfLines={1}>{courseDuration}</Text>
                   <Ionicons name="chevron-down" size={14} color="#64748b" />
                 </TouchableOpacity>
+                  {courseDuration === 'Custom' && (
+                    <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customDuration} onChangeText={setCustomDuration} placeholder="Enter duration" placeholderTextColor="#94a3b8" />
+                  )}
               </View>
             </View>
 
@@ -860,6 +883,9 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
                 <Text style={styles.dropdownPickerText}>{admissionStatus}</Text>
                 <Ionicons name="chevron-down" size={16} color="#64748b" />
               </TouchableOpacity>
+                {admissionStatus === 'Custom' && (
+                  <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customAdmission} onChangeText={setCustomAdmission} placeholder="Enter admission status" placeholderTextColor="#94a3b8" />
+                )}
             </View>
 
             {/* Action Buttons */}
@@ -912,6 +938,9 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
                 <Text style={styles.dropdownPickerText}>{coApplicantRelation}</Text>
                 <Ionicons name="chevron-down" size={16} color="#64748b" />
               </TouchableOpacity>
+                {coApplicantRelation === 'Custom' && (
+                  <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customCoAppRel} onChangeText={setCustomCoAppRel} placeholder="Enter relation" placeholderTextColor="#94a3b8" />
+                )}
             </View>
 
             {/* Co-Applicant Full Name */}
@@ -966,6 +995,9 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
                 <Text style={styles.dropdownPickerTextHighlight}>{requiredLoanAmount}</Text>
                 <Ionicons name="chevron-down" size={16} color="#64748b" />
               </TouchableOpacity>
+                {requiredLoanAmount === 'Custom' && (
+                  <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customLoanAmount} onChangeText={(t) => setCustomLoanAmount(t.replace(/\D/g, ''))} placeholder="Enter custom loan amount (₹)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
+                )}
             </View>
 
             {/* Moratorium & Tenure Row */}
@@ -980,6 +1012,9 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
                   <Text style={styles.dropdownPickerText} numberOfLines={1}>{moratoriumPeriod}</Text>
                   <Ionicons name="chevron-down" size={14} color="#64748b" />
                 </TouchableOpacity>
+                  {moratoriumPeriod === 'Custom' && (
+                    <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customMoratorium} onChangeText={setCustomMoratorium} placeholder="Enter moratorium" placeholderTextColor="#94a3b8" />
+                  )}
               </View>
 
               <View style={[styles.fieldGroup, { flex: 1, marginLeft: 8 }]}>
@@ -992,6 +1027,9 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
                   <Text style={styles.dropdownPickerText} numberOfLines={1}>{loanTenure}</Text>
                   <Ionicons name="chevron-down" size={14} color="#64748b" />
                 </TouchableOpacity>
+                  {loanTenure === 'Custom' && (
+                    <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customTenure} onChangeText={(t) => setCustomTenure(t.replace(/\D/g, '').slice(0, 3))} placeholder="Tenure (months)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
+                  )}
               </View>
             </View>
 
@@ -1009,6 +1047,9 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
                 <Text style={styles.dropdownPickerText}>{cibilScoreRange}</Text>
                 <Ionicons name="chevron-down" size={16} color="#64748b" />
               </TouchableOpacity>
+                {cibilScoreRange === 'Custom' && (
+                  <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customCibilScore} onChangeText={(t) => setCustomCibilScore(t.replace(/\D/g, '').slice(0, 3))} placeholder="Score (300-900)" placeholderTextColor="#94a3b8" keyboardType="numeric" maxLength={3} />
+                )}
             </View>
 
             {/* Action Buttons */}

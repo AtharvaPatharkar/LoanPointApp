@@ -13,6 +13,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { UserProfile, LoanApplication, LoanType } from '../../types';
 import { cityLocationService, CityResultItem } from '../../services/cityLocationService';
+import { dbSyncService } from '../../services/dbSyncService';
 import { loanService } from '../../services/loanService';
 import { colors } from '../../theme/colors';
 
@@ -82,6 +83,17 @@ export const LoanStep1BasicDetails: React.FC<LoanStep1BasicDetailsProps> = ({
   const [selectedState, setSelectedState] = useState<string>(
     initialData?.state || user?.kycDetails?.state || ''
   );
+
+  useEffect(() => {
+    if (!selectedState) {
+      const savedState = initialData?.state || user?.kycDetails?.state || '';
+      if (savedState) setSelectedState(savedState);
+    }
+    if (!city) {
+      const savedCity = initialData?.city || user?.city || '';
+      if (savedCity) setCity(savedCity);
+    }
+  }, [user, initialData]);
   const [showStateDropdown, setShowStateDropdown] = useState<boolean>(false);
   const [showEmpDropdown, setShowEmpDropdown] = useState<boolean>(false);
   const [showCityDropdown, setShowCityDropdown] = useState<boolean>(false);
@@ -156,7 +168,29 @@ export const LoanStep1BasicDetails: React.FC<LoanStep1BasicDetailsProps> = ({
 
   const handleSaveAndContinue = () => {
     if (!validateFields()) return;
-    onSaveAndContinue(buildPayload());
+    const payload = buildPayload();
+    if (user) {
+      dbSyncService
+        .updateUserProfile({
+          ...user,
+          name: payload.fullName || user.name,
+          email: payload.email || user.email,
+          employmentType:
+            payload.employmentType === 'Self Employed' ? 'Self Employed' : 'Salaried',
+          city: payload.city || user.city,
+          kycDetails: {
+            ...(user.kycDetails || {}),
+            name: payload.fullName || user.name,
+            email: payload.email || user.email,
+            employmentType:
+              payload.employmentType === 'Self Employed' ? 'Self Employed' : 'Salaried',
+            state: payload.state || user.kycDetails?.state || '',
+            city: payload.city || user.city,
+          },
+        })
+        .catch(() => {});
+    }
+    onSaveAndContinue(payload);
   };
 
   const handleApplyAndClose = async () => {

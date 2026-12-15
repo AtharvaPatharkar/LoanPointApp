@@ -369,6 +369,7 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
     '₹1,50,00,000',
     '₹2,00,00,000',
     'Above ₹2 Crore',
+    'Custom',
   ];
 
   const tenureOptions = [
@@ -378,6 +379,7 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
     '20 Years (240 Months)',
     '25 Years (300 Months)',
     '30 Years (360 Months)',
+    'Custom',
   ];
 
   const propertyTypeOptions = [
@@ -388,6 +390,7 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
     'Self-Construction on Existing Land',
     'Home Renovation / Extension',
     'Home Loan Balance Transfer (BT) + Top-up',
+    'Custom',
   ];
 
   const experienceOptions = [
@@ -396,6 +399,7 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
     '3 - 5 Years',
     '5 - 10 Years',
     'More than 10 Years',
+    'Custom',
   ];
 
   const bankOptions = [
@@ -411,6 +415,7 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
     'LIC Housing Finance',
     'IDFC FIRST Bank',
     'Other Bank / NBFC',
+    'Custom',
   ];
 
   const companyTypeOptions = [
@@ -422,6 +427,7 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
     'LLP (Limited Liability Partnership)',
     'MNC (Multinational Corporation)',
     'Professional / Doctor / CA',
+    'Custom',
   ];
 
   const purposeOptions = [
@@ -431,6 +437,7 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
     'Home Improvement / Renovation',
     'Plot Purchase + Construction',
     'Top-Up over Existing Home Loan',
+    'Custom',
   ];
 
   const existingEmiOptions = [
@@ -439,6 +446,7 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
     '₹10,000 - ₹25,000 / month',
     '₹25,000 - ₹50,000 / month',
     'Above ₹50,000 / month',
+    'Custom',
   ];
 
   const cibilOptions = [
@@ -447,7 +455,18 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
     '650 - 699 (Average)',
     'Below 650 (Needs Review)',
     'New to Credit (No CIBIL Score)',
+    'Custom',
   ];
+
+  const [customPropertyType, setCustomPropertyType] = useState<string>('');
+  const [customExperience, setCustomExperience] = useState<string>('');
+  const [customCompanyType, setCustomCompanyType] = useState<string>('');
+  const [customBank, setCustomBank] = useState<string>('');
+  const [customLoanAmount, setCustomLoanAmount] = useState<string>('');
+  const [customTenure, setCustomTenure] = useState<string>('');
+  const [customPurpose, setCustomPurpose] = useState<string>('');
+  const [customExistingEmi, setCustomExistingEmi] = useState<string>('');
+  const [customCibilScore, setCustomCibilScore] = useState<string>('');
 
   const uploadedCount = Object.values(uploadedDocs).filter(Boolean).length;
   const totalDocsCount = Object.keys(uploadedDocs).length;
@@ -758,6 +777,10 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
               setEmailId(data.email);
               setCity(data.city);
               setLoanAmount(data.loanAmount);
+              if (data.loanAmount) {
+                setDetailedLoanAmount('Custom');
+                setCustomLoanAmount(data.loanAmount.replace(/\D/g, ''));
+              }
               setCurrentStep(2);
             }}
             onApplyAndClose={(newApp) => {
@@ -794,6 +817,9 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
                     </Text>
                     <Ionicons name="chevron-down" size={16} color="#0f172a" />
                   </TouchableOpacity>
+                  {propertyType === 'Custom' && (
+                    <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customPropertyType} onChangeText={setCustomPropertyType} placeholder="Enter custom property type" placeholderTextColor="#94a3b8" />
+                  )}
                 </View>
               </View>
 
@@ -940,6 +966,9 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
                       </Text>
                       <Ionicons name="chevron-down" size={16} color="#0f172a" />
                     </TouchableOpacity>
+                      {workExperience === 'Custom' && (
+                        <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customExperience} onChangeText={setCustomExperience} placeholder="Enter experience" placeholderTextColor="#94a3b8" />
+                      )}
                   </View>
                 </View>
 
@@ -961,6 +990,9 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
                       </Text>
                       <Ionicons name="chevron-down" size={16} color="#0f172a" />
                     </TouchableOpacity>
+                      {companyType === 'Custom' && (
+                        <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customCompanyType} onChangeText={setCustomCompanyType} placeholder="Enter company type" placeholderTextColor="#94a3b8" />
+                      )}
                   </View>
                 </View>
               </View>
@@ -988,6 +1020,9 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
                     </View>
                     <Ionicons name="chevron-down" size={16} color="#0f172a" />
                   </TouchableOpacity>
+                    {salaryBankAccount === 'Custom' && (
+                      <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customBank} onChangeText={setCustomBank} placeholder="Enter bank name" placeholderTextColor="#94a3b8" />
+                    )}
                 </View>
               </View>
             </View>
@@ -1051,6 +1086,9 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
                     <Text style={styles.dropdownText}>{detailedLoanAmount}</Text>
                     <Ionicons name="chevron-down" size={16} color="#0f172a" />
                   </TouchableOpacity>
+                    {detailedLoanAmount === 'Custom' && (
+                      <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customLoanAmount} onChangeText={(t) => setCustomLoanAmount(t.replace(/\D/g, ''))} placeholder="Enter custom loan amount (₹)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
+                    )}
                 </View>
               </View>
 
@@ -1070,6 +1108,9 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
                     <Text style={styles.dropdownText}>{detailedTenure}</Text>
                     <Ionicons name="chevron-down" size={16} color="#0f172a" />
                   </TouchableOpacity>
+                    {detailedTenure === 'Custom' && (
+                      <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customTenure} onChangeText={(t) => setCustomTenure(t.replace(/\D/g, '').slice(0, 3))} placeholder="Enter tenure in months" placeholderTextColor="#94a3b8" keyboardType="numeric" />
+                    )}
                 </View>
               </View>
 
@@ -1089,6 +1130,9 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
                     <Text style={styles.dropdownText}>{loanPurpose}</Text>
                     <Ionicons name="chevron-down" size={16} color="#0f172a" />
                   </TouchableOpacity>
+                    {loanPurpose === 'Custom' && (
+                      <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customPurpose} onChangeText={setCustomPurpose} placeholder="Enter custom purpose" placeholderTextColor="#94a3b8" />
+                    )}
                 </View>
               </View>
 
@@ -1111,6 +1155,9 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
                       </Text>
                       <Ionicons name="chevron-down" size={16} color="#0f172a" />
                     </TouchableOpacity>
+                      {existingEmi === 'Custom' && (
+                        <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customExistingEmi} onChangeText={(t) => setCustomExistingEmi(t.replace(/\D/g, ''))} placeholder="Monthly EMI (₹)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
+                      )}
                   </View>
                 </View>
 
@@ -1132,6 +1179,9 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
                       </Text>
                       <Ionicons name="chevron-down" size={16} color="#0f172a" />
                     </TouchableOpacity>
+                      {cibilScoreRange === 'Custom' && (
+                        <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customCibilScore} onChangeText={(t) => setCustomCibilScore(t.replace(/\D/g, '').slice(0, 3))} placeholder="Score (300-900)" placeholderTextColor="#94a3b8" keyboardType="numeric" maxLength={3} />
+                      )}
                   </View>
                 </View>
               </View>

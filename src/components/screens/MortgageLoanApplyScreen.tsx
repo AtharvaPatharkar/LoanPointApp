@@ -350,6 +350,7 @@ export const MortgageLoanApplyScreen: React.FC<MortgageLoanApplyScreenProps> = (
     'Rented Residential Apartment',
     'Industrial Plot / Shed / Warehouse',
     'Commercial Complex / Showroom Floor',
+    'Custom',
   ];
 
   const ownershipOptions = [
@@ -357,6 +358,7 @@ export const MortgageLoanApplyScreen: React.FC<MortgageLoanApplyScreenProps> = (
     'Joint Ownership with Spouse / Parents',
     'Family Ancestral Property with NOC',
     'Company / Partnership Firm Owned',
+    'Custom',
   ];
 
   const incomeRanges = [
@@ -365,6 +367,7 @@ export const MortgageLoanApplyScreen: React.FC<MortgageLoanApplyScreenProps> = (
     '₹1,00,000 - ₹1,50,000',
     '₹1,50,000 - ₹2,50,000',
     'Above ₹2,50,000',
+    'Custom',
   ];
 
   const amountOptions = [
@@ -376,6 +379,7 @@ export const MortgageLoanApplyScreen: React.FC<MortgageLoanApplyScreenProps> = (
     '₹75,00,000',
     '₹1,00,00,000',
     '₹2,00,00,000',
+    'Custom',
   ];
 
   const tenureOptions = [
@@ -384,6 +388,7 @@ export const MortgageLoanApplyScreen: React.FC<MortgageLoanApplyScreenProps> = (
     '7 Years (84 Months)',
     '10 Years (120 Months)',
     '15 Years (180 Months)',
+    'Custom',
   ];
 
   const lapPurposes = [
@@ -392,6 +397,7 @@ export const MortgageLoanApplyScreen: React.FC<MortgageLoanApplyScreenProps> = (
     'Commercial Asset / Equipment Purchase',
     'Children Higher Education Overseas',
     'Medical & Major Family Milestone',
+    'Custom',
   ];
 
   const bankOptions = [
@@ -403,7 +409,16 @@ export const MortgageLoanApplyScreen: React.FC<MortgageLoanApplyScreenProps> = (
     'Kotak Mahindra Bank',
     'Punjab National Bank',
     'Other Bank',
+    'Custom',
   ];
+
+  const [customPropertyType, setCustomPropertyType] = useState<string>('');
+  const [customOwnership, setCustomOwnership] = useState<string>('');
+  const [customIncome, setCustomIncome] = useState<string>('');
+  const [customLoanAmount, setCustomLoanAmount] = useState<string>('');
+  const [customTenure, setCustomTenure] = useState<string>('');
+  const [customPurpose, setCustomPurpose] = useState<string>('');
+  const [customBank, setCustomBank] = useState<string>('');
 
   useEffect(() => {
     if (!citySearch.trim()) {
@@ -582,1076 +597,1097 @@ export const MortgageLoanApplyScreen: React.FC<MortgageLoanApplyScreenProps> = (
       </View>
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 48}>
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        {/* 2. Hero Section: Top Banner with assets/inner-banner/mortgage-inner.png */}
-        <View style={styles.heroBannerImageContainer}>
-          <Image
-            source={require('../../../assets/inner-banner/mortgage-inner.png')}
-            style={styles.heroBannerImage}
-            resizeMode="contain"
-          />
-        </View>
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          {/* 2. Hero Section: Top Banner with assets/inner-banner/mortgage-inner.png */}
+          <View style={styles.heroBannerImageContainer}>
+            <Image
+              source={require('../../../assets/inner-banner/mortgage-inner.png')}
+              style={styles.heroBannerImage}
+              resizeMode="contain"
+            />
+          </View>
 
-        {/* 3. 5-Step Tracker */}
-        {!submittedApp && (
-          <View style={styles.stepperContainer}>
-            <View style={styles.stepperTrack}>
-              {stepsList.map((st, index) => {
-                const isCompleted = currentStep > st.num;
-                const isActive = currentStep === st.num;
-                return (
-                  <React.Fragment key={st.num}>
-                    <View style={styles.stepItem}>
-                      {isCompleted ? (
-                        <View style={[styles.stepCircle, styles.stepCircleCompleted]}>
-                          <Ionicons name="checkmark" size={16} color="#ffffff" />
-                        </View>
-                      ) : (
-                        <View style={[styles.stepCircle, isActive && styles.stepCircleActive]}>
-                          <Text style={isActive ? styles.stepCircleTextActive : styles.stepCircleText}>
-                            {st.num}
-                          </Text>
-                        </View>
+          {/* 3. 5-Step Tracker */}
+          {!submittedApp && (
+            <View style={styles.stepperContainer}>
+              <View style={styles.stepperTrack}>
+                {stepsList.map((st, index) => {
+                  const isCompleted = currentStep > st.num;
+                  const isActive = currentStep === st.num;
+                  return (
+                    <React.Fragment key={st.num}>
+                      <View style={styles.stepItem}>
+                        {isCompleted ? (
+                          <View style={[styles.stepCircle, styles.stepCircleCompleted]}>
+                            <Ionicons name="checkmark" size={16} color="#ffffff" />
+                          </View>
+                        ) : (
+                          <View style={[styles.stepCircle, isActive && styles.stepCircleActive]}>
+                            <Text style={isActive ? styles.stepCircleTextActive : styles.stepCircleText}>
+                              {st.num}
+                            </Text>
+                          </View>
+                        )}
+                        <Text
+                          style={
+                            isActive
+                              ? styles.stepLabelActive
+                              : isCompleted
+                                ? styles.stepLabelCompleted
+                                : styles.stepLabel
+                          }
+                          numberOfLines={1}
+                        >
+                          {st.label}
+                        </Text>
+                      </View>
+                      {index < stepsList.length - 1 && (
+                        <View
+                          style={[
+                            styles.stepLine,
+                            currentStep > st.num && styles.stepLineActive,
+                          ]}
+                        />
                       )}
-                      <Text
-                        style={
-                          isActive
-                            ? styles.stepLabelActive
-                            : isCompleted
-                            ? styles.stepLabelCompleted
-                            : styles.stepLabel
-                        }
-                        numberOfLines={1}
-                      >
-                        {st.label}
-                      </Text>
-                    </View>
-                    {index < stepsList.length - 1 && (
-                      <View
-                        style={[
-                          styles.stepLine,
-                          currentStep > st.num && styles.stepLineActive,
-                        ]}
-                      />
-                    )}
-                  </React.Fragment>
-                );
-              })}
-            </View>
-          </View>
-        )}
-
-        {/* Re-application alert banner if previous application exists */}
-        {existingPastApp && !submittedApp && (
-          <View style={styles.reapplyBanner}>
-            <View style={styles.reapplyIconWrap}>
-              <MaterialCommunityIcons name="history" size={22} color="#004aad" />
-            </View>
-            <View style={styles.reapplyTextCol}>
-              <Text style={styles.reapplyTitle}>Existing Mortgage Loan Application Found</Text>
-              <Text style={styles.reapplySubtitle}>
-                You previously submitted on {existingPastApp.submissionDate} (Status: <Text style={styles.reapplyStatusHighlight}>{existingPastApp.status}</Text>). We have auto-filled your details below for your convenience.
-              </Text>
-            </View>
-          </View>
-        )}
-
-        {/* Error Box */}
-        {!!formError && (
-          <View style={styles.errorBox}>
-            <Ionicons name="alert-circle" size={18} color="#dc2626" />
-            <Text style={styles.errorText}>{formError}</Text>
-          </View>
-        )}
-
-        {/* ---------------- STEP 1: Basic Details ---------------- */}
-        {currentStep === 1 && (
-          <LoanStep1BasicDetails
-            user={user}
-            initialData={step1SavedData || undefined}
-            defaultLoanType="mortgage"
-            defaultLoanTypeName="Mortgage / Loan Against Property"
-            onSaveAndContinue={(data) => {
-              setStep1SavedData(data);
-              setFullName(data.fullName);
-              setEmailId(data.email);
-              setCity(data.city);
-              setCurrentStep(2);
-            }}
-            onApplyAndClose={(newApp) => {
-              onSuccess(newApp);
-            }}
-          />
-        )}
-
-        {currentStep === 2 && !submittedApp && (
-          <View style={styles.cardContainer}>
-            <View style={styles.stepHeaderRow}>
-              <View style={styles.stepHeaderIconBox}>
-                <MaterialCommunityIcons name="home-city-outline" size={22} color="#002e75" />
-              </View>
-              <View style={styles.stepHeaderTextCol}>
-                <Text style={styles.stepHeaderTitle}>Step 2 – Property Against Loan</Text>
-                <Text style={styles.stepHeaderSubtitle}>Valuation, category, location & title status</Text>
+                    </React.Fragment>
+                  );
+                })}
               </View>
             </View>
+          )}
 
-            {/* Property Type */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Property Category <Text style={styles.asterisk}>*</Text></Text>
-              <TouchableOpacity
-                style={styles.dropdownPickerBox}
-                onPress={() => setShowPropertyTypeModal(true)}
-                activeOpacity={0.8}
-              >
-                <View style={styles.inputIconBox}>
-                  <MaterialCommunityIcons name="office-building" size={18} color="#64748b" />
+          {/* Re-application alert banner if previous application exists */}
+          {existingPastApp && !submittedApp && (
+            <View style={styles.reapplyBanner}>
+              <View style={styles.reapplyIconWrap}>
+                <MaterialCommunityIcons name="history" size={22} color="#004aad" />
+              </View>
+              <View style={styles.reapplyTextCol}>
+                <Text style={styles.reapplyTitle}>Existing Mortgage Loan Application Found</Text>
+                <Text style={styles.reapplySubtitle}>
+                  You previously submitted on {existingPastApp.submissionDate} (Status: <Text style={styles.reapplyStatusHighlight}>{existingPastApp.status}</Text>). We have auto-filled your details below for your convenience.
+                </Text>
+              </View>
+            </View>
+          )}
+
+          {/* Error Box */}
+          {!!formError && (
+            <View style={styles.errorBox}>
+              <Ionicons name="alert-circle" size={18} color="#dc2626" />
+              <Text style={styles.errorText}>{formError}</Text>
+            </View>
+          )}
+
+          {/* ---------------- STEP 1: Basic Details ---------------- */}
+          {currentStep === 1 && (
+            <LoanStep1BasicDetails
+              user={user}
+              initialData={step1SavedData || undefined}
+              defaultLoanType="mortgage"
+              defaultLoanTypeName="Mortgage / Loan Against Property"
+              onSaveAndContinue={(data) => {
+                setStep1SavedData(data);
+                setFullName(data.fullName);
+                setEmailId(data.email);
+                setCity(data.city);
+                setCurrentStep(2);
+              }}
+              onApplyAndClose={(newApp) => {
+                onSuccess(newApp);
+              }}
+            />
+          )}
+
+          {currentStep === 2 && !submittedApp && (
+            <View style={styles.cardContainer}>
+              <View style={styles.stepHeaderRow}>
+                <View style={styles.stepHeaderIconBox}>
+                  <MaterialCommunityIcons name="home-city-outline" size={22} color="#002e75" />
                 </View>
-                <Text style={styles.dropdownPickerText}>{propertyType}</Text>
-                <Ionicons name="chevron-down" size={16} color="#64748b" />
-              </TouchableOpacity>
-            </View>
-
-            {/* Property Location */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>
-                Property Exact Location / Area <Text style={styles.asterisk}>*</Text>
-              </Text>
-              <View style={styles.inputWrapper}>
-                <View style={styles.inputIconBox}>
-                  <Ionicons name="location-outline" size={20} color="#64748b" />
+                <View style={styles.stepHeaderTextCol}>
+                  <Text style={styles.stepHeaderTitle}>Step 2 – Property Against Loan</Text>
+                  <Text style={styles.stepHeaderSubtitle}>Valuation, category, location & title status</Text>
                 </View>
-                <TextInput
-                  style={styles.textInput}
-                  placeholder="e.g. Plot No., Sector / Area"
-                  placeholderTextColor="#94a3b8"
-                  value={propertyLocation}
-                  onChangeText={setPropertyLocation}
-                />
               </View>
-            </View>
 
-            {/* Market Valuation & Ownership Row */}
-            <View style={styles.rowTwoCols}>
-              <View style={[styles.fieldGroup, { flex: 1, marginRight: 8 }]}>
-                <Text style={styles.fieldLabel}>Estimated Valuation <Text style={styles.asterisk}>*</Text></Text>
+              {/* Property Type */}
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>Property Category <Text style={styles.asterisk}>*</Text></Text>
+                <TouchableOpacity
+                  style={styles.dropdownPickerBox}
+                  onPress={() => setShowPropertyTypeModal(true)}
+                  activeOpacity={0.8}
+                >
+                  <View style={styles.inputIconBox}>
+                    <MaterialCommunityIcons name="office-building" size={18} color="#64748b" />
+                  </View>
+                  <Text style={styles.dropdownPickerText}>{propertyType}</Text>
+                  <Ionicons name="chevron-down" size={16} color="#64748b" />
+                </TouchableOpacity>
+                {propertyType === 'Custom' && (
+                  <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customPropertyType} onChangeText={setCustomPropertyType} placeholder="Enter custom property type" placeholderTextColor="#94a3b8" />
+                )}
+              </View>
+
+              {/* Property Location */}
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>
+                  Property Exact Location / Area <Text style={styles.asterisk}>*</Text>
+                </Text>
                 <View style={styles.inputWrapper}>
                   <View style={styles.inputIconBox}>
-                    <MaterialCommunityIcons name="tag-outline" size={18} color="#64748b" />
+                    <Ionicons name="location-outline" size={20} color="#64748b" />
                   </View>
                   <TextInput
                     style={styles.textInput}
-                    placeholder="e.g. ₹85,00,000"
+                    placeholder="e.g. Plot No., Sector / Area"
                     placeholderTextColor="#94a3b8"
-                    value={marketValuation}
-                    onChangeText={setMarketValuation}
+                    value={propertyLocation}
+                    onChangeText={setPropertyLocation}
                   />
                 </View>
               </View>
 
-              <View style={[styles.fieldGroup, { flex: 1, marginLeft: 8 }]}>
-                <Text style={styles.fieldLabel}>Ownership Title</Text>
-                <TouchableOpacity
-                  style={styles.dropdownPickerBox}
-                  onPress={() => setShowOwnershipModal(true)}
-                  activeOpacity={0.8}
-                >
-                  <Text style={styles.dropdownPickerText} numberOfLines={1}>{propertyOwnership}</Text>
-                  <Ionicons name="chevron-down" size={14} color="#64748b" />
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            {/* Freehold Status Question */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Is Property Clear & Freehold with Sanctioned Plan?</Text>
-              <View style={styles.segmentRow}>
-                <TouchableOpacity
-                  style={[
-                    styles.segmentButton,
-                    isPropertyFreehold === 'Yes' && styles.segmentButtonActive,
-                  ]}
-                  onPress={() => setIsPropertyFreehold('Yes')}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons
-                    name={isPropertyFreehold === 'Yes' ? 'radio-button-on' : 'radio-button-off'}
-                    size={16}
-                    color={isPropertyFreehold === 'Yes' ? '#004aad' : '#94a3b8'}
-                  />
-                  <Text
-                    style={[
-                      styles.segmentButtonText,
-                      isPropertyFreehold === 'Yes' && styles.segmentButtonTextActive,
-                    ]}
-                  >
-                    Yes (Clear Freehold)
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[
-                    styles.segmentButton,
-                    isPropertyFreehold === 'No' && styles.segmentButtonActive,
-                  ]}
-                  onPress={() => setIsPropertyFreehold('No')}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons
-                    name={isPropertyFreehold === 'No' ? 'radio-button-on' : 'radio-button-off'}
-                    size={16}
-                    color={isPropertyFreehold === 'No' ? '#004aad' : '#94a3b8'}
-                  />
-                  <Text
-                    style={[
-                      styles.segmentButtonText,
-                      isPropertyFreehold === 'No' && styles.segmentButtonTextActive,
-                    ]}
-                  >
-                    Leasehold / Under Review
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            {/* Existing Loan on Property */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Any Existing Loan / Mortgage on this Property?</Text>
-              <View style={styles.segmentRow}>
-                <TouchableOpacity
-                  style={[
-                    styles.segmentButton,
-                    hasExistingLoanOnProperty === 'No' && styles.segmentButtonActive,
-                  ]}
-                  onPress={() => setHasExistingLoanOnProperty('No')}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons
-                    name={hasExistingLoanOnProperty === 'No' ? 'radio-button-on' : 'radio-button-off'}
-                    size={16}
-                    color={hasExistingLoanOnProperty === 'No' ? '#004aad' : '#94a3b8'}
-                  />
-                  <Text
-                    style={[
-                      styles.segmentButtonText,
-                      hasExistingLoanOnProperty === 'No' && styles.segmentButtonTextActive,
-                    ]}
-                  >
-                    No (Unencumbered)
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[
-                    styles.segmentButton,
-                    hasExistingLoanOnProperty === 'Yes' && styles.segmentButtonActive,
-                  ]}
-                  onPress={() => setHasExistingLoanOnProperty('Yes')}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons
-                    name={hasExistingLoanOnProperty === 'Yes' ? 'radio-button-on' : 'radio-button-off'}
-                    size={16}
-                    color={hasExistingLoanOnProperty === 'Yes' ? '#004aad' : '#94a3b8'}
-                  />
-                  <Text
-                    style={[
-                      styles.segmentButtonText,
-                      hasExistingLoanOnProperty === 'Yes' && styles.segmentButtonTextActive,
-                    ]}
-                  >
-                    Yes (Balance Transfer / Top-Up)
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            {/* Action Buttons */}
-            <View style={styles.dualButtonRow}>
-              <TouchableOpacity
-                style={styles.backStepButton}
-                onPress={() => setCurrentStep(1)}
-                activeOpacity={0.8}
-              >
-                <Ionicons name="arrow-back" size={18} color="#002e75" />
-                <Text style={styles.backStepButtonText}>Back</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.primaryActionButton}
-                onPress={handleStep2Continue}
-                activeOpacity={0.85}
-              >
-                <Text style={styles.primaryActionButtonText}>Continue to Financials</Text>
-                <Ionicons name="arrow-forward" size={18} color="#002e75" />
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
-
-        {/* ---------------- STEP 3: Income & Financing Details ---------------- */}
-        {currentStep === 3 && !submittedApp && (
-          <View style={styles.cardContainer}>
-            <View style={styles.stepHeaderRow}>
-              <View style={styles.stepHeaderIconBox}>
-                <MaterialCommunityIcons name="calculator-variant" size={22} color="#002e75" />
-              </View>
-              <View style={styles.stepHeaderTextCol}>
-                <Text style={styles.stepHeaderTitle}>Step 3 – Income & LAP Terms</Text>
-                <Text style={styles.stepHeaderSubtitle}>Set loan quantum, tenure, and repayment bank</Text>
-              </View>
-            </View>
-
-            {/* Occupation Type */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Borrower Occupation <Text style={styles.asterisk}>*</Text></Text>
-              <View style={styles.segmentRow}>
-                <TouchableOpacity
-                  style={[
-                    styles.segmentButton,
-                    occupationType === 'Self-Employed / Business' && styles.segmentButtonActive,
-                  ]}
-                  onPress={() => setOccupationType('Self-Employed / Business')}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons
-                    name={occupationType === 'Self-Employed / Business' ? 'radio-button-on' : 'radio-button-off'}
-                    size={16}
-                    color={occupationType === 'Self-Employed / Business' ? '#004aad' : '#94a3b8'}
-                  />
-                  <Text
-                    style={[
-                      styles.segmentButtonText,
-                      occupationType === 'Self-Employed / Business' && styles.segmentButtonTextActive,
-                    ]}
-                  >
-                    Business / Professional
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[
-                    styles.segmentButton,
-                    occupationType === 'Salaried' && styles.segmentButtonActive,
-                  ]}
-                  onPress={() => setOccupationType('Salaried')}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons
-                    name={occupationType === 'Salaried' ? 'radio-button-on' : 'radio-button-off'}
-                    size={16}
-                    color={occupationType === 'Salaried' ? '#004aad' : '#94a3b8'}
-                  />
-                  <Text
-                    style={[
-                      styles.segmentButtonText,
-                      occupationType === 'Salaried' && styles.segmentButtonTextActive,
-                    ]}
-                  >
-                    Salaried Individual
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            {/* Monthly Income & Loan Purpose Row */}
-            <View style={styles.rowTwoCols}>
-              <View style={[styles.fieldGroup, { flex: 1, marginRight: 8 }]}>
-                <Text style={styles.fieldLabel}>Monthly Income <Text style={styles.asterisk}>*</Text></Text>
-                <TouchableOpacity
-                  style={styles.dropdownPickerBox}
-                  onPress={() => setShowIncomeModal(true)}
-                  activeOpacity={0.8}
-                >
-                  <View style={styles.inputIconBox}>
-                    <MaterialCommunityIcons name="wallet-outline" size={18} color="#64748b" />
-                  </View>
-                  <Text style={styles.dropdownPickerText} numberOfLines={1}>{monthlyIncome}</Text>
-                  <Ionicons name="chevron-down" size={14} color="#64748b" />
-                </TouchableOpacity>
-              </View>
-
-              <View style={[styles.fieldGroup, { flex: 1, marginLeft: 8 }]}>
-                <Text style={styles.fieldLabel}>Loan Purpose</Text>
-                <TouchableOpacity
-                  style={styles.dropdownPickerBox}
-                  onPress={() => setShowPurposeModal(true)}
-                  activeOpacity={0.8}
-                >
-                  <Text style={styles.dropdownPickerText} numberOfLines={1}>{lapPurpose}</Text>
-                  <Ionicons name="chevron-down" size={14} color="#64748b" />
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            {/* Required Loan Amount */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>
-                Required Mortgage Loan Amount (Up to 65% of Valuation) <Text style={styles.asterisk}>*</Text>
-              </Text>
-              <TouchableOpacity
-                style={styles.dropdownPickerBox}
-                onPress={() => setShowAmountModal(true)}
-                activeOpacity={0.8}
-              >
-                <View style={styles.inputIconBox}>
-                  <MaterialCommunityIcons name="currency-inr" size={20} color="#64748b" />
-                </View>
-                <Text style={styles.dropdownPickerTextHighlight}>{requiredLoanAmount}</Text>
-                <Ionicons name="chevron-down" size={16} color="#64748b" />
-              </TouchableOpacity>
-            </View>
-
-            {/* Tenure & Operating Bank Row */}
-            <View style={styles.rowTwoCols}>
-              <View style={[styles.fieldGroup, { flex: 1, marginRight: 8 }]}>
-                <Text style={styles.fieldLabel}>Tenure <Text style={styles.asterisk}>*</Text></Text>
-                <TouchableOpacity
-                  style={styles.dropdownPickerBox}
-                  onPress={() => setShowTenureModal(true)}
-                  activeOpacity={0.8}
-                >
-                  <View style={styles.inputIconBox}>
-                    <Ionicons name="calendar-outline" size={18} color="#64748b" />
-                  </View>
-                  <Text style={styles.dropdownPickerText} numberOfLines={1}>{loanTenure}</Text>
-                  <Ionicons name="chevron-down" size={14} color="#64748b" />
-                </TouchableOpacity>
-              </View>
-
-              <View style={[styles.fieldGroup, { flex: 1, marginLeft: 8 }]}>
-                <Text style={styles.fieldLabel}>Operating Bank</Text>
-                <TouchableOpacity
-                  style={styles.dropdownPickerBox}
-                  onPress={() => setShowBankModal(true)}
-                  activeOpacity={0.8}
-                >
-                  <View style={styles.inputIconBox}>
-                    {bankAccount ? (
-                      <BankLogo bank={bankAccount} width={20} height={20} />
-                    ) : (
-                      <MaterialCommunityIcons name="bank" size={18} color="#64748b" />
-                    )}
-                  </View>
-                  <Text style={styles.dropdownPickerText} numberOfLines={1}>{bankAccount}</Text>
-                  <Ionicons name="chevron-down" size={14} color="#64748b" />
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            {/* Action Buttons */}
-            <View style={styles.dualButtonRow}>
-              <TouchableOpacity
-                style={styles.backStepButton}
-                onPress={() => setCurrentStep(2)}
-                activeOpacity={0.8}
-              >
-                <Ionicons name="arrow-back" size={18} color="#002e75" />
-                <Text style={styles.backStepButtonText}>Back</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.primaryActionButton}
-                onPress={handleStep3Continue}
-                activeOpacity={0.85}
-              >
-                <Text style={styles.primaryActionButtonText}>Continue to Documents</Text>
-                <Ionicons name="arrow-forward" size={18} color="#002e75" />
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
-
-        {/* ---------------- STEP 4: Documents Section (Exact Reference Layout) ---------------- */}
-        {currentStep === 4 && !submittedApp && (
-          <View style={styles.cardContainer}>
-            {/* Header: Step 4 – Upload Documents */}
-            <View style={styles.step4BannerHeader}>
-              <View style={styles.step4UploadIconBox}>
-                <Feather name="upload" size={26} color="#000000" />
-              </View>
-              <View style={styles.step4BannerTextCol}>
-                <Text style={styles.step4BannerTitle}>Step 4 – Upload Documents</Text>
-                <Text style={styles.step4BannerSubtitle}>
-                  Upload clear and valid mortgage property documents for faster loan approval
-                </Text>
-              </View>
-            </View>
-
-            {/* Document List (7 Rows) */}
-            <View style={styles.docListContainer}>
-              {/* Row 1: PAN Card (Mandatory) */}
-              <LoanDocItemRow
-                title="Borrower PAN Card"
-                subtitle="Copy of Borrower PAN Card (Front Side)"
-                isMandatory
-                iconNode={
-                  <View style={styles.panBadgeFrame}>
-                    <Text style={styles.panBadgeText}>PAN</Text>
-                    <View style={styles.panBadgeLines}>
-                      <View style={styles.panBadgeLine} />
-                      <View style={[styles.panBadgeLine, { width: '60%' }]} />
+              {/* Market Valuation & Ownership Row */}
+              <View style={styles.rowTwoCols}>
+                <View style={[styles.fieldGroup, { flex: 1, marginRight: 8 }]}>
+                  <Text style={styles.fieldLabel}>Estimated Valuation <Text style={styles.asterisk}>*</Text></Text>
+                  <View style={styles.inputWrapper}>
+                    <View style={styles.inputIconBox}>
+                      <MaterialCommunityIcons name="tag-outline" size={18} color="#64748b" />
                     </View>
+                    <TextInput
+                      style={styles.textInput}
+                      placeholder="e.g. ₹85,00,000"
+                      placeholderTextColor="#94a3b8"
+                      value={marketValuation}
+                      onChangeText={setMarketValuation}
+                    />
                   </View>
-                }
-                uploadedDoc={findUserDocument(user, 'pan_card', ['pan'])}
-                onView={handleViewDocument}
-                onUploadOrReupload={() => handleUploadOrReuploadDoc('pan_card', 'PAN Card', 'Identity Proof')}
-              />
-              <View style={styles.docRowDivider} />
+                </View>
 
-              {/* Row 2: Aadhaar Card (Mandatory) */}
-              <LoanDocItemRow
-                title="Borrower Aadhaar Card"
-                subtitle="Front & Back (Both Sides)"
-                isMandatory
-                iconNode={
-                  <View style={styles.aadhaarBadgeFrame}>
-                    <Ionicons name="sunny-outline" size={14} color="#dc2626" />
-                    <Text style={styles.aadhaarBadgeText}>AADHAAR</Text>
-                  </View>
-                }
-                uploadedDoc={findUserDocument(user, 'aadhaar_card', ['aadhaar', 'uidai'])}
-                onView={handleViewDocument}
-                onUploadOrReupload={() => handleUploadOrReuploadDoc('aadhaar_card', 'Aadhaar Card', 'Identity Proof')}
-              />
-              <View style={styles.docRowDivider} />
-
-              {/* Row 3: Registered Title Deed Chain */}
-              <LoanDocItemRow
-                title="Registered Title Deed Chain"
-                subtitle="Sale Deed / Conveyance Deed / Gift Deed of the property"
-                isMandatory
-                iconNode={
-                  <View style={styles.docRoundIconWrap}>
-                    <MaterialCommunityIcons name="file-certificate-outline" size={24} color="#002e75" />
-                  </View>
-                }
-                uploadedDoc={findUserDocument(user, 'property_title_deed', ['title deed', 'sale deed', 'deed', 'property'])}
-                onView={handleViewDocument}
-                onUploadOrReupload={() => handleUploadOrReuploadDoc('property_title_deed', 'Title Deed', 'Property Document')}
-              />
-              <View style={styles.docRowDivider} />
-
-              {/* Row 4: Sanctioned Plan & Municipal Tax Receipt */}
-              <LoanDocItemRow
-                title="Sanctioned Plan & Municipal Tax Receipt"
-                subtitle="Approved building blueprint & latest paid property tax receipt"
-                iconNode={
-                  <View style={styles.docRoundIconWrap}>
-                    <MaterialCommunityIcons name="home-city-outline" size={24} color="#002e75" />
-                  </View>
-                }
-                uploadedDoc={findUserDocument(user, 'sanction_plan_tax_receipt', ['sanction', 'blueprint', 'tax receipt', 'municipal'])}
-                onView={handleViewDocument}
-                onUploadOrReupload={() => handleUploadOrReuploadDoc('sanction_plan_tax_receipt', 'Sanctioned Plan & Tax Receipt', 'Property Document')}
-              />
-              <View style={styles.docRowDivider} />
-
-              {/* Row 5: Income Proof */}
-              <LoanDocItemRow
-                title="Income Proof (ITR / Salary Slips)"
-                subtitle="Last 3 years ITR with computation or 6 months salary slips"
-                iconNode={
-                  <View style={styles.docRoundIconWrap}>
-                    <MaterialCommunityIcons name="file-document-outline" size={24} color="#002e75" />
-                  </View>
-                }
-                uploadedDoc={findUserDocument(user, 'salary_slips', ['salary', 'payslip', 'itr', 'income'])}
-                onView={handleViewDocument}
-                onUploadOrReupload={() => handleUploadOrReuploadDoc('salary_slips', 'Income Proof', 'Income Proof')}
-              />
-              <View style={styles.docRowDivider} />
-
-              {/* Row 6: Bank Statements */}
-              <LoanDocItemRow
-                title="Bank Statements (Last 12 Months)"
-                subtitle="Operating savings / current account statements (PDF)"
-                iconNode={
-                  <View style={styles.docRoundIconWrap}>
-                    <MaterialCommunityIcons name="bank" size={24} color="#002e75" />
-                  </View>
-                }
-                uploadedDoc={findUserDocument(user, 'bank_statement', ['statement', 'passbook'])}
-                onView={handleViewDocument}
-                onUploadOrReupload={() => handleUploadOrReuploadDoc('bank_statement', 'Bank Statement', 'Income Proof')}
-              />
-              <View style={styles.docRowDivider} />
-
-              {/* Row 7: Property Elevation Photograph */}
-              <LoanDocItemRow
-                title="Property Elevation Photograph"
-                subtitle="Front view exterior & interior photograph of mortgaged property"
-                iconNode={
-                  <View style={styles.docRoundIconWrap}>
-                    <Ionicons name="image-outline" size={24} color="#002e75" />
-                  </View>
-                }
-                uploadedDoc={findUserDocument(user, 'property_photo', ['property photo', 'elevation', 'photo'])}
-                onView={handleViewDocument}
-                onUploadOrReupload={() => handleUploadOrReuploadDoc('property_photo', 'Property Elevation Photo', 'Property Document')}
-              />
-            </View>
-
-            {/* Bottom 100% Safe & Secure Card */}
-            <View style={styles.safeSecureCard}>
-              <View style={styles.shieldIconWrap}>
-                <MaterialCommunityIcons name="shield-check" size={28} color="#16a34a" />
+                <View style={[styles.fieldGroup, { flex: 1, marginLeft: 8 }]}>
+                  <Text style={styles.fieldLabel}>Ownership Title</Text>
+                  <TouchableOpacity
+                    style={styles.dropdownPickerBox}
+                    onPress={() => setShowOwnershipModal(true)}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.dropdownPickerText} numberOfLines={1}>{propertyOwnership}</Text>
+                    <Ionicons name="chevron-down" size={14} color="#64748b" />
+                  </TouchableOpacity>
+                  {propertyOwnership === 'Custom' && (
+                    <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customOwnership} onChangeText={setCustomOwnership} placeholder="Enter ownership type" placeholderTextColor="#94a3b8" />
+                  )}
+                </View>
               </View>
-              <View style={styles.safeSecureTextCol}>
-                <Text style={styles.safeSecureTitle}>Your documents are 100% safe & secure</Text>
-                <Text style={styles.safeSecureDesc}>
-                  We use bank-level encryption and share your documents only with our lending partners for loan processing.
-                </Text>
+
+              {/* Freehold Status Question */}
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>Is Property Clear & Freehold with Sanctioned Plan?</Text>
+                <View style={styles.segmentRow}>
+                  <TouchableOpacity
+                    style={[
+                      styles.segmentButton,
+                      isPropertyFreehold === 'Yes' && styles.segmentButtonActive,
+                    ]}
+                    onPress={() => setIsPropertyFreehold('Yes')}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons
+                      name={isPropertyFreehold === 'Yes' ? 'radio-button-on' : 'radio-button-off'}
+                      size={16}
+                      color={isPropertyFreehold === 'Yes' ? '#004aad' : '#94a3b8'}
+                    />
+                    <Text
+                      style={[
+                        styles.segmentButtonText,
+                        isPropertyFreehold === 'Yes' && styles.segmentButtonTextActive,
+                      ]}
+                    >
+                      Yes (Clear Freehold)
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[
+                      styles.segmentButton,
+                      isPropertyFreehold === 'No' && styles.segmentButtonActive,
+                    ]}
+                    onPress={() => setIsPropertyFreehold('No')}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons
+                      name={isPropertyFreehold === 'No' ? 'radio-button-on' : 'radio-button-off'}
+                      size={16}
+                      color={isPropertyFreehold === 'No' ? '#004aad' : '#94a3b8'}
+                    />
+                    <Text
+                      style={[
+                        styles.segmentButtonText,
+                        isPropertyFreehold === 'No' && styles.segmentButtonTextActive,
+                      ]}
+                    >
+                      Leasehold / Under Review
+                    </Text>
+                  </TouchableOpacity>
+                </View>
               </View>
-            </View>
 
-            {/* Action Buttons */}
-            <View style={styles.dualButtonRow}>
-              <TouchableOpacity
-                style={styles.backStepButton}
-                onPress={() => setCurrentStep(3)}
-                activeOpacity={0.8}
-              >
-                <Ionicons name="arrow-back" size={18} color="#000000" />
-                <Text style={styles.backStepButtonText}>Back</Text>
-              </TouchableOpacity>
+              {/* Existing Loan on Property */}
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>Any Existing Loan / Mortgage on this Property?</Text>
+                <View style={styles.segmentRow}>
+                  <TouchableOpacity
+                    style={[
+                      styles.segmentButton,
+                      hasExistingLoanOnProperty === 'No' && styles.segmentButtonActive,
+                    ]}
+                    onPress={() => setHasExistingLoanOnProperty('No')}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons
+                      name={hasExistingLoanOnProperty === 'No' ? 'radio-button-on' : 'radio-button-off'}
+                      size={16}
+                      color={hasExistingLoanOnProperty === 'No' ? '#004aad' : '#94a3b8'}
+                    />
+                    <Text
+                      style={[
+                        styles.segmentButtonText,
+                        hasExistingLoanOnProperty === 'No' && styles.segmentButtonTextActive,
+                      ]}
+                    >
+                      No (Unencumbered)
+                    </Text>
+                  </TouchableOpacity>
 
-              <TouchableOpacity
-                style={styles.primaryActionButton}
-                onPress={handleStep4Continue}
-                activeOpacity={0.85}
-              >
-                <Text style={styles.primaryActionButtonText}>Submit Application</Text>
-                <Ionicons name="arrow-forward" size={18} color="#000000" />
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
-
-        {/* ---------------- STEP 5: Review & Submit ---------------- */}
-        {currentStep === 5 && !submittedApp && (
-          <View style={styles.cardContainer}>
-            <View style={styles.stepHeaderRow}>
-              <View style={styles.stepHeaderIconBox}>
-                <MaterialCommunityIcons name="file-document-edit-outline" size={24} color="#002e75" />
+                  <TouchableOpacity
+                    style={[
+                      styles.segmentButton,
+                      hasExistingLoanOnProperty === 'Yes' && styles.segmentButtonActive,
+                    ]}
+                    onPress={() => setHasExistingLoanOnProperty('Yes')}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons
+                      name={hasExistingLoanOnProperty === 'Yes' ? 'radio-button-on' : 'radio-button-off'}
+                      size={16}
+                      color={hasExistingLoanOnProperty === 'Yes' ? '#004aad' : '#94a3b8'}
+                    />
+                    <Text
+                      style={[
+                        styles.segmentButtonText,
+                        hasExistingLoanOnProperty === 'Yes' && styles.segmentButtonTextActive,
+                      ]}
+                    >
+                      Yes (Balance Transfer / Top-Up)
+                    </Text>
+                  </TouchableOpacity>
+                </View>
               </View>
-              <View style={styles.stepHeaderTextCol}>
-                <Text style={styles.stepHeaderTitle}>Step 5 – Submit Application</Text>
-                <Text style={styles.stepHeaderSubtitle}>
-                  Please review your mortgage loan application details and submit.
-                </Text>
-              </View>
-            </View>
 
-            {/* Summary Card */}
-            <View style={styles.summaryCard}>
-              <View style={styles.summaryCardHeader}>
-                <Text style={styles.summaryCardTitle}>Application Summary</Text>
+              {/* Action Buttons */}
+              <View style={styles.dualButtonRow}>
                 <TouchableOpacity
-                  style={styles.editButtonPill}
+                  style={styles.backStepButton}
                   onPress={() => setCurrentStep(1)}
                   activeOpacity={0.8}
                 >
-                  <Feather name="edit-2" size={14} color="#004aad" />
-                  <Text style={styles.editButtonText}>Edit</Text>
+                  <Ionicons name="arrow-back" size={18} color="#002e75" />
+                  <Text style={styles.backStepButtonText}>Back</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.primaryActionButton}
+                  onPress={handleStep2Continue}
+                  activeOpacity={0.85}
+                >
+                  <Text style={styles.primaryActionButtonText}>Continue to Financials</Text>
+                  <Ionicons name="arrow-forward" size={18} color="#002e75" />
                 </TouchableOpacity>
               </View>
+            </View>
+          )}
 
-              <View style={styles.summaryTable}>
-                <View style={styles.summaryRow}>
-                  <View style={styles.rowLabelCol}>
-                    <Ionicons name="person-outline" size={16} color="#0f172a" style={styles.rowIcon} />
-                    <Text style={styles.summaryLabel}>Property Owner</Text>
-                  </View>
-                  <Text style={styles.summaryColon}>:</Text>
-                  <Text style={styles.summaryValue}>{fullName}</Text>
+          {/* ---------------- STEP 3: Income & Financing Details ---------------- */}
+          {currentStep === 3 && !submittedApp && (
+            <View style={styles.cardContainer}>
+              <View style={styles.stepHeaderRow}>
+                <View style={styles.stepHeaderIconBox}>
+                  <MaterialCommunityIcons name="calculator-variant" size={22} color="#002e75" />
                 </View>
-
-                <View style={styles.summaryRow}>
-                  <View style={styles.rowLabelCol}>
-                    <Ionicons name="call-outline" size={16} color="#0f172a" style={styles.rowIcon} />
-                    <Text style={styles.summaryLabel}>Mobile Number</Text>
-                  </View>
-                  <Text style={styles.summaryColon}>:</Text>
-                  <Text style={styles.summaryValue}>+91 {mobileNumber}</Text>
-                </View>
-
-                <View style={styles.summaryRow}>
-                  <View style={styles.rowLabelCol}>
-                    <MaterialCommunityIcons name="home-city-outline" size={16} color="#0f172a" style={styles.rowIcon} />
-                    <Text style={styles.summaryLabel}>Property Category</Text>
-                  </View>
-                  <Text style={styles.summaryColon}>:</Text>
-                  <Text style={styles.summaryValue}>{propertyType}</Text>
-                </View>
-
-                <View style={styles.summaryRow}>
-                  <View style={styles.rowLabelCol}>
-                    <Ionicons name="location-outline" size={16} color="#0f172a" style={styles.rowIcon} />
-                    <Text style={styles.summaryLabel}>Location</Text>
-                  </View>
-                  <Text style={styles.summaryColon}>:</Text>
-                  <Text style={styles.summaryValue}>{propertyLocation}</Text>
-                </View>
-
-                <View style={styles.summaryRow}>
-                  <View style={styles.rowLabelCol}>
-                    <MaterialCommunityIcons name="tag-outline" size={16} color="#0f172a" style={styles.rowIcon} />
-                    <Text style={styles.summaryLabel}>Valuation</Text>
-                  </View>
-                  <Text style={styles.summaryColon}>:</Text>
-                  <Text style={styles.summaryValue}>{marketValuation}</Text>
-                </View>
-
-                <View style={styles.summaryRow}>
-                  <View style={styles.rowLabelCol}>
-                    <MaterialCommunityIcons name="currency-inr" size={16} color="#0f172a" style={styles.rowIcon} />
-                    <Text style={styles.summaryLabel}>Required LAP</Text>
-                  </View>
-                  <Text style={styles.summaryColon}>:</Text>
-                  <Text style={styles.summaryValueHighlight}>{requiredLoanAmount}</Text>
-                </View>
-
-                <View style={styles.summaryRow}>
-                  <View style={styles.rowLabelCol}>
-                    <MaterialCommunityIcons name="bank-outline" size={16} color="#0f172a" style={styles.rowIcon} />
-                    <Text style={styles.summaryLabel}>Bank Account</Text>
-                  </View>
-                  <Text style={styles.summaryColon}>:</Text>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
-                    {bankAccount ? <BankLogo bank={bankAccount} width={18} height={18} /> : null}
-                    <Text style={styles.summaryValue} numberOfLines={1} ellipsizeMode="tail">
-                      {bankAccount || 'Primary Bank'}
-                    </Text>
-                  </View>
-                </View>
-
-                <View style={styles.summaryRow}>
-                  <View style={styles.rowLabelCol}>
-                    <Ionicons name="calendar-outline" size={16} color="#0f172a" style={styles.rowIcon} />
-                    <Text style={styles.summaryLabel}>Tenure</Text>
-                  </View>
-                  <Text style={styles.summaryColon}>:</Text>
-                  <Text style={styles.summaryValue}>{loanTenure}</Text>
+                <View style={styles.stepHeaderTextCol}>
+                  <Text style={styles.stepHeaderTitle}>Step 3 – Income & LAP Terms</Text>
+                  <Text style={styles.stepHeaderSubtitle}>Set loan quantum, tenure, and repayment bank</Text>
                 </View>
               </View>
-            </View>
 
-            {/* Uploaded Documents Grid (7/7) */}
-            <View style={styles.docsSummaryCard}>
-              <View style={styles.docsSummaryHeader}>
-                <View style={styles.docsSummaryTitleRow}>
-                  <MaterialCommunityIcons name="file-check-outline" size={18} color="#004aad" />
-                  <Text style={styles.docsSummaryTitle}>Uploaded Title & Financials ({uploadedCount}/{totalDocsCount})</Text>
+              {/* Occupation Type */}
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>Borrower Occupation <Text style={styles.asterisk}>*</Text></Text>
+                <View style={styles.segmentRow}>
+                  <TouchableOpacity
+                    style={[
+                      styles.segmentButton,
+                      occupationType === 'Self-Employed / Business' && styles.segmentButtonActive,
+                    ]}
+                    onPress={() => setOccupationType('Self-Employed / Business')}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons
+                      name={occupationType === 'Self-Employed / Business' ? 'radio-button-on' : 'radio-button-off'}
+                      size={16}
+                      color={occupationType === 'Self-Employed / Business' ? '#004aad' : '#94a3b8'}
+                    />
+                    <Text
+                      style={[
+                        styles.segmentButtonText,
+                        occupationType === 'Self-Employed / Business' && styles.segmentButtonTextActive,
+                      ]}
+                    >
+                      Business / Professional
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[
+                      styles.segmentButton,
+                      occupationType === 'Salaried' && styles.segmentButtonActive,
+                    ]}
+                    onPress={() => setOccupationType('Salaried')}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons
+                      name={occupationType === 'Salaried' ? 'radio-button-on' : 'radio-button-off'}
+                      size={16}
+                      color={occupationType === 'Salaried' ? '#004aad' : '#94a3b8'}
+                    />
+                    <Text
+                      style={[
+                        styles.segmentButtonText,
+                        occupationType === 'Salaried' && styles.segmentButtonTextActive,
+                      ]}
+                    >
+                      Salaried Individual
+                    </Text>
+                  </TouchableOpacity>
                 </View>
+              </View>
+
+              {/* Monthly Income & Loan Purpose Row */}
+              <View style={styles.rowTwoCols}>
+                <View style={[styles.fieldGroup, { flex: 1, marginRight: 8 }]}>
+                  <Text style={styles.fieldLabel}>Monthly Income <Text style={styles.asterisk}>*</Text></Text>
+                  <TouchableOpacity
+                    style={styles.dropdownPickerBox}
+                    onPress={() => setShowIncomeModal(true)}
+                    activeOpacity={0.8}
+                  >
+                    <View style={styles.inputIconBox}>
+                      <MaterialCommunityIcons name="wallet-outline" size={18} color="#64748b" />
+                    </View>
+                    <Text style={styles.dropdownPickerText} numberOfLines={1}>{monthlyIncome}</Text>
+                    <Ionicons name="chevron-down" size={14} color="#64748b" />
+                  </TouchableOpacity>
+                  {monthlyIncome === 'Custom' && (
+                    <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customIncome} onChangeText={(t) => setCustomIncome(t.replace(/\D/g, ''))} placeholder="Enter monthly income (₹)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
+                  )}
+                </View>
+
+                <View style={[styles.fieldGroup, { flex: 1, marginLeft: 8 }]}>
+                  <Text style={styles.fieldLabel}>Loan Purpose</Text>
+                  <TouchableOpacity
+                    style={styles.dropdownPickerBox}
+                    onPress={() => setShowPurposeModal(true)}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.dropdownPickerText} numberOfLines={1}>{lapPurpose}</Text>
+                    <Ionicons name="chevron-down" size={14} color="#64748b" />
+                  </TouchableOpacity>
+                  {lapPurpose === 'Custom' && (
+                    <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customPurpose} onChangeText={setCustomPurpose} placeholder="Enter custom purpose" placeholderTextColor="#94a3b8" />
+                  )}
+                </View>
+              </View>
+
+              {/* Required Loan Amount */}
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>
+                  Required Mortgage Loan Amount (Up to 65% of Valuation) <Text style={styles.asterisk}>*</Text>
+                </Text>
                 <TouchableOpacity
-                  style={styles.editAddButton}
-                  onPress={() => setCurrentStep(4)}
+                  style={styles.dropdownPickerBox}
+                  onPress={() => setShowAmountModal(true)}
                   activeOpacity={0.8}
                 >
-                  <Feather name="edit-2" size={13} color="#004aad" />
-                  <Text style={styles.editAddButtonText}>Edit / Add</Text>
+                  <View style={styles.inputIconBox}>
+                    <MaterialCommunityIcons name="currency-inr" size={20} color="#64748b" />
+                  </View>
+                  <Text style={styles.dropdownPickerTextHighlight}>{requiredLoanAmount}</Text>
+                  <Ionicons name="chevron-down" size={16} color="#64748b" />
+                </TouchableOpacity>
+                {requiredLoanAmount === 'Custom' && (
+                  <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customLoanAmount} onChangeText={(t) => setCustomLoanAmount(t.replace(/\D/g, ''))} placeholder="Enter custom loan amount (₹)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
+                )}
+              </View>
+
+              {/* Tenure & Operating Bank Row */}
+              <View style={styles.rowTwoCols}>
+                <View style={[styles.fieldGroup, { flex: 1, marginRight: 8 }]}>
+                  <Text style={styles.fieldLabel}>Tenure <Text style={styles.asterisk}>*</Text></Text>
+                  <TouchableOpacity
+                    style={styles.dropdownPickerBox}
+                    onPress={() => setShowTenureModal(true)}
+                    activeOpacity={0.8}
+                  >
+                    <View style={styles.inputIconBox}>
+                      <Ionicons name="calendar-outline" size={18} color="#64748b" />
+                    </View>
+                    <Text style={styles.dropdownPickerText} numberOfLines={1}>{loanTenure}</Text>
+                    <Ionicons name="chevron-down" size={14} color="#64748b" />
+                  </TouchableOpacity>
+                  {loanTenure === 'Custom' && (
+                    <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customTenure} onChangeText={(t) => setCustomTenure(t.replace(/\D/g, '').slice(0, 3))} placeholder="Tenure (months)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
+                  )}
+                </View>
+
+                <View style={[styles.fieldGroup, { flex: 1, marginLeft: 8 }]}>
+                  <Text style={styles.fieldLabel}>Operating Bank</Text>
+                  <TouchableOpacity
+                    style={styles.dropdownPickerBox}
+                    onPress={() => setShowBankModal(true)}
+                    activeOpacity={0.8}
+                  >
+                    <View style={styles.inputIconBox}>
+                      {bankAccount ? (
+                        <BankLogo bank={bankAccount} width={20} height={20} />
+                      ) : (
+                        <MaterialCommunityIcons name="bank" size={18} color="#64748b" />
+                      )}
+                    </View>
+                    <Text style={styles.dropdownPickerText} numberOfLines={1}>{bankAccount}</Text>
+                    <Ionicons name="chevron-down" size={14} color="#64748b" />
+                  </TouchableOpacity>
+                  {bankAccount === 'Custom' && (
+                    <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customBank} onChangeText={setCustomBank} placeholder="Enter bank name" placeholderTextColor="#94a3b8" />
+                  )}
+                </View>
+              </View>
+
+              {/* Action Buttons */}
+              <View style={styles.dualButtonRow}>
+                <TouchableOpacity
+                  style={styles.backStepButton}
+                  onPress={() => setCurrentStep(2)}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons name="arrow-back" size={18} color="#002e75" />
+                  <Text style={styles.backStepButtonText}>Back</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.primaryActionButton}
+                  onPress={handleStep3Continue}
+                  activeOpacity={0.85}
+                >
+                  <Text style={styles.primaryActionButtonText}>Continue to Documents</Text>
+                  <Ionicons name="arrow-forward" size={18} color="#002e75" />
                 </TouchableOpacity>
               </View>
-
-              <View style={styles.docsGrid}>
-                <View style={styles.docGridCol}>
-                  <View style={styles.docCheckItem}>
-                    <MaterialCommunityIcons name="card-account-details-outline" size={16} color="#334155" />
-                    <Text style={styles.docCheckText}>
-                      Borrower PAN <Text style={styles.mandatoryBadge}>(Mandatory)</Text>
-                    </Text>
-                    <Ionicons
-                      name={uploadedDocs.panCard ? 'checkmark-circle' : 'alert-circle'}
-                      size={16}
-                      color={uploadedDocs.panCard ? '#16a34a' : '#94a3b8'}
-                      style={styles.checkIconEnd}
-                    />
-                  </View>
-
-                  <View style={styles.docCheckItem}>
-                    <MaterialCommunityIcons name="card-account-details" size={16} color="#334155" />
-                    <Text style={styles.docCheckText}>
-                      Borrower Aadhaar <Text style={styles.mandatoryBadge}>(Mandatory)</Text>
-                    </Text>
-                    <Ionicons
-                      name={uploadedDocs.aadhaarCard ? 'checkmark-circle' : 'alert-circle'}
-                      size={16}
-                      color={uploadedDocs.aadhaarCard ? '#16a34a' : '#94a3b8'}
-                      style={styles.checkIconEnd}
-                    />
-                  </View>
-
-                  <View style={styles.docCheckItem}>
-                    <Ionicons name="home-outline" size={16} color="#334155" />
-                    <Text style={styles.docCheckText}>Title Deed Chain</Text>
-                    <Ionicons
-                      name={uploadedDocs.propertyTitleDeed ? 'checkmark-circle' : 'alert-circle'}
-                      size={16}
-                      color={uploadedDocs.propertyTitleDeed ? '#16a34a' : '#94a3b8'}
-                      style={styles.checkIconEnd}
-                    />
-                  </View>
-
-                  <View style={styles.docCheckItem}>
-                    <MaterialCommunityIcons name="floor-plan" size={16} color="#334155" />
-                    <Text style={styles.docCheckText}>Sanctioned Plan</Text>
-                    <Ionicons
-                      name={uploadedDocs.sanctionPlanTaxReceipt ? 'checkmark-circle' : 'alert-circle'}
-                      size={16}
-                      color={uploadedDocs.sanctionPlanTaxReceipt ? '#16a34a' : '#94a3b8'}
-                      style={styles.checkIconEnd}
-                    />
-                  </View>
-                </View>
-
-                <View style={styles.docGridCol}>
-                  <View style={styles.docCheckItem}>
-                    <MaterialCommunityIcons name="file-chart-outline" size={16} color="#334155" />
-                    <Text style={styles.docCheckText}>ITR & Income Proof</Text>
-                    <Ionicons
-                      name={uploadedDocs.incomeProofItrSlips ? 'checkmark-circle' : 'alert-circle'}
-                      size={16}
-                      color={uploadedDocs.incomeProofItrSlips ? '#16a34a' : '#94a3b8'}
-                      style={styles.checkIconEnd}
-                    />
-                  </View>
-
-                  <View style={styles.docCheckItem}>
-                    <MaterialCommunityIcons name="bank-transfer" size={16} color="#334155" />
-                    <Text style={styles.docCheckText}>Bank Statements (12M)</Text>
-                    <Ionicons
-                      name={uploadedDocs.bankStatements ? 'checkmark-circle' : 'alert-circle'}
-                      size={16}
-                      color={uploadedDocs.bankStatements ? '#16a34a' : '#94a3b8'}
-                      style={styles.checkIconEnd}
-                    />
-                  </View>
-
-                  <View style={styles.docCheckItem}>
-                    <Ionicons name="image-outline" size={16} color="#334155" />
-                    <Text style={styles.docCheckText}>Property Photo</Text>
-                    <Ionicons
-                      name={uploadedDocs.photograph ? 'checkmark-circle' : 'alert-circle'}
-                      size={16}
-                      color={uploadedDocs.photograph ? '#16a34a' : '#94a3b8'}
-                      style={styles.checkIconEnd}
-                    />
-                  </View>
-                </View>
-              </View>
             </View>
+          )}
 
-            {/* Legal Confirmation Checkbox */}
-            <TouchableOpacity
-              style={styles.declarationRow}
-              onPress={() => setIsFinalConfirmed(!isFinalConfirmed)}
-              activeOpacity={0.8}
-            >
-              <View style={[styles.finalCheckbox, isFinalConfirmed && styles.finalCheckboxChecked]}>
-                {isFinalConfirmed && <Ionicons name="checkmark" size={16} color="#ffffff" />}
-              </View>
-              <Text style={styles.declarationText}>
-                I hereby declare that the property details, title status, and income proofs provided are genuine and unencumbered.
-                I authorize <Text style={styles.declarationBold}>Loan Point</Text> to arrange legal & technical evaluation with partner banks.
-              </Text>
-            </TouchableOpacity>
-
-            {/* Bottom Actions */}
-            <View style={styles.dualButtonRow}>
-              <TouchableOpacity
-                style={styles.backStepButton}
-                onPress={() => setCurrentStep(4)}
-                disabled={isSubmitting}
-                activeOpacity={0.8}
-              >
-                <Ionicons name="arrow-back" size={18} color="#002e75" />
-                <Text style={styles.backStepButtonText}>Back</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.submitBigButton, isSubmitting && styles.submitBigButtonDisabled]}
-                onPress={handleFinalSubmit}
-                disabled={isSubmitting}
-                activeOpacity={0.85}
-              >
-                {isSubmitting ? (
-                  <ActivityIndicator size="small" color="#002e75" />
-                ) : (
-                  <>
-                    <Text style={styles.submitBigButtonText}>Submit Application</Text>
-                    <Ionicons name="arrow-forward" size={18} color="#002e75" />
-                  </>
-                )}
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
-
-        {/* ---------------- POST-SUBMIT SUCCESS VIEW ---------------- */}
-        {submittedApp && (
-          <View style={styles.successScreenWrapper}>
-            <View style={styles.successCard}>
-              <View style={styles.successCelebrationBadge}>
-                <Ionicons name="checkmark" size={38} color="#ffffff" />
-              </View>
-
-              <Text style={styles.successCardTitle}>Application Submitted Successfully!</Text>
-              <Text style={styles.successCardSubtitle}>
-                Thank you for choosing Loan Point. Your Mortgage Loan (LAP) application has been received.
-              </Text>
-
-              {/* ID & Date Pill Cards */}
-              <View style={styles.applicationIdPillRow}>
-                <View style={styles.appIdBox}>
-                  <View style={styles.appIdIconWrap}>
-                    <MaterialCommunityIcons name="file-document-outline" size={20} color="#004aad" />
-                  </View>
-                  <View style={styles.appIdTextWrap}>
-                    <Text style={styles.appIdLabel}>Application ID</Text>
-                    <Text style={styles.appIdValue} numberOfLines={1} ellipsizeMode="tail">
-                      {submittedApp.id}
-                    </Text>
-                  </View>
+          {/* ---------------- STEP 4: Documents Section (Exact Reference Layout) ---------------- */}
+          {currentStep === 4 && !submittedApp && (
+            <View style={styles.cardContainer}>
+              {/* Header: Step 4 – Upload Documents */}
+              <View style={styles.step4BannerHeader}>
+                <View style={styles.step4UploadIconBox}>
+                  <Feather name="upload" size={26} color="#000000" />
                 </View>
-
-                <View style={styles.appIdBox}>
-                  <View style={styles.appIdIconWrap}>
-                    <Ionicons name="calendar-outline" size={20} color="#004aad" />
-                  </View>
-                  <View style={styles.appIdTextWrap}>
-                    <Text style={styles.appIdLabel}>Submitted On</Text>
-                    <Text style={styles.appIdDateValue} numberOfLines={1} ellipsizeMode="tail">
-                      {submittedDateString || 'Today'}
-                    </Text>
-                  </View>
-                </View>
-              </View>
-
-              {/* 4-Step Lifecycle Tracker */}
-              <View style={styles.lifecycleTrackerRow}>
-                <View style={styles.lifecycleNode}>
-                  <View style={[styles.lifecycleCircle, styles.lifecycleCircleCompleted]}>
-                    <Ionicons name="checkmark" size={16} color="#ffffff" />
-                  </View>
-                  <Text style={[styles.lifecycleLabel, styles.lifecycleLabelActive]}>Application Received</Text>
-                </View>
-
-                <View style={styles.lifecycleConnector} />
-
-                <View style={styles.lifecycleNode}>
-                  <View style={styles.lifecycleCircle}>
-                    <MaterialCommunityIcons name="shield-search" size={16} color="#64748b" />
-                  </View>
-                  <Text style={styles.lifecycleLabel}>Legal Title Search</Text>
-                </View>
-
-                <View style={styles.lifecycleConnector} />
-
-                <View style={styles.lifecycleNode}>
-                  <View style={styles.lifecycleCircle}>
-                    <MaterialCommunityIcons name="home-analytics" size={16} color="#64748b" />
-                  </View>
-                  <Text style={styles.lifecycleLabel}>Technical Valuation</Text>
-                </View>
-
-                <View style={styles.lifecycleConnector} />
-
-                <View style={styles.lifecycleNode}>
-                  <View style={styles.lifecycleCircle}>
-                    <MaterialCommunityIcons name="handshake-outline" size={16} color="#64748b" />
-                  </View>
-                  <Text style={styles.lifecycleLabel}>Sanction & Loan</Text>
-                </View>
-              </View>
-
-              {/* Relationship Manager Card */}
-              <View style={styles.rmCard}>
-                <View style={styles.rmAvatarFrame}>
-                  <Image
-                    source={require('../../../assets/logo/arvind_patil.png')}
-                    style={styles.rmImage}
-                    resizeMode="cover"
-                  />
-                </View>
-
-                <View style={styles.rmInfoCol}>
-                  <Text style={styles.rmRoleLabel}>Your Relationship Manager</Text>
-                  <Text style={styles.rmName}>Arvind Patil</Text>
-                  <View style={styles.rmPhoneRow}>
-                    <Ionicons name="call" size={14} color="#16a34a" />
-                    <Text style={styles.rmPhoneNumber}>+91 95455 55999</Text>
-                  </View>
-                </View>
-
-                <View style={styles.rmActionCol}>
-                  <TouchableOpacity
-                    style={styles.rmCallBtn}
-                    onPress={() => Linking.openURL('tel:9545555999').catch(() => {})}
-                    activeOpacity={0.8}
-                  >
-                    <Ionicons name="call" size={14} color="#002e75" />
-                    <Text style={styles.rmCallBtnText}>Call Now</Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={styles.rmWhatsappBtn}
-                    onPress={() => {
-                      const msg = encodeURIComponent(
-                        `Hello Arvind Patil, I submitted Mortgage Loan Application ${submittedApp.id} for property in ${propertyLocation}. Please assist.`
-                      );
-                      Linking.openURL(`https://api.whatsapp.com/send?phone=919545555999&text=${msg}`).catch(() => {});
-                    }}
-                    activeOpacity={0.8}
-                  >
-                    <Ionicons name="logo-whatsapp" size={14} color="#ffffff" />
-                    <Text style={styles.rmWhatsappBtnText}>WhatsApp</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-
-              {/* What's Next */}
-              <View style={styles.whatsNextCard}>
-                <View style={styles.whatsNextBellWrap}>
-                  <MaterialCommunityIcons name="bell-ring-outline" size={22} color="#f59e0b" />
-                </View>
-                <View style={styles.whatsNextTextWrap}>
-                  <Text style={styles.whatsNextTitle}>What's Next?</Text>
-                  <Text style={styles.whatsNextDesc}>
-                    Our mortgage advocate will coordinate technical inspection and search the 13-year property index title deeds for expedited bank approval.
+                <View style={styles.step4BannerTextCol}>
+                  <Text style={styles.step4BannerTitle}>Step 4 – Upload Documents</Text>
+                  <Text style={styles.step4BannerSubtitle}>
+                    Upload clear and valid mortgage property documents for faster loan approval
                   </Text>
                 </View>
               </View>
 
-              {/* Success Action Buttons */}
-              <View style={styles.successActionsRow}>
+              {/* Document List (7 Rows) */}
+              <View style={styles.docListContainer}>
+                {/* Row 1: PAN Card (Mandatory) */}
+                <LoanDocItemRow
+                  title="Borrower PAN Card"
+                  subtitle="Copy of Borrower PAN Card (Front Side)"
+                  isMandatory
+                  iconNode={
+                    <View style={styles.panBadgeFrame}>
+                      <Text style={styles.panBadgeText}>PAN</Text>
+                      <View style={styles.panBadgeLines}>
+                        <View style={styles.panBadgeLine} />
+                        <View style={[styles.panBadgeLine, { width: '60%' }]} />
+                      </View>
+                    </View>
+                  }
+                  uploadedDoc={findUserDocument(user, 'pan_card', ['pan'])}
+                  onView={handleViewDocument}
+                  onUploadOrReupload={() => handleUploadOrReuploadDoc('pan_card', 'PAN Card', 'Identity Proof')}
+                />
+                <View style={styles.docRowDivider} />
+
+                {/* Row 2: Aadhaar Card (Mandatory) */}
+                <LoanDocItemRow
+                  title="Borrower Aadhaar Card"
+                  subtitle="Front & Back (Both Sides)"
+                  isMandatory
+                  iconNode={
+                    <View style={styles.aadhaarBadgeFrame}>
+                      <Ionicons name="sunny-outline" size={14} color="#dc2626" />
+                      <Text style={styles.aadhaarBadgeText}>AADHAAR</Text>
+                    </View>
+                  }
+                  uploadedDoc={findUserDocument(user, 'aadhaar_card', ['aadhaar', 'uidai'])}
+                  onView={handleViewDocument}
+                  onUploadOrReupload={() => handleUploadOrReuploadDoc('aadhaar_card', 'Aadhaar Card', 'Identity Proof')}
+                />
+                <View style={styles.docRowDivider} />
+
+                {/* Row 3: Registered Title Deed Chain */}
+                <LoanDocItemRow
+                  title="Registered Title Deed Chain"
+                  subtitle="Sale Deed / Conveyance Deed / Gift Deed of the property"
+                  isMandatory
+                  iconNode={
+                    <View style={styles.docRoundIconWrap}>
+                      <MaterialCommunityIcons name="file-certificate-outline" size={24} color="#002e75" />
+                    </View>
+                  }
+                  uploadedDoc={findUserDocument(user, 'property_title_deed', ['title deed', 'sale deed', 'deed', 'property'])}
+                  onView={handleViewDocument}
+                  onUploadOrReupload={() => handleUploadOrReuploadDoc('property_title_deed', 'Title Deed', 'Property Document')}
+                />
+                <View style={styles.docRowDivider} />
+
+                {/* Row 4: Sanctioned Plan & Municipal Tax Receipt */}
+                <LoanDocItemRow
+                  title="Sanctioned Plan & Municipal Tax Receipt"
+                  subtitle="Approved building blueprint & latest paid property tax receipt"
+                  iconNode={
+                    <View style={styles.docRoundIconWrap}>
+                      <MaterialCommunityIcons name="home-city-outline" size={24} color="#002e75" />
+                    </View>
+                  }
+                  uploadedDoc={findUserDocument(user, 'sanction_plan_tax_receipt', ['sanction', 'blueprint', 'tax receipt', 'municipal'])}
+                  onView={handleViewDocument}
+                  onUploadOrReupload={() => handleUploadOrReuploadDoc('sanction_plan_tax_receipt', 'Sanctioned Plan & Tax Receipt', 'Property Document')}
+                />
+                <View style={styles.docRowDivider} />
+
+                {/* Row 5: Income Proof */}
+                <LoanDocItemRow
+                  title="Income Proof (ITR / Salary Slips)"
+                  subtitle="Last 3 years ITR with computation or 6 months salary slips"
+                  iconNode={
+                    <View style={styles.docRoundIconWrap}>
+                      <MaterialCommunityIcons name="file-document-outline" size={24} color="#002e75" />
+                    </View>
+                  }
+                  uploadedDoc={findUserDocument(user, 'salary_slips', ['salary', 'payslip', 'itr', 'income'])}
+                  onView={handleViewDocument}
+                  onUploadOrReupload={() => handleUploadOrReuploadDoc('salary_slips', 'Income Proof', 'Income Proof')}
+                />
+                <View style={styles.docRowDivider} />
+
+                {/* Row 6: Bank Statements */}
+                <LoanDocItemRow
+                  title="Bank Statements (Last 12 Months)"
+                  subtitle="Operating savings / current account statements (PDF)"
+                  iconNode={
+                    <View style={styles.docRoundIconWrap}>
+                      <MaterialCommunityIcons name="bank" size={24} color="#002e75" />
+                    </View>
+                  }
+                  uploadedDoc={findUserDocument(user, 'bank_statement', ['statement', 'passbook'])}
+                  onView={handleViewDocument}
+                  onUploadOrReupload={() => handleUploadOrReuploadDoc('bank_statement', 'Bank Statement', 'Income Proof')}
+                />
+                <View style={styles.docRowDivider} />
+
+                {/* Row 7: Property Elevation Photograph */}
+                <LoanDocItemRow
+                  title="Property Elevation Photograph"
+                  subtitle="Front view exterior & interior photograph of mortgaged property"
+                  iconNode={
+                    <View style={styles.docRoundIconWrap}>
+                      <Ionicons name="image-outline" size={24} color="#002e75" />
+                    </View>
+                  }
+                  uploadedDoc={findUserDocument(user, 'property_photo', ['property photo', 'elevation', 'photo'])}
+                  onView={handleViewDocument}
+                  onUploadOrReupload={() => handleUploadOrReuploadDoc('property_photo', 'Property Elevation Photo', 'Property Document')}
+                />
+              </View>
+
+              {/* Bottom 100% Safe & Secure Card */}
+              <View style={styles.safeSecureCard}>
+                <View style={styles.shieldIconWrap}>
+                  <MaterialCommunityIcons name="shield-check" size={28} color="#16a34a" />
+                </View>
+                <View style={styles.safeSecureTextCol}>
+                  <Text style={styles.safeSecureTitle}>Your documents are 100% safe & secure</Text>
+                  <Text style={styles.safeSecureDesc}>
+                    We use bank-level encryption and share your documents only with our lending partners for loan processing.
+                  </Text>
+                </View>
+              </View>
+
+              {/* Action Buttons */}
+              <View style={styles.dualButtonRow}>
                 <TouchableOpacity
-                  style={styles.goHomeBtn}
-                  onPress={onCancel}
+                  style={styles.backStepButton}
+                  onPress={() => setCurrentStep(3)}
                   activeOpacity={0.8}
                 >
-                  <Ionicons name="home-outline" size={18} color="#002e75" />
-                  <Text style={styles.goHomeBtnText}>Go to Home</Text>
+                  <Ionicons name="arrow-back" size={18} color="#000000" />
+                  <Text style={styles.backStepButtonText}>Back</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={styles.trackAppBtn}
-                  onPress={() => onSuccess(submittedApp)}
+                  style={styles.primaryActionButton}
+                  onPress={handleStep4Continue}
                   activeOpacity={0.85}
                 >
-                  <MaterialCommunityIcons name="file-search-outline" size={18} color="#002e75" />
-                  <Text style={styles.trackAppBtnText}>Track My Application</Text>
+                  <Text style={styles.primaryActionButtonText}>Submit Application</Text>
+                  <Ionicons name="arrow-forward" size={18} color="#000000" />
                 </TouchableOpacity>
               </View>
             </View>
-          </View>
-        )}
-      </ScrollView>
+          )}
+
+          {/* ---------------- STEP 5: Review & Submit ---------------- */}
+          {currentStep === 5 && !submittedApp && (
+            <View style={styles.cardContainer}>
+              <View style={styles.stepHeaderRow}>
+                <View style={styles.stepHeaderIconBox}>
+                  <MaterialCommunityIcons name="file-document-edit-outline" size={24} color="#002e75" />
+                </View>
+                <View style={styles.stepHeaderTextCol}>
+                  <Text style={styles.stepHeaderTitle}>Step 5 – Submit Application</Text>
+                  <Text style={styles.stepHeaderSubtitle}>
+                    Please review your mortgage loan application details and submit.
+                  </Text>
+                </View>
+              </View>
+
+              {/* Summary Card */}
+              <View style={styles.summaryCard}>
+                <View style={styles.summaryCardHeader}>
+                  <Text style={styles.summaryCardTitle}>Application Summary</Text>
+                  <TouchableOpacity
+                    style={styles.editButtonPill}
+                    onPress={() => setCurrentStep(1)}
+                    activeOpacity={0.8}
+                  >
+                    <Feather name="edit-2" size={14} color="#004aad" />
+                    <Text style={styles.editButtonText}>Edit</Text>
+                  </TouchableOpacity>
+                </View>
+
+                <View style={styles.summaryTable}>
+                  <View style={styles.summaryRow}>
+                    <View style={styles.rowLabelCol}>
+                      <Ionicons name="person-outline" size={16} color="#0f172a" style={styles.rowIcon} />
+                      <Text style={styles.summaryLabel}>Property Owner</Text>
+                    </View>
+                    <Text style={styles.summaryColon}>:</Text>
+                    <Text style={styles.summaryValue}>{fullName}</Text>
+                  </View>
+
+                  <View style={styles.summaryRow}>
+                    <View style={styles.rowLabelCol}>
+                      <Ionicons name="call-outline" size={16} color="#0f172a" style={styles.rowIcon} />
+                      <Text style={styles.summaryLabel}>Mobile Number</Text>
+                    </View>
+                    <Text style={styles.summaryColon}>:</Text>
+                    <Text style={styles.summaryValue}>+91 {mobileNumber}</Text>
+                  </View>
+
+                  <View style={styles.summaryRow}>
+                    <View style={styles.rowLabelCol}>
+                      <MaterialCommunityIcons name="home-city-outline" size={16} color="#0f172a" style={styles.rowIcon} />
+                      <Text style={styles.summaryLabel}>Property Category</Text>
+                    </View>
+                    <Text style={styles.summaryColon}>:</Text>
+                    <Text style={styles.summaryValue}>{propertyType}</Text>
+                  </View>
+
+                  <View style={styles.summaryRow}>
+                    <View style={styles.rowLabelCol}>
+                      <Ionicons name="location-outline" size={16} color="#0f172a" style={styles.rowIcon} />
+                      <Text style={styles.summaryLabel}>Location</Text>
+                    </View>
+                    <Text style={styles.summaryColon}>:</Text>
+                    <Text style={styles.summaryValue}>{propertyLocation}</Text>
+                  </View>
+
+                  <View style={styles.summaryRow}>
+                    <View style={styles.rowLabelCol}>
+                      <MaterialCommunityIcons name="tag-outline" size={16} color="#0f172a" style={styles.rowIcon} />
+                      <Text style={styles.summaryLabel}>Valuation</Text>
+                    </View>
+                    <Text style={styles.summaryColon}>:</Text>
+                    <Text style={styles.summaryValue}>{marketValuation}</Text>
+                  </View>
+
+                  <View style={styles.summaryRow}>
+                    <View style={styles.rowLabelCol}>
+                      <MaterialCommunityIcons name="currency-inr" size={16} color="#0f172a" style={styles.rowIcon} />
+                      <Text style={styles.summaryLabel}>Required LAP</Text>
+                    </View>
+                    <Text style={styles.summaryColon}>:</Text>
+                    <Text style={styles.summaryValueHighlight}>{requiredLoanAmount}</Text>
+                  </View>
+
+                  <View style={styles.summaryRow}>
+                    <View style={styles.rowLabelCol}>
+                      <MaterialCommunityIcons name="bank-outline" size={16} color="#0f172a" style={styles.rowIcon} />
+                      <Text style={styles.summaryLabel}>Bank Account</Text>
+                    </View>
+                    <Text style={styles.summaryColon}>:</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
+                      {bankAccount ? <BankLogo bank={bankAccount} width={18} height={18} /> : null}
+                      <Text style={styles.summaryValue} numberOfLines={1} ellipsizeMode="tail">
+                        {bankAccount || 'Primary Bank'}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.summaryRow}>
+                    <View style={styles.rowLabelCol}>
+                      <Ionicons name="calendar-outline" size={16} color="#0f172a" style={styles.rowIcon} />
+                      <Text style={styles.summaryLabel}>Tenure</Text>
+                    </View>
+                    <Text style={styles.summaryColon}>:</Text>
+                    <Text style={styles.summaryValue}>{loanTenure}</Text>
+                  </View>
+                </View>
+              </View>
+
+              {/* Uploaded Documents Grid (7/7) */}
+              <View style={styles.docsSummaryCard}>
+                <View style={styles.docsSummaryHeader}>
+                  <View style={styles.docsSummaryTitleRow}>
+                    <MaterialCommunityIcons name="file-check-outline" size={18} color="#004aad" />
+                    <Text style={styles.docsSummaryTitle}>Uploaded Title & Financials ({uploadedCount}/{totalDocsCount})</Text>
+                  </View>
+                  <TouchableOpacity
+                    style={styles.editAddButton}
+                    onPress={() => setCurrentStep(4)}
+                    activeOpacity={0.8}
+                  >
+                    <Feather name="edit-2" size={13} color="#004aad" />
+                    <Text style={styles.editAddButtonText}>Edit / Add</Text>
+                  </TouchableOpacity>
+                </View>
+
+                <View style={styles.docsGrid}>
+                  <View style={styles.docGridCol}>
+                    <View style={styles.docCheckItem}>
+                      <MaterialCommunityIcons name="card-account-details-outline" size={16} color="#334155" />
+                      <Text style={styles.docCheckText}>
+                        Borrower PAN <Text style={styles.mandatoryBadge}>(Mandatory)</Text>
+                      </Text>
+                      <Ionicons
+                        name={uploadedDocs.panCard ? 'checkmark-circle' : 'alert-circle'}
+                        size={16}
+                        color={uploadedDocs.panCard ? '#16a34a' : '#94a3b8'}
+                        style={styles.checkIconEnd}
+                      />
+                    </View>
+
+                    <View style={styles.docCheckItem}>
+                      <MaterialCommunityIcons name="card-account-details" size={16} color="#334155" />
+                      <Text style={styles.docCheckText}>
+                        Borrower Aadhaar <Text style={styles.mandatoryBadge}>(Mandatory)</Text>
+                      </Text>
+                      <Ionicons
+                        name={uploadedDocs.aadhaarCard ? 'checkmark-circle' : 'alert-circle'}
+                        size={16}
+                        color={uploadedDocs.aadhaarCard ? '#16a34a' : '#94a3b8'}
+                        style={styles.checkIconEnd}
+                      />
+                    </View>
+
+                    <View style={styles.docCheckItem}>
+                      <Ionicons name="home-outline" size={16} color="#334155" />
+                      <Text style={styles.docCheckText}>Title Deed Chain</Text>
+                      <Ionicons
+                        name={uploadedDocs.propertyTitleDeed ? 'checkmark-circle' : 'alert-circle'}
+                        size={16}
+                        color={uploadedDocs.propertyTitleDeed ? '#16a34a' : '#94a3b8'}
+                        style={styles.checkIconEnd}
+                      />
+                    </View>
+
+                    <View style={styles.docCheckItem}>
+                      <MaterialCommunityIcons name="floor-plan" size={16} color="#334155" />
+                      <Text style={styles.docCheckText}>Sanctioned Plan</Text>
+                      <Ionicons
+                        name={uploadedDocs.sanctionPlanTaxReceipt ? 'checkmark-circle' : 'alert-circle'}
+                        size={16}
+                        color={uploadedDocs.sanctionPlanTaxReceipt ? '#16a34a' : '#94a3b8'}
+                        style={styles.checkIconEnd}
+                      />
+                    </View>
+                  </View>
+
+                  <View style={styles.docGridCol}>
+                    <View style={styles.docCheckItem}>
+                      <MaterialCommunityIcons name="file-chart-outline" size={16} color="#334155" />
+                      <Text style={styles.docCheckText}>ITR & Income Proof</Text>
+                      <Ionicons
+                        name={uploadedDocs.incomeProofItrSlips ? 'checkmark-circle' : 'alert-circle'}
+                        size={16}
+                        color={uploadedDocs.incomeProofItrSlips ? '#16a34a' : '#94a3b8'}
+                        style={styles.checkIconEnd}
+                      />
+                    </View>
+
+                    <View style={styles.docCheckItem}>
+                      <MaterialCommunityIcons name="bank-transfer" size={16} color="#334155" />
+                      <Text style={styles.docCheckText}>Bank Statements (12M)</Text>
+                      <Ionicons
+                        name={uploadedDocs.bankStatements ? 'checkmark-circle' : 'alert-circle'}
+                        size={16}
+                        color={uploadedDocs.bankStatements ? '#16a34a' : '#94a3b8'}
+                        style={styles.checkIconEnd}
+                      />
+                    </View>
+
+                    <View style={styles.docCheckItem}>
+                      <Ionicons name="image-outline" size={16} color="#334155" />
+                      <Text style={styles.docCheckText}>Property Photo</Text>
+                      <Ionicons
+                        name={uploadedDocs.photograph ? 'checkmark-circle' : 'alert-circle'}
+                        size={16}
+                        color={uploadedDocs.photograph ? '#16a34a' : '#94a3b8'}
+                        style={styles.checkIconEnd}
+                      />
+                    </View>
+                  </View>
+                </View>
+              </View>
+
+              {/* Legal Confirmation Checkbox */}
+              <TouchableOpacity
+                style={styles.declarationRow}
+                onPress={() => setIsFinalConfirmed(!isFinalConfirmed)}
+                activeOpacity={0.8}
+              >
+                <View style={[styles.finalCheckbox, isFinalConfirmed && styles.finalCheckboxChecked]}>
+                  {isFinalConfirmed && <Ionicons name="checkmark" size={16} color="#ffffff" />}
+                </View>
+                <Text style={styles.declarationText}>
+                  I hereby declare that the property details, title status, and income proofs provided are genuine and unencumbered.
+                  I authorize <Text style={styles.declarationBold}>Loan Point</Text> to arrange legal & technical evaluation with partner banks.
+                </Text>
+              </TouchableOpacity>
+
+              {/* Bottom Actions */}
+              <View style={styles.dualButtonRow}>
+                <TouchableOpacity
+                  style={styles.backStepButton}
+                  onPress={() => setCurrentStep(4)}
+                  disabled={isSubmitting}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons name="arrow-back" size={18} color="#002e75" />
+                  <Text style={styles.backStepButtonText}>Back</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.submitBigButton, isSubmitting && styles.submitBigButtonDisabled]}
+                  onPress={handleFinalSubmit}
+                  disabled={isSubmitting}
+                  activeOpacity={0.85}
+                >
+                  {isSubmitting ? (
+                    <ActivityIndicator size="small" color="#002e75" />
+                  ) : (
+                    <>
+                      <Text style={styles.submitBigButtonText}>Submit Application</Text>
+                      <Ionicons name="arrow-forward" size={18} color="#002e75" />
+                    </>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
+
+          {/* ---------------- POST-SUBMIT SUCCESS VIEW ---------------- */}
+          {submittedApp && (
+            <View style={styles.successScreenWrapper}>
+              <View style={styles.successCard}>
+                <View style={styles.successCelebrationBadge}>
+                  <Ionicons name="checkmark" size={38} color="#ffffff" />
+                </View>
+
+                <Text style={styles.successCardTitle}>Application Submitted Successfully!</Text>
+                <Text style={styles.successCardSubtitle}>
+                  Thank you for choosing Loan Point. Your Mortgage Loan (LAP) application has been received.
+                </Text>
+
+                {/* ID & Date Pill Cards */}
+                <View style={styles.applicationIdPillRow}>
+                  <View style={styles.appIdBox}>
+                    <View style={styles.appIdIconWrap}>
+                      <MaterialCommunityIcons name="file-document-outline" size={20} color="#004aad" />
+                    </View>
+                    <View style={styles.appIdTextWrap}>
+                      <Text style={styles.appIdLabel}>Application ID</Text>
+                      <Text style={styles.appIdValue} numberOfLines={1} ellipsizeMode="tail">
+                        {submittedApp.id}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.appIdBox}>
+                    <View style={styles.appIdIconWrap}>
+                      <Ionicons name="calendar-outline" size={20} color="#004aad" />
+                    </View>
+                    <View style={styles.appIdTextWrap}>
+                      <Text style={styles.appIdLabel}>Submitted On</Text>
+                      <Text style={styles.appIdDateValue} numberOfLines={1} ellipsizeMode="tail">
+                        {submittedDateString || 'Today'}
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+
+                {/* 4-Step Lifecycle Tracker */}
+                <View style={styles.lifecycleTrackerRow}>
+                  <View style={styles.lifecycleNode}>
+                    <View style={[styles.lifecycleCircle, styles.lifecycleCircleCompleted]}>
+                      <Ionicons name="checkmark" size={16} color="#ffffff" />
+                    </View>
+                    <Text style={[styles.lifecycleLabel, styles.lifecycleLabelActive]}>Application Received</Text>
+                  </View>
+
+                  <View style={styles.lifecycleConnector} />
+
+                  <View style={styles.lifecycleNode}>
+                    <View style={styles.lifecycleCircle}>
+                      <MaterialCommunityIcons name="shield-search" size={16} color="#64748b" />
+                    </View>
+                    <Text style={styles.lifecycleLabel}>Legal Title Search</Text>
+                  </View>
+
+                  <View style={styles.lifecycleConnector} />
+
+                  <View style={styles.lifecycleNode}>
+                    <View style={styles.lifecycleCircle}>
+                      <MaterialCommunityIcons name="home-analytics" size={16} color="#64748b" />
+                    </View>
+                    <Text style={styles.lifecycleLabel}>Technical Valuation</Text>
+                  </View>
+
+                  <View style={styles.lifecycleConnector} />
+
+                  <View style={styles.lifecycleNode}>
+                    <View style={styles.lifecycleCircle}>
+                      <MaterialCommunityIcons name="handshake-outline" size={16} color="#64748b" />
+                    </View>
+                    <Text style={styles.lifecycleLabel}>Sanction & Loan</Text>
+                  </View>
+                </View>
+
+                {/* Relationship Manager Card */}
+                <View style={styles.rmCard}>
+                  <View style={styles.rmAvatarFrame}>
+                    <Image
+                      source={require('../../../assets/logo/arvind_patil.png')}
+                      style={styles.rmImage}
+                      resizeMode="cover"
+                    />
+                  </View>
+
+                  <View style={styles.rmInfoCol}>
+                    <Text style={styles.rmRoleLabel}>Your Relationship Manager</Text>
+                    <Text style={styles.rmName}>Arvind Patil</Text>
+                    <View style={styles.rmPhoneRow}>
+                      <Ionicons name="call" size={14} color="#16a34a" />
+                      <Text style={styles.rmPhoneNumber}>+91 95455 55999</Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.rmActionCol}>
+                    <TouchableOpacity
+                      style={styles.rmCallBtn}
+                      onPress={() => Linking.openURL('tel:9545555999').catch(() => { })}
+                      activeOpacity={0.8}
+                    >
+                      <Ionicons name="call" size={14} color="#002e75" />
+                      <Text style={styles.rmCallBtnText}>Call Now</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={styles.rmWhatsappBtn}
+                      onPress={() => {
+                        const msg = encodeURIComponent(
+                          `Hello Arvind Patil, I submitted Mortgage Loan Application ${submittedApp.id} for property in ${propertyLocation}. Please assist.`
+                        );
+                        Linking.openURL(`https://api.whatsapp.com/send?phone=919545555999&text=${msg}`).catch(() => { });
+                      }}
+                      activeOpacity={0.8}
+                    >
+                      <Ionicons name="logo-whatsapp" size={14} color="#ffffff" />
+                      <Text style={styles.rmWhatsappBtnText}>WhatsApp</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+
+                {/* What's Next */}
+                <View style={styles.whatsNextCard}>
+                  <View style={styles.whatsNextBellWrap}>
+                    <MaterialCommunityIcons name="bell-ring-outline" size={22} color="#f59e0b" />
+                  </View>
+                  <View style={styles.whatsNextTextWrap}>
+                    <Text style={styles.whatsNextTitle}>What's Next?</Text>
+                    <Text style={styles.whatsNextDesc}>
+                      Our mortgage advocate will coordinate technical inspection and search the 13-year property index title deeds for expedited bank approval.
+                    </Text>
+                  </View>
+                </View>
+
+                {/* Success Action Buttons */}
+                <View style={styles.successActionsRow}>
+                  <TouchableOpacity
+                    style={styles.goHomeBtn}
+                    onPress={onCancel}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons name="home-outline" size={18} color="#002e75" />
+                    <Text style={styles.goHomeBtnText}>Go to Home</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={styles.trackAppBtn}
+                    onPress={() => onSuccess(submittedApp)}
+                    activeOpacity={0.85}
+                  >
+                    <MaterialCommunityIcons name="file-search-outline" size={18} color="#002e75" />
+                    <Text style={styles.trackAppBtnText}>Track My Application</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </View>
+          )}
+        </ScrollView>
       </KeyboardAvoidingView>
 
       {/* Calendar Picker Modal for DOB */}
