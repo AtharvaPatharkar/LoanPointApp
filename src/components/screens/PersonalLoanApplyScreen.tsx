@@ -62,7 +62,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
   onCancel,
 }) => {
   // Current step state: 1: Basic Details, 2: Employment, 3: Loan Details, 4: Documents, 5: Submit
-  const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5>(1);
+  const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5 | 6>(1);
   const [step1SavedData, setStep1SavedData] = useState<LoanStep1Data | null>(null);
 
   // Check previous application for this loan type
@@ -686,10 +686,11 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
 
   const stepsList = [
     { num: 1, label: 'Basic Details' },
-    { num: 2, label: 'Employment' },
-    { num: 3, label: 'Loan Details' },
-    { num: 4, label: 'Documents' },
-    { num: 5, label: 'Submit' },
+    { num: 2, label: 'User KYC' },
+    { num: 3, label: 'Employment' },
+    { num: 4, label: 'Loan Details' },
+    { num: 5, label: 'Documents' },
+    { num: 6, label: 'Submit' },
   ];
 
   return (
@@ -874,7 +875,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
           </View>
         )}
 
-        {false && currentStep === 2 && (
+        {currentStep === 3 && (
           <>
             <View style={styles.formCard}>
               <View style={styles.reqHeaderRow}>
@@ -2543,7 +2544,8 @@ const styles = StyleSheet.create({
   },
   stepItem: {
     alignItems: 'center',
-    width: 58,
+    flex: 1,
+    minWidth: 0,
   },
   stepCircle: {
     width: 28,

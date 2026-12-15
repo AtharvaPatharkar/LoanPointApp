@@ -27,6 +27,8 @@ import { BankLogo } from '../common/BankLogo';
 import { isUserDocUploaded, getUserIncomeFormatted, getUserEmploymentType, findUserDocument, getLatestApplicationForType, parseApplicationPurposeData } from '../../utils/formPreFill';
 import { LoanDocItemRow } from '../common/LoanDocItemRow';
 import { LoanStep1BasicDetails, LoanStep1Data } from '../common/LoanStep1BasicDetails';
+import { ProfileKycStepsContent, ProfileKycFormData } from '../common/ProfileKycStepsContent';
+import { dbSyncService } from '../../services/dbSyncService';
 import { DocumentViewPreviewModal } from '../common/DocumentViewPreviewModal';
 import { DocumentItem } from '../../types';
 import { documentService } from '../../services/documentService';
@@ -56,7 +58,7 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
   onCancel,
 }) => {
   // 5-Step Tracker matching Personal Loan: 1: Basic Details, 2: Property & Work, 3: Loan Details, 4: Documents, 5: Submit
-  const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5>(1);
+  const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5 | 6>(1);
   const [step1SavedData, setStep1SavedData] = useState<LoanStep1Data | null>(null);
 
   // Check previous application for this loan type
@@ -522,7 +524,7 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
     if (!propertyLocation.trim()) {
       setPropertyLocation(city.trim());
     }
-    setCurrentStep(2);
+    setCurrentStep(3);
   };
 
   const handleStep2Continue = () => {
@@ -535,12 +537,12 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
       setFormError('Please enter company or business name');
       return;
     }
-    setCurrentStep(3);
+    setCurrentStep(4);
   };
 
   const handleStep3Continue = () => {
     setFormError(null);
-    setCurrentStep(4);
+    setCurrentStep(5);
   };
 
   const handleStep4Continue = () => {
@@ -565,7 +567,7 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
       propertyDoc: isUserDocUploaded(user, 'property_doc', ['property', 'sale deed', 'registry']),
       photograph: isUserDocUploaded(user, 'passport_photo', ['photo', 'passport']),
     });
-    setCurrentStep(5);
+    setCurrentStep(6);
   };
 
   const handleFinalSubmit = async () => {
@@ -645,10 +647,11 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
 
   const stepsList = [
     { num: 1, label: 'Basic Details' },
-    { num: 2, label: 'Property & Work' },
-    { num: 3, label: 'Loan Details' },
-    { num: 4, label: 'Documents' },
-    { num: 5, label: 'Submit' },
+          { num: 2, label: 'User KYC' },
+    { num: 3, label: 'Property & Work' },
+    { num: 4, label: 'Loan Details' },
+    { num: 5, label: 'Documents' },
+    { num: 6, label: 'Submit' },
   ];
 
   return (
@@ -662,7 +665,7 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
               onCancel();
             } else if (currentStep > 1) {
               setFormError(null);
-              setCurrentStep((prev) => (prev - 1) as 1 | 2 | 3 | 4 | 5);
+              setCurrentStep((prev) => (prev - 1) as 1 | 2 | 3 | 4 | 5 | 6);
             } else {
               onCancel();
             }
@@ -790,6 +793,43 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
         )}
 
         {currentStep === 2 && (
+          <View style={styles.formCard}>
+            <ProfileKycStepsContent
+              user={user}
+              isSaving={false}
+              hideBasicFields={true}
+              initialState={step1SavedData?.state || user?.state || user?.kycDetails?.state || ''}
+              initialCity={step1SavedData?.city || user?.city || ''}
+              onCancel={() => setCurrentStep(1)}
+              onSaveProfile={async (data: ProfileKycFormData) => {
+                if (user) {
+                  try {
+                    await dbSyncService.updateUserProfile({
+                      ...user,
+                      name: data.name || user.name,
+                      email: data.email || user.email,
+                      employmentType: data.employmentType,
+                      city: data.city || user.city,
+                      state: data.state || user.state || '',
+                      pincode: data.currPin || user.pincode,
+                      dob: data.dob || user.dob,
+                      panNumber: data.panNumber || user.panNumber,
+                      aadhaarNumber: data.aadhaarNumber || user.aadhaarNumber,
+                      salaryBank: data.bankName || user.salaryBank,
+                      kycDetails: data,
+                      isKycCompleted: Boolean(data.panNumber && data.aadhaarNumber && data.currLine1),
+                    });
+                  } catch {
+                    // continue
+                  }
+                }
+                setCurrentStep(3);
+              }}
+            />
+          </View>
+        )}
+
+        {currentStep === 3 && (
           <>
             <View style={styles.formCard}>
               <View style={styles.reqHeaderRow}>
@@ -1060,7 +1100,7 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
         )}
 
         {/* ================= STEP 3 VIEW: Loan Details ================= */}
-        {currentStep === 3 && (
+        {currentStep === 4 && (
           <>
             <View style={styles.formCard}>
               <View style={styles.reqHeaderRow}>
@@ -1246,7 +1286,7 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
                 style={styles.step2BackBtn}
                 onPress={() => {
                   setFormError(null);
-                  setCurrentStep(2);
+                  setCurrentStep(3);
                 }}
                 activeOpacity={0.8}
               >
@@ -1267,7 +1307,7 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
         )}
 
         {/* ================= STEP 4 VIEW (Exact Reference Upload Layout) ================= */}
-        {currentStep === 4 && (
+        {currentStep === 5 && (
           <View style={styles.formCard}>
             <View style={styles.step4BannerHeader}>
               <View style={styles.step4UploadIconBox}>
@@ -1419,7 +1459,7 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
                 style={styles.step2BackBtn}
                 onPress={() => {
                   setFormError(null);
-                  setCurrentStep(3);
+                  setCurrentStep(4);
                 }}
                 activeOpacity={0.8}
               >
@@ -1440,7 +1480,7 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
         )}
 
         {/* ================= STEP 5: Review & Final Submission ================= */}
-        {currentStep === 5 && (
+        {currentStep === 6 && (
           <>
             {!submittedApp ? (
               <>
@@ -1579,7 +1619,7 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
                     </View>
                     <TouchableOpacity
                       style={styles.editBtnTouch}
-                      onPress={() => setCurrentStep(4)}
+                      onPress={() => setCurrentStep(5)}
                       activeOpacity={0.7}
                     >
                       <Feather name="edit-2" size={14} color="#004aad" style={{ marginRight: 4 }} />
@@ -1705,7 +1745,7 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
                     style={styles.step2BackBtn}
                     onPress={() => {
                       setFormError(null);
-                      setCurrentStep(4);
+                      setCurrentStep(5);
                     }}
                     activeOpacity={0.8}
                     disabled={isSubmitting}
@@ -2389,7 +2429,8 @@ const styles = StyleSheet.create({
   },
   stepItem: {
     alignItems: 'center',
-    width: 62,
+    flex: 1,
+    minWidth: 0,
   },
   stepCircle: {
     width: 28,
