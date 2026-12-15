@@ -326,109 +326,179 @@ export const ApplicationsScreen: React.FC<ApplicationsScreenProps> = ({
           );
         }
 
-        return listToShow.map((app, cardIdx) => {
-          const execName = app.assignedManager?.name || 'Loan Point Executive';
-          const execPhone = app.assignedManager?.phone || '+91 95455 55999';
-          return (
-            <View
-              key={app.id}
-              style={{
-                backgroundColor: '#ffffff',
-                borderRadius: 14,
-                padding: 14,
-                marginBottom: 12,
-                borderWidth: 1,
-                borderColor: '#e2e8f0',
-              }}
-            >
-              <TouchableOpacity
-                onPress={() => onSelectApplication(app)}
-                activeOpacity={0.75}
-                style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: '#e2e8f0' }}
-              >
-                <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#075665' }}>
-                  #{cardIdx + 1} • {app.loanTypeName || 'Loan'}
-                </Text>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                  <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#64748b' }}>
-                    {app.id}
-                  </Text>
-                  <Ionicons name="chevron-forward" size={14} color="#075665" />
+        const columns =
+          activeTab === 'disbursed'
+            ? [
+                { key: 'sNo', label: 'S/N', width: 44 },
+                { key: 'disbDate', label: 'Disb. Date', width: 96 },
+                { key: 'bankName', label: 'Bank Name', width: 120 },
+                { key: 'loanType', label: 'Loan Type', width: 120 },
+                { key: 'loanId', label: 'Loan ID', width: 110 },
+                { key: 'loanAmt', label: 'Loan Amount', width: 105 },
+                { key: 'tenure', label: 'Tenure', width: 85 },
+                { key: 'emiStart', label: 'EMI Start Date', width: 105 },
+                { key: 'emiEnd', label: 'EMI End Date', width: 105 },
+                { key: 'topUpDate', label: 'Loan TopUp Date', width: 115 },
+                { key: 'exec', label: 'Loan Executive Name & Number', width: 185 },
+              ]
+            : activeTab === 'rejected'
+            ? [
+                { key: 'sNo', label: 'S/N', width: 44 },
+                { key: 'rejDate', label: 'Rejected Date', width: 100 },
+                { key: 'bankName', label: 'Bank Name', width: 120 },
+                { key: 'loanType', label: 'Loan Type', width: 120 },
+                { key: 'loanId', label: 'Loan ID', width: 110 },
+                { key: 'loanAmt', label: 'Loan Amount', width: 105 },
+                { key: 'rejReason', label: 'Rejected Reason', width: 145 },
+                { key: 'reLoginRemark', label: 'ReLogin Remark', width: 140 },
+                { key: 'reLoginDate', label: 'ReLogin Date', width: 105 },
+                { key: 'exec', label: 'Loan Executive Name & Number', width: 185 },
+              ]
+            : [
+                { key: 'sNo', label: 'S/N', width: 44 },
+                { key: 'loginDate', label: 'Login Date', width: 96 },
+                { key: 'loanType', label: 'Loan Type', width: 120 },
+                { key: 'appliedAmt', label: 'Applied Loan Amt', width: 115 },
+                { key: 'bankName', label: 'Bank Name', width: 120 },
+                { key: 'appId', label: 'App. ID', width: 110 },
+                { key: 'loginStatus', label: 'Login Status', width: 110 },
+                { key: 'remark', label: 'Remark', width: 145 },
+                { key: 'exec', label: 'Loan Executive Name & Number', width: 185 },
+              ];
+
+        const headerBg =
+          activeTab === 'disbursed'
+            ? '#16a34a'
+            : activeTab === 'rejected'
+            ? '#dc2626'
+            : '#075665';
+
+        return (
+          <View
+            style={{
+              backgroundColor: '#ffffff',
+              borderRadius: 12,
+              borderWidth: 1,
+              borderColor: '#cbd5e1',
+              overflow: 'hidden',
+              marginBottom: 12,
+            }}
+          >
+            <ScrollView horizontal showsHorizontalScrollIndicator={true}>
+              <View>
+                {/* Table Header */}
+                <View style={{ flexDirection: 'row', backgroundColor: headerBg }}>
+                  {columns.map((col, idx) => (
+                    <View
+                      key={col.key}
+                      style={{
+                        width: col.width,
+                        paddingVertical: 10,
+                        paddingHorizontal: 8,
+                        borderRightWidth: idx < columns.length - 1 ? 1 : 0,
+                        borderRightColor: 'rgba(255,255,255,0.25)',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#ffffff' }}>
+                        {col.label}
+                      </Text>
+                    </View>
+                  ))}
                 </View>
-              </TouchableOpacity>
-              {(activeTab === 'disbursed'
-                ? [
-                    { label: 'Disb. Date', value: formatDateDDMMYYYY(app.disbursementDate || app.statusUpdatedDate, 'Recently') },
-                    { label: 'Bank Name', value: app.bankName || 'Partner Bank' },
-                    { label: 'Loan Type', value: app.loanTypeName || 'Loan' },
-                    { label: 'Loan ID', value: app.id },
-                    { label: 'Loan Amount', value: `₹${(app.requestedAmount || 0).toLocaleString('en-IN')}` },
-                    { label: 'Tenure', value: `${app.tenureMonths || 36} Months` },
-                    { label: 'EMI Start Date', value: formatDateDDMMYYYY(app.emiStartDate, 'Next Month') },
-                    { label: 'EMI End Date', value: formatDateDDMMYYYY(app.emiEndDate, 'As per Tenure') },
-                    { label: 'Loan TopUp Date', value: formatDateDDMMYYYY(app.topUpEligibleDate, 'Eligible after 12 EMIs') },
-                    { label: 'Loan Executive', value: `${execName} (${execPhone})` },
-                  ]
-                : activeTab === 'rejected'
-                ? [
-                    { label: 'Rejected Date', value: formatDateDDMMYYYY(app.statusUpdatedDate, 'Recently') },
-                    { label: 'Bank Name', value: app.bankName || 'Partner Bank' },
-                    { label: 'Loan Type', value: app.loanTypeName || 'Loan' },
-                    { label: 'Loan ID', value: app.id },
-                    { label: 'Rejected Reason', value: app.remarks?.trim() || '-' },
-                    { label: 'ReLogin Remark', value: app.nextAction?.trim() || '-' },
-                    { label: 'ReLogin Date', value: formatDateDDMMYYYY((app as any).reLoginDate, 'After 90 Days') },
-                    { label: 'Loan Executive', value: `${execName} (${execPhone})` },
-                  ]
-                : [
-                    { label: 'Login Date', value: formatDateDDMMYYYY(app.submissionDate, 'Recently') },
-                    { label: 'Loan Type', value: app.loanTypeName || 'Loan' },
-                    { label: 'Applied Loan Amt', value: `₹${(app.requestedAmount || 0).toLocaleString('en-IN')}` },
-                    { label: 'Bank Name', value: app.bankName || 'Under Review' },
-                    { label: 'App. ID', value: app.id },
-                    { label: 'Login Status', value: app.status },
-                    {
-                      label: 'Remark',
-                      value:
-                        app.remarks?.trim() && !app.remarks.trim().toLowerCase().startsWith('online portal enquiry')
-                          ? app.remarks.trim()
-                          : '-',
-                    },
-                    { label: 'Loan Executive', value: `${execName} (${execPhone})` },
-                  ]
-              ).map((row, idx, arr) => (
-                <View
-                  key={`row-${idx}`}
-                  style={{
-                    flexDirection: 'row',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    paddingVertical: 6,
-                    borderBottomWidth: idx < arr.length - 1 ? 1 : 0,
-                    borderBottomColor: '#f1f5f9',
-                    gap: 10,
-                  }}
-                >
-                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#64748b' }}>
-                    {row.label}
-                  </Text>
-                  <Text
-                    style={{
-                      fontSize: 12.5,
-                      fontWeight: '700',
-                      color: row.label.includes('Status') ? '#075665' : '#0f172a',
-                      flex: 1,
-                      textAlign: 'right',
-                    }}
-                    numberOfLines={2}
-                  >
-                    {row.value}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          );
-        });
+
+                {/* Table Rows */}
+                {listToShow.map((app, rowIdx) => {
+                  const execName = app.assignedManager?.name || 'Loan Point Executive';
+                  const execPhone = app.assignedManager?.phone || '+91 95455 55999';
+                  const cleanRemark =
+                    app.remarks?.trim() && !app.remarks.trim().toLowerCase().startsWith('online portal enquiry')
+                      ? app.remarks.trim()
+                      : '-';
+
+                  const cells: string[] =
+                    activeTab === 'disbursed'
+                      ? [
+                          String(rowIdx + 1),
+                          formatDateDDMMYYYY(app.disbursementDate || app.statusUpdatedDate, 'Recently'),
+                          app.bankName || 'Partner Bank',
+                          app.loanTypeName || 'Loan',
+                          app.id,
+                          `₹${(app.requestedAmount || 0).toLocaleString('en-IN')}`,
+                          `${app.tenureMonths || 36} Months`,
+                          formatDateDDMMYYYY(app.emiStartDate, 'Next Month'),
+                          formatDateDDMMYYYY(app.emiEndDate, 'As per Tenure'),
+                          formatDateDDMMYYYY(app.topUpEligibleDate, 'Eligible after 12 EMIs'),
+                          `${execName} (${execPhone})`,
+                        ]
+                      : activeTab === 'rejected'
+                      ? [
+                          String(rowIdx + 1),
+                          formatDateDDMMYYYY(app.statusUpdatedDate, 'Recently'),
+                          app.bankName || 'Partner Bank',
+                          app.loanTypeName || 'Loan',
+                          app.id,
+                          `₹${(app.requestedAmount || 0).toLocaleString('en-IN')}`,
+                          app.remarks?.trim() || '-',
+                          app.nextAction?.trim() || '-',
+                          formatDateDDMMYYYY((app as any).reLoginDate, 'After 90 Days'),
+                          `${execName} (${execPhone})`,
+                        ]
+                      : [
+                          String(rowIdx + 1),
+                          formatDateDDMMYYYY(app.submissionDate, 'Recently'),
+                          app.loanTypeName || 'Loan',
+                          `₹${(app.requestedAmount || 0).toLocaleString('en-IN')}`,
+                          app.bankName || 'Under Review',
+                          app.id,
+                          app.status,
+                          cleanRemark,
+                          `${execName} (${execPhone})`,
+                        ];
+
+                  return (
+                    <TouchableOpacity
+                      key={app.id}
+                      onPress={() => onSelectApplication(app)}
+                      activeOpacity={0.75}
+                      style={{
+                        flexDirection: 'row',
+                        backgroundColor: rowIdx % 2 === 0 ? '#ffffff' : '#f8fafc',
+                        borderTopWidth: 1,
+                        borderTopColor: '#cbd5e1',
+                      }}
+                    >
+                      {columns.map((col, colIdx) => (
+                        <View
+                          key={`${app.id}-${col.key}`}
+                          style={{
+                            width: col.width,
+                            paddingVertical: 9,
+                            paddingHorizontal: 8,
+                            borderRightWidth: colIdx < columns.length - 1 ? 1 : 0,
+                            borderRightColor: '#e2e8f0',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          <Text
+                            style={{
+                              fontSize: 11.5,
+                              fontWeight: col.key === 'loginStatus' || col.key === 'loanId' || col.key === 'appId' ? '800' : '600',
+                              color: col.key === 'loginStatus' ? '#075665' : '#0f172a',
+                            }}
+                            numberOfLines={2}
+                          >
+                            {cells[colIdx]}
+                          </Text>
+                        </View>
+                      ))}
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </ScrollView>
+          </View>
+        );
       })()}
 
       </ScrollView>

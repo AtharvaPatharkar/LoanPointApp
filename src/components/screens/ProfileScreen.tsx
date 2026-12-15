@@ -845,7 +845,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       >
         <KeyboardAvoidingView
           style={{ flex: 1, backgroundColor: '#f8fafc' }}
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          behavior="padding"
+          keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 48}
         >
           <View style={[styles.editModalCard, { flex: 1, borderRadius: 0, maxHeight: '100%', paddingTop: Platform.OS === 'ios' ? 48 : 16 }]}>
             <View style={styles.editModalHeader}>
@@ -871,7 +872,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             <ScrollView
               showsVerticalScrollIndicator={true}
               persistentScrollbar={true}
-              contentContainerStyle={{ paddingBottom: 24 }}
+              contentContainerStyle={{ paddingBottom: 120 }}
               keyboardShouldPersistTaps="handled"
             >
               <ProfileKycStepsContent
@@ -891,6 +892,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       dob: data.dob || user?.dob || '',
                       panNumber: data.panNumber || user?.panNumber || '',
                       aadhaarNumber: data.aadhaarNumber || user?.aadhaarNumber || '',
+                      salaryBank: data.bankName || user?.salaryBank || '',
                       kycDetails: data,
                       isKycCompleted: Boolean(data.panNumber && data.aadhaarNumber && data.currLine1),
                     } as UserProfile;

@@ -6,6 +6,7 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
+  KeyboardAvoidingView,
   Image,
   Dimensions,
   Modal,
@@ -28,7 +29,7 @@ import { COMPANY_INFO } from '../../data/mockData';
 import { LoanIcon } from '../common/LoanIcon';
 import { isUserDocUploaded, getUserIncomeFormatted, getUserEmploymentType, findUserDocument, getLatestApplicationForType, parseApplicationPurposeData } from '../../utils/formPreFill';
 import { LoanDocItemRow } from '../common/LoanDocItemRow';
-import { LoanStep1BasicDetails } from '../common/LoanStep1BasicDetails';
+import { LoanStep1BasicDetails, LoanStep1Data } from '../common/LoanStep1BasicDetails';
 import { DocumentViewPreviewModal } from '../common/DocumentViewPreviewModal';
 import { CalendarPickerModal } from '../common/CalendarPickerModal';
 import { DocumentItem } from '../../types';
@@ -59,6 +60,7 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
   onCancel,
 }) => {
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5>(1);
+  const [step1SavedData, setStep1SavedData] = useState<LoanStep1Data | null>(null);
 
   // Check previous application for this loan type
   const [existingPastApp, setExistingPastApp] = useState<LoanApplication | null>(null);
@@ -596,6 +598,7 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
         <View style={styles.headerPlaceholder} />
       </View>
 
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 48}>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -686,9 +689,11 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
         {currentStep === 1 && (
           <LoanStep1BasicDetails
             user={user}
+            initialData={step1SavedData || undefined}
             defaultLoanType="car"
             defaultLoanTypeName="Car Loan"
             onSaveAndContinue={(data) => {
+              setStep1SavedData(data);
               setFullName(data.fullName);
               setEmailId(data.email);
               setCity(data.city);
@@ -1691,6 +1696,7 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
           </View>
         )}
       </ScrollView>
+      </KeyboardAvoidingView>
 
       {/* Calendar Picker Modal for DOB */}
       <CalendarPickerModal

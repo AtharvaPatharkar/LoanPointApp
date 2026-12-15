@@ -922,6 +922,47 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
             keyboardType="numeric"
           />
 
+          <Text style={styles.subHeading}>Bank Account Details</Text>
+
+          <Text style={styles.label}>1. Name of Bank (All Indian Banks)</Text>
+          <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('bankName')}>
+            <Text style={styles.selectText}>{bankName}</Text>
+            <Ionicons name="chevron-down" size={16} color={colors.primary} />
+          </TouchableOpacity>
+          {renderDropdownOptions('bankName', INDIAN_BANKS, bankName, setBankName)}
+
+          <Text style={styles.label}>2. Branch Name &amp; Details</Text>
+          <TextInput
+            style={styles.input}
+            value={branchDetails}
+            onChangeText={setBranchDetails}
+            placeholder="Search / enter branch name & IFSC"
+          />
+
+          <Text style={styles.label}>3. Account Number</Text>
+          <TextInput
+            style={styles.input}
+            value={accountNumber}
+            onChangeText={(t) => setAccountNumber(t.replace(/[^a-zA-Z0-9]/g, ''))}
+            placeholder="Enter account number"
+            autoCapitalize="characters"
+          />
+
+          <Text style={styles.label}>4. Account Type</Text>
+          <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('accType')}>
+            <Text style={styles.selectText}>{accountType}</Text>
+            <Ionicons name="chevron-down" size={16} color={colors.primary} />
+          </TouchableOpacity>
+          {renderDropdownOptions('accType', ACCOUNT_TYPE_OPTIONS, accountType, setAccountType)}
+
+          <Text style={styles.label}>5. Account Since</Text>
+          <TextInput
+            style={styles.input}
+            value={accountSince}
+            onChangeText={setAccountSince}
+            placeholder="e.g. Jan 2019"
+          />
+
           <View style={styles.navRow}>
             <TouchableOpacity style={styles.cancelBtn} onPress={() => setStep(1)}>
               <Text style={styles.cancelBtnText}>← Back</Text>
@@ -1036,47 +1077,6 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
             placeholder="6-digit PIN"
             keyboardType="numeric"
             maxLength={6}
-          />
-
-          <Text style={styles.subHeading}>Bank Account Details</Text>
-
-          <Text style={styles.label}>1. Name of Bank (All Indian Banks)</Text>
-          <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('bankName')}>
-            <Text style={styles.selectText}>{bankName}</Text>
-            <Ionicons name="chevron-down" size={16} color={colors.primary} />
-          </TouchableOpacity>
-          {renderDropdownOptions('bankName', INDIAN_BANKS, bankName, setBankName)}
-
-          <Text style={styles.label}>2. Branch Name &amp; Details</Text>
-          <TextInput
-            style={styles.input}
-            value={branchDetails}
-            onChangeText={setBranchDetails}
-            placeholder="Search / enter branch name & IFSC"
-          />
-
-          <Text style={styles.label}>3. Account Number</Text>
-          <TextInput
-            style={styles.input}
-            value={accountNumber}
-            onChangeText={(t) => setAccountNumber(t.replace(/[^a-zA-Z0-9]/g, ''))}
-            placeholder="Enter account number"
-            autoCapitalize="characters"
-          />
-
-          <Text style={styles.label}>4. Account Type</Text>
-          <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('accType')}>
-            <Text style={styles.selectText}>{accountType}</Text>
-            <Ionicons name="chevron-down" size={16} color={colors.primary} />
-          </TouchableOpacity>
-          {renderDropdownOptions('accType', ACCOUNT_TYPE_OPTIONS, accountType, setAccountType)}
-
-          <Text style={styles.label}>5. Account Since</Text>
-          <TextInput
-            style={styles.input}
-            value={accountSince}
-            onChangeText={setAccountSince}
-            placeholder="e.g. Jan 2019"
           />
 
           {/* 2 Local References */}
