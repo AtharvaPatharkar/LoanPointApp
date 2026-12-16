@@ -31,6 +31,7 @@ import { isUserDocUploaded, getUserIncomeFormatted, findUserDocument, getLatestA
 import { LoanDocItemRow } from '../common/LoanDocItemRow';
 import { LoanStep1BasicDetails, LoanStep1Data } from '../common/LoanStep1BasicDetails';
 import { ProfileKycStepsContent, ProfileKycFormData } from '../common/ProfileKycStepsContent';
+import { buildUpdatedUserProfile } from '../../utils/profileKycMapper';
 import { dbSyncService } from '../../services/dbSyncService';
 import { DocumentViewPreviewModal } from '../common/DocumentViewPreviewModal';
 import { CalendarPickerModal } from '../common/CalendarPickerModal';
@@ -730,21 +731,7 @@ export const MortgageLoanApplyScreen: React.FC<MortgageLoanApplyScreenProps> = (
               onSaveProfile={async (data: ProfileKycFormData) => {
                 if (user) {
                   try {
-                    await dbSyncService.updateUserProfile({
-                      ...user,
-                      name: data.name || user.name,
-                      email: data.email || user.email,
-                      employmentType: data.employmentType,
-                      city: data.city || user.city,
-                      state: data.state || user.state || '',
-                      pincode: data.currPin || user.pincode,
-                      dob: data.dob || user.dob,
-                      panNumber: data.panNumber || user.panNumber,
-                      aadhaarNumber: data.aadhaarNumber || user.aadhaarNumber,
-                      salaryBank: data.bankName || user.salaryBank,
-                      kycDetails: data,
-                      isKycCompleted: Boolean(data.panNumber && data.aadhaarNumber && data.currLine1),
-                    });
+                    await dbSyncService.updateUserProfile(buildUpdatedUserProfile(user, data));
                   } catch {
                     // continue
                   }

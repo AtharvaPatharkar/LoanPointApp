@@ -32,6 +32,7 @@ import { isUserDocUploaded, getUserIncomeFormatted, getUserEmploymentType, findU
 import { LoanDocItemRow } from '../common/LoanDocItemRow';
 import { LoanStep1BasicDetails, LoanStep1Data } from '../common/LoanStep1BasicDetails';
 import { ProfileKycStepsContent, ProfileKycFormData } from '../common/ProfileKycStepsContent';
+import { buildUpdatedUserProfile } from '../../utils/profileKycMapper';
 import { dbSyncService } from '../../services/dbSyncService';
 import { DocumentViewPreviewModal } from '../common/DocumentViewPreviewModal';
 import { DocumentItem } from '../../types';
@@ -868,20 +869,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                   if (data.aadhaarNumber) setAadhaarNumber(data.aadhaarNumber);
                   if (user) {
                     try {
-                      await dbSyncService.updateUserProfile({
-                        ...user,
-                        name: data.name || user.name,
-                        email: data.email || user.email,
-                        employmentType: data.employmentType,
-                        city: data.city || user.city,
-                        pincode: data.currPin || user.pincode,
-                        dob: data.dob || user.dob,
-                        panNumber: data.panNumber || user.panNumber,
-                        aadhaarNumber: data.aadhaarNumber || user.aadhaarNumber,
-                        salaryBank: data.bankName || user.salaryBank,
-                        kycDetails: data,
-                        isKycCompleted: Boolean(data.panNumber && data.aadhaarNumber && data.currLine1),
-                      });
+                      await dbSyncService.updateUserProfile(buildUpdatedUserProfile(user, data));
                     } catch {
                       // continue
                     }
