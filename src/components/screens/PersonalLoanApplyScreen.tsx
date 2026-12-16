@@ -128,6 +128,24 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
   );
   const [hasCreditCard, setHasCreditCard] = useState<'Yes' | 'No'>((user?.hasCreditCard as 'Yes' | 'No') || 'No');
 
+  // Sync fields from user database data if user prop updates after mount
+  useEffect(() => {
+    if (!user) return;
+    if (!fullName && user.name && user.name !== 'Valued Customer') setFullName(user.name);
+    if (!mobileNumber && user.mobile) setMobileNumber(user.mobile);
+    if (!emailId && user.email) setEmailId(user.email);
+    if (!monthlyIncome && user.monthlyIncome && user.monthlyIncome > 0) setMonthlyIncome(getUserIncomeFormatted(user));
+    if (!city && user.city) setCity(user.city);
+    if (!companyName && user.companyName) setCompanyName(user.companyName);
+    if (!workExperience && user.workExperience) setWorkExperience(user.workExperience);
+    if (!monthlySalaryInHand && user.monthlyIncome && user.monthlyIncome > 0) setMonthlySalaryInHand(String(user.monthlyIncome));
+    if (!salaryBankAccount && user.salaryBank) setSalaryBankAccount(user.salaryBank);
+    if (!companyType && user.companyType) setCompanyType(user.companyType);
+    if (!loanPurpose && user.loanPurpose) setLoanPurpose(user.loanPurpose);
+    if (!existingEmi && user.existingEmi) setExistingEmi(user.existingEmi);
+    if (!cibilScoreRange && user.cibilScoreRange) setCibilScoreRange(user.cibilScoreRange);
+  }, [user]);
+
   // ---------------- STEP 4: Documents (Pre-fill ONLY if authentic document exists in database) ----------------
   const [panNumber, setPanNumber] = useState<string>(user?.panNumber || '');
   const [aadhaarNumber, setAadhaarNumber] = useState<string>(user?.aadhaarNumber || '');

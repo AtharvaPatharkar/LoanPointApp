@@ -127,6 +127,20 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
     user?.cibilScoreRange || (user?.cibilEstimateScore ? (user.cibilEstimateScore >= 750 ? '750 and Above (Excellent)' : '700 - 749 (Good)') : '')
   );
 
+  // Sync fields from user database data if user prop updates after mount
+  useEffect(() => {
+    if (!user) return;
+    if (!carMakeModel && user.carMakeModel) setCarMakeModel(user.carMakeModel);
+    if (!carDealerOrSeller && user.carDealerSeller) setCarDealerOrSeller(user.carDealerSeller);
+    if (!onRoadPrice && user.carOnRoadPrice) setOnRoadPrice(user.carOnRoadPrice);
+    if (!fuelType && user.carFuelType) setFuelType(user.carFuelType);
+    if (!manufacturingYear && user.carMfgYear) setManufacturingYear(user.carMfgYear);
+    if (!monthlyIncome && user.monthlyIncome && user.monthlyIncome > 0) setMonthlyIncome(getUserIncomeFormatted(user));
+    if (!downPayment && user.carDownPayment) setDownPayment(user.carDownPayment);
+    if (!salaryBank && user.salaryBank) setSalaryBank(user.salaryBank);
+    if (!cibilScoreRange && user.cibilScoreRange) setCibilScoreRange(user.cibilScoreRange);
+  }, [user]);
+
   // ---------------- STEP 5: Documents (Pre-fill ONLY if authentic document exists in database) ----------------
   const [panNumber, setPanNumber] = useState<string>(user?.panNumber || '');
   const [aadhaarNumber, setAadhaarNumber] = useState<string>(user?.aadhaarNumber || '');

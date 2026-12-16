@@ -268,6 +268,56 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
     cityLocationService.fetchCitiesData().catch(() => {});
   }, []);
 
+  // Sync fields from user database data if user prop updates after mount
+  useEffect(() => {
+    if (!user) return;
+    const k = (user.kycDetails || {}) as Record<string, any>;
+    if (!gender && (k.gender || user.gender)) setGender(k.gender || user.gender || 'Male');
+    if (!education && (k.education || user.educationalQualification)) setEducation(k.education || user.educationalQualification || 'Graduate');
+    if (!motherName && (k.motherName || user.mothersName)) setMotherName(k.motherName || user.mothersName || '');
+    if (!maritalStatus && (k.maritalStatus || user.maritalStatus)) setMaritalStatus(k.maritalStatus || user.maritalStatus || 'Single');
+    if (!spouseName && (k.spouseName || user.spouseName)) setSpouseName(k.spouseName || user.spouseName || '');
+    if (!spouseDob && (k.spouseDob || user.spouseDob)) setSpouseDob(k.spouseDob || user.spouseDob || '');
+    if (!spouseProfile && (k.spouseProfile || user.spouseProfile)) setSpouseProfile(k.spouseProfile || user.spouseProfile || 'Salaried');
+    if (!dependents && (k.dependents || user.numberOfDependents)) setDependents(k.dependents || user.numberOfDependents || '0');
+    if (!currLine1 && (k.currLine1 || user.currentAddressLine1)) setCurrLine1(k.currLine1 || user.currentAddressLine1 || '');
+    if (!currLine2 && (k.currLine2 || user.currentAddressLine2)) setCurrLine2(k.currLine2 || user.currentAddressLine2 || '');
+    if (!currLandmark && (k.currLandmark || user.currentLandmark)) setCurrLandmark(k.currLandmark || user.currentLandmark || '');
+    if (!currCity && (k.currCity || user.currentCity || user.city)) setCurrCity(k.currCity || user.currentCity || user.city || '');
+    if (!currPin && (k.currPin || user.currentPincode || user.pincode)) setCurrPin(k.currPin || user.currentPincode || user.pincode || '');
+    if (!residenceType && (k.residenceType || user.residenceType)) setResidenceType(k.residenceType || user.residenceType || 'Owned');
+    if (!residenceSince && (k.residenceSince || user.residenceSince)) setResidenceSince(k.residenceSince || user.residenceSince || '');
+    if (!permLine1 && (k.permLine1 || user.permanentAddressLine1)) setPermLine1(k.permLine1 || user.permanentAddressLine1 || '');
+    if (!permLine2 && (k.permLine2 || user.permanentAddressLine2)) setPermLine2(k.permLine2 || user.permanentAddressLine2 || '');
+    if (!permLandmark && (k.permLandmark || user.permanentLandmark)) setPermLandmark(k.permLandmark || user.permanentLandmark || '');
+    if (!permCity && (k.permCity || user.permanentCity)) setPermCity(k.permCity || user.permanentCity || '');
+    if (!permPin && (k.permPin || user.permanentPincode)) setPermPin(k.permPin || user.permanentPincode || '');
+    if (!branchDetails && (k.branchDetails || user.bankBranchName)) setBranchDetails(k.branchDetails || user.bankBranchName || '');
+    if (!accountNumber && (k.accountNumber || user.bankAccountNumber)) setAccountNumber(k.accountNumber || user.bankAccountNumber || '');
+    if (!accountType && (k.accountType || user.bankAccountType)) setAccountType(k.accountType || user.bankAccountType || 'Savings Account');
+    if (!accountSince && (k.accountSince || user.bankAccountSince)) setAccountSince(k.accountSince || user.bankAccountSince || '');
+    if (!officeLine1 && (k.officeLine1 || user.employmentAddressLine1)) setOfficeLine1(k.officeLine1 || user.employmentAddressLine1 || '');
+    if (!officeLine2 && (k.officeLine2 || user.employmentAddressLine2)) setOfficeLine2(k.officeLine2 || user.employmentAddressLine2 || '');
+    if (!officeLandmark && (k.officeLandmark || user.employmentLandmark)) setOfficeLandmark(k.officeLandmark || user.employmentLandmark || '');
+    if (!officeState && (k.officeState || user.employmentState)) setOfficeState(k.officeState || user.employmentState || '');
+    if (!officeCity && (k.officeCity || user.employmentCity)) setOfficeCity(k.officeCity || user.employmentCity || '');
+    if (!officePin && (k.officePin || user.employmentPin)) setOfficePin(k.officePin || user.employmentPin || '');
+    if (!designation && (k.designation || user.employmentApplicantDesignation)) setDesignation(k.designation || user.employmentApplicantDesignation || '');
+    if (!dateOfJoining && (k.dateOfJoining || user.employmentApplicantDateOfJoining)) setDateOfJoining(k.dateOfJoining || user.employmentApplicantDateOfJoining || '');
+    if (!reportingAuthMobile && (k.reportingAuthMobile || user.employmentReportingAuthMobile)) setReportingAuthMobile(k.reportingAuthMobile || user.employmentReportingAuthMobile || '');
+    if (!reportingAuthDesignation && (k.reportingAuthDesignation || user.employmentReportingAuthDesignation)) setReportingAuthDesignation(k.reportingAuthDesignation || user.employmentReportingAuthDesignation || '');
+    if (!bizLine1 && (k.bizLine1 || user.businessAddressLine1)) setBizLine1(k.bizLine1 || user.businessAddressLine1 || '');
+    if (!bizLine2 && (k.bizLine2 || user.businessAddressLine2)) setBizLine2(k.bizLine2 || user.businessAddressLine2 || '');
+    if (!bizLandmark && (k.bizLandmark || user.businessLandmark)) setBizLandmark(k.bizLandmark || user.businessLandmark || '');
+    if (!bizState && (k.bizState || user.businessState)) setBizState(k.bizState || user.businessState || '');
+    if (!bizCity && (k.bizCity || user.businessCity)) setBizCity(k.bizCity || user.businessCity || '');
+    if (!bizPin && (k.bizPin || user.businessPincode)) setBizPin(k.bizPin || user.businessPincode || '');
+    if (!bizPremises && (k.bizPremises || user.businessPremises)) setBizPremises(k.bizPremises || user.businessPremises || 'Owned');
+    if (!bizStartDate && (k.bizStartDate || user.businessStartDate)) setBizStartDate(k.bizStartDate || user.businessStartDate || '');
+    if (!bizMonthlyIncome && (k.bizMonthlyIncome || user.monthlyBusinessIncome != null)) setBizMonthlyIncome(k.bizMonthlyIncome || (user.monthlyBusinessIncome != null ? String(user.monthlyBusinessIncome) : ''));
+    if (!bizEmail && (k.bizEmail || user.officialBusinessEmail)) setBizEmail(k.bizEmail || user.officialBusinessEmail || '');
+  }, [user]);
+
   // Auto-copy Current Address to Permanent Address when checked
   useEffect(() => {
     if (sameAsCurrent) {

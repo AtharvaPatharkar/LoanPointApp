@@ -128,6 +128,20 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
     user?.cibilScoreRange || (user?.cibilEstimateScore ? (user.cibilEstimateScore >= 750 ? '750 and Above (Excellent)' : '700 - 749 (Good)') : '')
   );
 
+  // Sync fields from user database data if user prop updates after mount
+  useEffect(() => {
+    if (!user) return;
+    if (!landHoldingAcres && user.landHoldingAcres) setLandHoldingAcres(user.landHoldingAcres);
+    if (!talukaVillage && (user.talukaVillage || user.city)) setTalukaVillage(user.talukaVillage || (user.city ? `Taluka & Dist ${user.city}` : ''));
+    if (!gatNumber && user.gatNumber) setGatNumber(user.gatNumber);
+    if (!irrigationSource && user.irrigationSource) setIrrigationSource(user.irrigationSource);
+    if (!primaryCrops && user.primaryCrops) setPrimaryCrops(user.primaryCrops);
+    if (!farmingType && user.farmingType) setFarmingType(user.farmingType);
+    if (!agriLoanType && user.agriLoanType) setAgriLoanType(user.agriLoanType);
+    if (!primaryAgriBank && user.salaryBank) setPrimaryAgriBank(user.salaryBank);
+    if (!cibilScoreRange && user.cibilScoreRange) setCibilScoreRange(user.cibilScoreRange);
+  }, [user]);
+
   // ---------------- STEP 4: Documents (Pre-fill ONLY if authentic document exists in database) ----------------
   const [panNumber, setPanNumber] = useState<string>(user?.panNumber || '');
   const [aadhaarNumber, setAadhaarNumber] = useState<string>(user?.aadhaarNumber || '');

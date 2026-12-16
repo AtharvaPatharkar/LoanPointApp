@@ -130,6 +130,22 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
     user?.cibilScoreRange || (user?.cibilEstimateScore ? (user.cibilEstimateScore >= 750 ? '750 and Above (Excellent)' : '700 - 749 (Good)') : '')
   );
 
+  // Sync fields from user database data if user prop updates after mount
+  useEffect(() => {
+    if (!user) return;
+    if (!courseLevel && user.courseLevel) setCourseLevel(user.courseLevel);
+    if (!courseName && user.courseName) setCourseName(user.courseName);
+    if (!instituteName && user.instituteName) setInstituteName(user.instituteName);
+    if (!courseDuration && user.courseDuration) setCourseDuration(user.courseDuration);
+    if (!admissionStatus && user.admissionStatus) setAdmissionStatus(user.admissionStatus);
+    if (!totalCourseCost && user.totalCourseCost) setTotalCourseCost(user.totalCourseCost);
+    if (!coApplicantRelation && user.coApplicantRelation) setCoApplicantRelation(user.coApplicantRelation);
+    if (!coApplicantName && user.coApplicantName) setCoApplicantName(user.coApplicantName);
+    if (!coApplicantIncome && user.monthlyIncome && user.monthlyIncome > 0) setCoApplicantIncome(`₹${user.monthlyIncome.toLocaleString('en-IN')}`);
+    if (!moratoriumPeriod && user.moratoriumPeriod) setMoratoriumPeriod(user.moratoriumPeriod);
+    if (!cibilScoreRange && user.cibilScoreRange) setCibilScoreRange(user.cibilScoreRange);
+  }, [user]);
+
   // ---------------- STEP 4: Documents (Pre-fill ONLY if authentic document exists in database) ----------------
   const [panNumber, setPanNumber] = useState<string>(user?.panNumber || '');
   const [aadhaarNumber, setAadhaarNumber] = useState<string>(user?.aadhaarNumber || '');

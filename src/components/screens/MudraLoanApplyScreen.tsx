@@ -126,6 +126,19 @@ export const MudraLoanApplyScreen: React.FC<MudraLoanApplyScreenProps> = ({
   const [bankPreference, setBankPreference] = useState<string>(user?.salaryBank || '');
   const [mudraCardRequired, setMudraCardRequired] = useState<'Yes' | 'No'>((user?.mudraCardRequired as 'Yes' | 'No') || 'No');
 
+  // Sync fields from user database data if user prop updates after mount
+  useEffect(() => {
+    if (!user) return;
+    if (!enterpriseName && (user.enterpriseName || user.registeredBusiness || user.companyName)) setEnterpriseName(user.enterpriseName || user.registeredBusiness || user.companyName || '');
+    if (!enterpriseActivity && user.enterpriseActivity) setEnterpriseActivity(user.enterpriseActivity);
+    if (!activitySector && (user.activitySector || user.industrySector)) setActivitySector(user.activitySector || user.industrySector || '');
+    if (!businessPremises && user.businessPremises) setBusinessPremises(user.businessPremises);
+    if (!businessVintage && (user.businessVintage || user.workExperience)) setBusinessVintage(user.businessVintage || user.workExperience || '');
+    if (!udyamRegNumber && user.udyamRegNumber) setUdyamRegNumber(user.udyamRegNumber);
+    if (!mudraTier && user.mudraTier) setMudraTier(user.mudraTier);
+    if (!bankPreference && user.salaryBank) setBankPreference(user.salaryBank);
+  }, [user]);
+
   // ---------------- STEP 4: Documents (Pre-fill ONLY if authentic document exists in database) ----------------
   const [panNumber, setPanNumber] = useState<string>(user?.panNumber || '');
   const [aadhaarNumber, setAadhaarNumber] = useState<string>(user?.aadhaarNumber || '');

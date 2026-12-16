@@ -131,6 +131,19 @@ export const MortgageLoanApplyScreen: React.FC<MortgageLoanApplyScreenProps> = (
     user?.cibilScoreRange || (user?.cibilEstimateScore ? (user.cibilEstimateScore >= 750 ? '750 and Above (Excellent)' : '700 - 749 (Good)') : '')
   );
 
+  // Sync fields from user database data if user prop updates after mount
+  useEffect(() => {
+    if (!user) return;
+    if (!propertyType && user.propertyType) setPropertyType(user.propertyType);
+    if (!propertyLocation && (user.propertyLocation || user.city)) setPropertyLocation(user.propertyLocation || user.city || '');
+    if (!marketValuation && user.marketValuation) setMarketValuation(user.marketValuation);
+    if (!propertyOwnership && user.propertyOwnership) setPropertyOwnership(user.propertyOwnership);
+    if (!monthlyIncome && user.monthlyIncome && user.monthlyIncome > 0) setMonthlyIncome(getUserIncomeFormatted(user));
+    if (!lapPurpose && user.lapPurpose) setLapPurpose(user.lapPurpose);
+    if (!bankAccount && user.salaryBank) setBankAccount(user.salaryBank);
+    if (!cibilScoreRange && user.cibilScoreRange) setCibilScoreRange(user.cibilScoreRange);
+  }, [user]);
+
   // ---------------- STEP 4: Documents (Pre-fill ONLY if authentic document exists in database) ----------------
   const [panNumber, setPanNumber] = useState<string>(user?.panNumber || '');
   const [aadhaarNumber, setAadhaarNumber] = useState<string>(user?.aadhaarNumber || '');

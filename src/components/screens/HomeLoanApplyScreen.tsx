@@ -135,6 +135,19 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
   );
   const [hasCoApplicant, setHasCoApplicant] = useState<'Yes' | 'No'>('No');
 
+  // Sync fields from user database data if user prop updates after mount
+  useEffect(() => {
+    if (!user) return;
+    if (!propertyType && user.propertyType) setPropertyType(user.propertyType);
+    if (!propertyLocation && (user.propertyLocation || user.city)) setPropertyLocation(user.propertyLocation || user.city || '');
+    if (!propertyValue && user.estPropertyValue) setPropertyValue(user.estPropertyValue);
+    if (!companyName && (user.companyName || user.registeredBusiness)) setCompanyName(user.companyName || user.registeredBusiness || '');
+    if (!workExperience && (user.workExperience || user.businessVintage)) setWorkExperience(user.workExperience || user.businessVintage || '');
+    if (!salaryBankAccount && user.salaryBank) setSalaryBankAccount(user.salaryBank);
+    if (!companyType && (user.companyType || user.businessConstitution)) setCompanyType(user.companyType || user.businessConstitution || '');
+    if (!cibilScoreRange && user.cibilScoreRange) setCibilScoreRange(user.cibilScoreRange);
+  }, [user]);
+
   // ---------------- STEP 4: Documents (Pre-fill ONLY if authentic document exists in database) ----------------
   const [panNumber, setPanNumber] = useState<string>(user?.panNumber || '');
   const [aadhaarNumber, setAadhaarNumber] = useState<string>(user?.aadhaarNumber || '');
