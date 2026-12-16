@@ -61,7 +61,7 @@ export async function testDbConnection(): Promise<boolean> {
     await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS has_kcc_card VARCHAR(10);`;
     await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS farming_type VARCHAR(100);`;
     await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS agri_loan_type VARCHAR(100);`;
-    // Mudra loan
+    // Govt subsidy loan
     await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS social_category VARCHAR(50);`;
     await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS enterprise_name VARCHAR(150);`;
     await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS enterprise_activity VARCHAR(150);`;

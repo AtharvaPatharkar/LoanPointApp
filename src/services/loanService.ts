@@ -108,7 +108,7 @@ class LoanService {
     farmingType?: string;
     agriLoanType?: string;
     primaryAgriBank?: string;
-    // Mudra Loan
+    // Govt Subsidy
     socialCategory?: string;
     enterpriseName?: string;
     enterpriseActivity?: string;

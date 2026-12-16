@@ -118,7 +118,7 @@ export const MudraLoanApplyScreen: React.FC<MudraLoanApplyScreenProps> = ({
   const [hasUdyamNumber, setHasUdyamNumber] = useState<'Yes' | 'No'>((user?.hasUdyamNumber as 'Yes' | 'No') || (user?.udyamRegNumber ? 'Yes' : 'No'));
   const [udyamRegNumber, setUdyamRegNumber] = useState<string>(user?.udyamRegNumber || '');
 
-  // ---------------- STEP 3: Mudra Tier & Financing Details ----------------
+  // ---------------- STEP 3: Govt subsidy Tier & Financing Details ----------------
   const [mudraTier, setMudraTier] = useState<string>(user?.mudraTier || '');
   const [requiredLoanAmount, setRequiredLoanAmount] = useState<string>('');
   const [loanTenure, setLoanTenure] = useState<string>('');
@@ -513,7 +513,7 @@ export const MudraLoanApplyScreen: React.FC<MudraLoanApplyScreenProps> = ({
         udyamRegNumber: udyamRegNumber.trim().toUpperCase() || undefined,
         mudraTier: mudraTier || undefined,
         mudraCardRequired: mudraCardRequired,
-        purpose: `Govt Subsidy Loan (PMMY) | Scheme Tier: ${mudraTier} | Unit: ${enterpriseName.trim()} (${enterpriseActivity}) | Sector: ${activitySector} | Purpose: ${loanPurpose} | Bank: ${bankPreference} | Mudra Card: ${mudraCardRequired}`,
+        purpose: `Govt Subsidy Loan (PMMY) | Scheme Tier: ${mudraTier} | Unit: ${enterpriseName.trim()} (${enterpriseActivity}) | Sector: ${activitySector} | Purpose: ${loanPurpose} | Bank: ${bankPreference} | Govt subsidy Card: ${mudraCardRequired}`,
       });
 
       const now = new Date();
@@ -542,9 +542,9 @@ export const MudraLoanApplyScreen: React.FC<MudraLoanApplyScreenProps> = ({
 
   const stepsList = [
     { num: 1, label: 'Basic Details' },
-          { num: 2, label: 'User KYC' },
+    { num: 2, label: 'User KYC' },
     { num: 3, label: 'Enterprise' },
-    { num: 4, label: 'Mudra Tier' },
+    { num: 4, label: 'Govt subsidy Tier' },
     { num: 5, label: 'Documents' },
     { num: 6, label: 'Submit' },
   ];
@@ -582,1107 +582,1107 @@ export const MudraLoanApplyScreen: React.FC<MudraLoanApplyScreenProps> = ({
       </View>
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 48}>
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        {/* 2. Hero Section: Top Banner with assets/inner-banner/mudra-inner.png */}
-        <View style={styles.heroBannerImageContainer}>
-          <Image
-            source={require('../../../assets/inner-banner/mudra-inner.png')}
-            style={styles.heroBannerImage}
-            resizeMode="contain"
-          />
-        </View>
-
-        {/* 3. 5-Step Tracker */}
-        {!submittedApp && (
-          <View style={styles.stepperContainer}>
-            <View style={styles.stepperTrack}>
-              {stepsList.map((st, index) => {
-                const isCompleted = currentStep > st.num;
-                const isActive = currentStep === st.num;
-                return (
-                  <React.Fragment key={st.num}>
-                    <View style={styles.stepItem}>
-                      {isCompleted ? (
-                        <View style={[styles.stepCircle, styles.stepCircleCompleted]}>
-                          <Ionicons name="checkmark" size={16} color="#ffffff" />
-                        </View>
-                      ) : (
-                        <View style={[styles.stepCircle, isActive && styles.stepCircleActive]}>
-                          <Text style={isActive ? styles.stepCircleTextActive : styles.stepCircleText}>
-                            {st.num}
-                          </Text>
-                        </View>
-                      )}
-                      <Text
-                        style={
-                          isActive
-                            ? styles.stepLabelActive
-                            : isCompleted
-                            ? styles.stepLabelCompleted
-                            : styles.stepLabel
-                        }
-                        numberOfLines={1}
-                      >
-                        {st.label}
-                      </Text>
-                    </View>
-                    {index < stepsList.length - 1 && (
-                      <View
-                        style={[
-                          styles.stepLine,
-                          currentStep > st.num && styles.stepLineActive,
-                        ]}
-                      />
-                    )}
-                  </React.Fragment>
-                );
-              })}
-            </View>
-          </View>
-        )}
-
-        {/* Re-application alert banner if previous application exists */}
-        {existingPastApp && !submittedApp && (
-          <View style={styles.reapplyBanner}>
-            <View style={styles.reapplyIconWrap}>
-              <MaterialCommunityIcons name="history" size={22} color="#004aad" />
-            </View>
-            <View style={styles.reapplyTextCol}>
-              <Text style={styles.reapplyTitle}>Existing Govt Subsidy Loan Application Found</Text>
-              <Text style={styles.reapplySubtitle}>
-                You previously submitted on {existingPastApp.submissionDate} (Status: <Text style={styles.reapplyStatusHighlight}>{existingPastApp.status}</Text>). We have auto-filled your details below for your convenience.
-              </Text>
-            </View>
-          </View>
-        )}
-
-        {/* Error Box */}
-        {!!formError && (
-          <View style={styles.errorBox}>
-            <Ionicons name="alert-circle" size={18} color="#dc2626" />
-            <Text style={styles.errorText}>{formError}</Text>
-          </View>
-        )}
-
-        {/* ---------------- STEP 1: Basic Details ---------------- */}
-        {currentStep === 1 && (
-          <LoanStep1BasicDetails
-            user={user}
-            initialData={step1SavedData || undefined}
-            defaultLoanType="mudra"
-            defaultLoanTypeName="Govt Subsidy Loan (PMMY)"
-            onSaveAndContinue={(data) => {
-              setStep1SavedData(data);
-              setFullName(data.fullName);
-              setEmailId(data.email);
-              setCity(data.city);
-              setCurrentStep(2);
-            }}
-            onApplyAndClose={(newApp) => {
-              onSuccess(newApp);
-            }}
-          />
-        )}
-        {currentStep === 2 && !submittedApp && (
-          <View style={styles.rmCard}>
-            <ProfileKycStepsContent
-              user={user}
-              isSaving={false}
-              hideBasicFields={true}
-              initialState={step1SavedData?.state || user?.state || user?.kycDetails?.state || ''}
-              initialCity={step1SavedData?.city || user?.city || ''}
-              onCancel={() => setCurrentStep(1)}
-              onSaveProfile={async (data: ProfileKycFormData) => {
-                if (user) {
-                  try {
-                    await dbSyncService.updateUserProfile({
-                      ...user,
-                      name: data.name || user.name,
-                      email: data.email || user.email,
-                      employmentType: data.employmentType,
-                      city: data.city || user.city,
-                      state: data.state || user.state || '',
-                      pincode: data.currPin || user.pincode,
-                      dob: data.dob || user.dob,
-                      panNumber: data.panNumber || user.panNumber,
-                      aadhaarNumber: data.aadhaarNumber || user.aadhaarNumber,
-                      salaryBank: data.bankName || user.salaryBank,
-                      kycDetails: data,
-                      isKycCompleted: Boolean(data.panNumber && data.aadhaarNumber && data.currLine1),
-                    });
-                  } catch {
-                    // continue
-                  }
-                }
-                setCurrentStep(3);
-              }}
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          {/* 2. Hero Section: Top Banner with assets/inner-banner/mudra-inner.png */}
+          <View style={styles.heroBannerImageContainer}>
+            <Image
+              source={require('../../../assets/inner-banner/mudra-inner.png')}
+              style={styles.heroBannerImage}
+              resizeMode="contain"
             />
           </View>
-        )}
 
-
-
-        {currentStep === 3 && !submittedApp && (
-          <View style={styles.cardContainer}>
-            <View style={styles.stepHeaderRow}>
-              <View style={styles.stepHeaderIconBox}>
-                <MaterialCommunityIcons name="storefront-outline" size={22} color="#002e75" />
-              </View>
-              <View style={styles.stepHeaderTextCol}>
-                <Text style={styles.stepHeaderTitle}>Step 2 – Enterprise & Activity</Text>
-                <Text style={styles.stepHeaderSubtitle}>Micro unit name, sector & Udyam registration</Text>
+          {/* 3. 5-Step Tracker */}
+          {!submittedApp && (
+            <View style={styles.stepperContainer}>
+              <View style={styles.stepperTrack}>
+                {stepsList.map((st, index) => {
+                  const isCompleted = currentStep > st.num;
+                  const isActive = currentStep === st.num;
+                  return (
+                    <React.Fragment key={st.num}>
+                      <View style={styles.stepItem}>
+                        {isCompleted ? (
+                          <View style={[styles.stepCircle, styles.stepCircleCompleted]}>
+                            <Ionicons name="checkmark" size={16} color="#ffffff" />
+                          </View>
+                        ) : (
+                          <View style={[styles.stepCircle, isActive && styles.stepCircleActive]}>
+                            <Text style={isActive ? styles.stepCircleTextActive : styles.stepCircleText}>
+                              {st.num}
+                            </Text>
+                          </View>
+                        )}
+                        <Text
+                          style={
+                            isActive
+                              ? styles.stepLabelActive
+                              : isCompleted
+                                ? styles.stepLabelCompleted
+                                : styles.stepLabel
+                          }
+                          numberOfLines={1}
+                        >
+                          {st.label}
+                        </Text>
+                      </View>
+                      {index < stepsList.length - 1 && (
+                        <View
+                          style={[
+                            styles.stepLine,
+                            currentStep > st.num && styles.stepLineActive,
+                          ]}
+                        />
+                      )}
+                    </React.Fragment>
+                  );
+                })}
               </View>
             </View>
+          )}
 
-            {/* Enterprise Name */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>
-                Enterprise / Shop / Unit Name <Text style={styles.asterisk}>*</Text>
-              </Text>
-              <View style={styles.inputWrapper}>
-                <View style={styles.inputIconBox}>
-                  <MaterialCommunityIcons name="store" size={20} color="#64748b" />
-                </View>
-                <TextInput
-                  style={styles.textInput}
-                  placeholder="e.g. Patil Tailoring & Garment Works"
-                  placeholderTextColor="#94a3b8"
-                  value={enterpriseName}
-                  onChangeText={setEnterpriseName}
-                />
+          {/* Re-application alert banner if previous application exists */}
+          {existingPastApp && !submittedApp && (
+            <View style={styles.reapplyBanner}>
+              <View style={styles.reapplyIconWrap}>
+                <MaterialCommunityIcons name="history" size={22} color="#004aad" />
+              </View>
+              <View style={styles.reapplyTextCol}>
+                <Text style={styles.reapplyTitle}>Existing Govt Subsidy Loan Application Found</Text>
+                <Text style={styles.reapplySubtitle}>
+                  You previously submitted on {existingPastApp.submissionDate} (Status: <Text style={styles.reapplyStatusHighlight}>{existingPastApp.status}</Text>). We have auto-filled your details below for your convenience.
+                </Text>
               </View>
             </View>
+          )}
 
-            {/* Enterprise Activity */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Activity Category <Text style={styles.asterisk}>*</Text></Text>
-              <TouchableOpacity
-                style={styles.dropdownPickerBox}
-                onPress={() => setShowActivityModal(true)}
-                activeOpacity={0.8}
-              >
-                <View style={styles.inputIconBox}>
-                  <MaterialCommunityIcons name="hammer-wrench" size={18} color="#64748b" />
+          {/* Error Box */}
+          {!!formError && (
+            <View style={styles.errorBox}>
+              <Ionicons name="alert-circle" size={18} color="#dc2626" />
+              <Text style={styles.errorText}>{formError}</Text>
+            </View>
+          )}
+
+          {/* ---------------- STEP 1: Basic Details ---------------- */}
+          {currentStep === 1 && (
+            <LoanStep1BasicDetails
+              user={user}
+              initialData={step1SavedData || undefined}
+              defaultLoanType="mudra"
+              defaultLoanTypeName="Govt Subsidy Loan (PMMY)"
+              onSaveAndContinue={(data) => {
+                setStep1SavedData(data);
+                setFullName(data.fullName);
+                setEmailId(data.email);
+                setCity(data.city);
+                setCurrentStep(2);
+              }}
+              onApplyAndClose={(newApp) => {
+                onSuccess(newApp);
+              }}
+            />
+          )}
+          {currentStep === 2 && !submittedApp && (
+            <View style={styles.rmCard}>
+              <ProfileKycStepsContent
+                user={user}
+                isSaving={false}
+                hideBasicFields={true}
+                initialState={step1SavedData?.state || user?.state || user?.kycDetails?.state || ''}
+                initialCity={step1SavedData?.city || user?.city || ''}
+                onCancel={() => setCurrentStep(1)}
+                onSaveProfile={async (data: ProfileKycFormData) => {
+                  if (user) {
+                    try {
+                      await dbSyncService.updateUserProfile({
+                        ...user,
+                        name: data.name || user.name,
+                        email: data.email || user.email,
+                        employmentType: data.employmentType,
+                        city: data.city || user.city,
+                        state: data.state || user.state || '',
+                        pincode: data.currPin || user.pincode,
+                        dob: data.dob || user.dob,
+                        panNumber: data.panNumber || user.panNumber,
+                        aadhaarNumber: data.aadhaarNumber || user.aadhaarNumber,
+                        salaryBank: data.bankName || user.salaryBank,
+                        kycDetails: data,
+                        isKycCompleted: Boolean(data.panNumber && data.aadhaarNumber && data.currLine1),
+                      });
+                    } catch {
+                      // continue
+                    }
+                  }
+                  setCurrentStep(3);
+                }}
+              />
+            </View>
+          )}
+
+
+
+          {currentStep === 3 && !submittedApp && (
+            <View style={styles.cardContainer}>
+              <View style={styles.stepHeaderRow}>
+                <View style={styles.stepHeaderIconBox}>
+                  <MaterialCommunityIcons name="storefront-outline" size={22} color="#002e75" />
                 </View>
-                <Text style={styles.dropdownPickerText}>{enterpriseActivity}</Text>
-                <Ionicons name="chevron-down" size={16} color="#64748b" />
-              </TouchableOpacity>
+                <View style={styles.stepHeaderTextCol}>
+                  <Text style={styles.stepHeaderTitle}>Step 3 – Enterprise & Activity</Text>
+                  <Text style={styles.stepHeaderSubtitle}>Micro unit name, sector & Udyam registration</Text>
+                </View>
+              </View>
+
+              {/* Enterprise Name */}
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>
+                  Enterprise / Shop / Unit Name <Text style={styles.asterisk}>*</Text>
+                </Text>
+                <View style={styles.inputWrapper}>
+                  <View style={styles.inputIconBox}>
+                    <MaterialCommunityIcons name="store" size={20} color="#64748b" />
+                  </View>
+                  <TextInput
+                    style={styles.textInput}
+                    placeholder="e.g. Patil Tailoring & Garment Works"
+                    placeholderTextColor="#94a3b8"
+                    value={enterpriseName}
+                    onChangeText={setEnterpriseName}
+                  />
+                </View>
+              </View>
+
+              {/* Enterprise Activity */}
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>Activity Category <Text style={styles.asterisk}>*</Text></Text>
+                <TouchableOpacity
+                  style={styles.dropdownPickerBox}
+                  onPress={() => setShowActivityModal(true)}
+                  activeOpacity={0.8}
+                >
+                  <View style={styles.inputIconBox}>
+                    <MaterialCommunityIcons name="hammer-wrench" size={18} color="#64748b" />
+                  </View>
+                  <Text style={styles.dropdownPickerText}>{enterpriseActivity}</Text>
+                  <Ionicons name="chevron-down" size={16} color="#64748b" />
+                </TouchableOpacity>
                 {enterpriseActivity === 'Custom' && (
                   <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customActivity} onChangeText={setCustomActivity} placeholder="Enter business activity" placeholderTextColor="#94a3b8" />
                 )}
-            </View>
+              </View>
 
-            {/* Sector / Trade */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Trade Sector</Text>
-              <TouchableOpacity
-                style={styles.dropdownPickerBox}
-                onPress={() => setShowSectorModal(true)}
-                activeOpacity={0.8}
-              >
-                <View style={styles.inputIconBox}>
-                  <MaterialCommunityIcons name="tag-outline" size={18} color="#64748b" />
-                </View>
-                <Text style={styles.dropdownPickerText}>{activitySector}</Text>
-                <Ionicons name="chevron-down" size={16} color="#64748b" />
-              </TouchableOpacity>
+              {/* Sector / Trade */}
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>Trade Sector</Text>
+                <TouchableOpacity
+                  style={styles.dropdownPickerBox}
+                  onPress={() => setShowSectorModal(true)}
+                  activeOpacity={0.8}
+                >
+                  <View style={styles.inputIconBox}>
+                    <MaterialCommunityIcons name="tag-outline" size={18} color="#64748b" />
+                  </View>
+                  <Text style={styles.dropdownPickerText}>{activitySector}</Text>
+                  <Ionicons name="chevron-down" size={16} color="#64748b" />
+                </TouchableOpacity>
                 {activitySector === 'Custom' && (
                   <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customSector} onChangeText={setCustomSector} placeholder="Enter sector" placeholderTextColor="#94a3b8" />
                 )}
-            </View>
+              </View>
 
-            {/* Business Premises & Vintage Row */}
-            <View style={styles.rowTwoCols}>
-              <View style={[styles.fieldGroup, { flex: 1, marginRight: 8 }]}>
-                <Text style={styles.fieldLabel}>Shop Premises</Text>
-                <View style={styles.inputWrapper}>
-                  <TextInput
-                    style={styles.textInput}
-                    placeholder="Rented / Owned"
-                    placeholderTextColor="#94a3b8"
-                    value={businessPremises}
-                    onChangeText={setBusinessPremises}
-                  />
+              {/* Business Premises & Vintage Row */}
+              <View style={styles.rowTwoCols}>
+                <View style={[styles.fieldGroup, { flex: 1, marginRight: 8 }]}>
+                  <Text style={styles.fieldLabel}>Shop Premises</Text>
+                  <View style={styles.inputWrapper}>
+                    <TextInput
+                      style={styles.textInput}
+                      placeholder="Rented / Owned"
+                      placeholderTextColor="#94a3b8"
+                      value={businessPremises}
+                      onChangeText={setBusinessPremises}
+                    />
+                  </View>
+                </View>
+
+                <View style={[styles.fieldGroup, { flex: 1, marginLeft: 8 }]}>
+                  <Text style={styles.fieldLabel}>Vintage / Experience</Text>
+                  <View style={styles.inputWrapper}>
+                    <TextInput
+                      style={styles.textInput}
+                      placeholder="e.g. 2 - 3 Years"
+                      placeholderTextColor="#94a3b8"
+                      value={businessVintage}
+                      onChangeText={setBusinessVintage}
+                    />
+                  </View>
                 </View>
               </View>
 
-              <View style={[styles.fieldGroup, { flex: 1, marginLeft: 8 }]}>
-                <Text style={styles.fieldLabel}>Vintage / Experience</Text>
-                <View style={styles.inputWrapper}>
-                  <TextInput
-                    style={styles.textInput}
-                    placeholder="e.g. 2 - 3 Years"
-                    placeholderTextColor="#94a3b8"
-                    value={businessVintage}
-                    onChangeText={setBusinessVintage}
-                  />
-                </View>
-              </View>
-            </View>
-
-            {/* Udyam Aadhar Question */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Do you hold Udyam Aadhar / MSME Registration?</Text>
-              <View style={styles.segmentRow}>
-                <TouchableOpacity
-                  style={[
-                    styles.segmentButton,
-                    hasUdyamNumber === 'Yes' && styles.segmentButtonActive,
-                  ]}
-                  onPress={() => setHasUdyamNumber('Yes')}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons
-                    name={hasUdyamNumber === 'Yes' ? 'radio-button-on' : 'radio-button-off'}
-                    size={16}
-                    color={hasUdyamNumber === 'Yes' ? '#004aad' : '#94a3b8'}
-                  />
-                  <Text
-                    style={[
-                      styles.segmentButtonText,
-                      hasUdyamNumber === 'Yes' && styles.segmentButtonTextActive,
-                    ]}
-                  >
-                    Yes (Registered)
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[
-                    styles.segmentButton,
-                    hasUdyamNumber === 'No' && styles.segmentButtonActive,
-                  ]}
-                  onPress={() => setHasUdyamNumber('No')}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons
-                    name={hasUdyamNumber === 'No' ? 'radio-button-on' : 'radio-button-off'}
-                    size={16}
-                    color={hasUdyamNumber === 'No' ? '#004aad' : '#94a3b8'}
-                  />
-                  <Text
-                    style={[
-                      styles.segmentButtonText,
-                      hasUdyamNumber === 'No' && styles.segmentButtonTextActive,
-                    ]}
-                  >
-                    No (Assistance Needed)
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            {/* Udyam Number Input if Yes */}
-            {hasUdyamNumber === 'Yes' && (
+              {/* Udyam Aadhar Question */}
               <View style={styles.fieldGroup}>
-                <Text style={styles.fieldLabel}>Udyam Registration Number</Text>
-                <View style={styles.inputWrapper}>
-                  <View style={styles.inputIconBox}>
-                    <MaterialCommunityIcons name="card-bulleted-outline" size={20} color="#64748b" />
-                  </View>
-                  <TextInput
-                    style={styles.textInput}
-                    placeholder="e.g. UDYAM-MH-26-0012345"
-                    placeholderTextColor="#94a3b8"
-                    value={udyamRegNumber}
-                    onChangeText={setUdyamRegNumber}
-                  />
-                </View>
-              </View>
-            )}
-
-            {/* Action Buttons */}
-            <View style={styles.dualButtonRow}>
-              <TouchableOpacity
-                style={styles.backStepButton}
-                onPress={() => setCurrentStep(1)}
-                activeOpacity={0.8}
-              >
-                <Ionicons name="arrow-back" size={18} color="#002e75" />
-                <Text style={styles.backStepButtonText}>Back</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.primaryActionButton}
-                onPress={handleStep2Continue}
-                activeOpacity={0.85}
-              >
-                <Text style={styles.primaryActionButtonText}>Continue to Mudra Tier</Text>
-                <Ionicons name="arrow-forward" size={18} color="#002e75" />
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
-
-        {/* ---------------- STEP 3: Mudra Tier & Financing Details ---------------- */}
-        {currentStep === 4 && !submittedApp && (
-          <View style={styles.cardContainer}>
-            <View style={styles.stepHeaderRow}>
-              <View style={styles.stepHeaderIconBox}>
-                <MaterialCommunityIcons name="layers-outline" size={22} color="#002e75" />
-              </View>
-              <View style={styles.stepHeaderTextCol}>
-                <Text style={styles.stepHeaderTitle}>Step 3 – Mudra Scheme & Limit</Text>
-                <Text style={styles.stepHeaderSubtitle}>Select Mudra tier, loan amount & equipment purpose</Text>
-              </View>
-            </View>
-
-            {/* Mudra Tier */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Mudra Scheme Tier <Text style={styles.asterisk}>*</Text></Text>
-              <TouchableOpacity
-                style={styles.dropdownPickerBox}
-                onPress={() => setShowMudraTierModal(true)}
-                activeOpacity={0.8}
-              >
-                <View style={styles.inputIconBox}>
-                  <MaterialCommunityIcons name="medal-outline" size={18} color="#64748b" />
-                </View>
-                <Text style={styles.dropdownPickerText}>{mudraTier}</Text>
-                <Ionicons name="chevron-down" size={16} color="#64748b" />
-              </TouchableOpacity>
-                {mudraTier === 'Custom' && (
-                  <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customMudraTier} onChangeText={setCustomMudraTier} placeholder="Enter subsidy scheme / tier" placeholderTextColor="#94a3b8" />
-                )}
-            </View>
-
-            {/* Required Loan Amount */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>
-                Required Govt Subsidy Loan Amount <Text style={styles.asterisk}>*</Text>
-              </Text>
-              <TouchableOpacity
-                style={styles.dropdownPickerBox}
-                onPress={() => setShowAmountModal(true)}
-                activeOpacity={0.8}
-              >
-                <View style={styles.inputIconBox}>
-                  <MaterialCommunityIcons name="currency-inr" size={20} color="#64748b" />
-                </View>
-                <Text style={styles.dropdownPickerTextHighlight}>{requiredLoanAmount}</Text>
-                <Ionicons name="chevron-down" size={16} color="#64748b" />
-              </TouchableOpacity>
-                {requiredLoanAmount === 'Custom' && (
-                  <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customLoanAmount} onChangeText={(t) => setCustomLoanAmount(t.replace(/\D/g, ''))} placeholder="Enter custom loan amount (₹)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
-                )}
-            </View>
-
-            {/* Equipment / Machinery Purpose */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Purpose of Govt Subsidy Loan / Machinery to Buy</Text>
-              <View style={styles.inputWrapper}>
-                <View style={styles.inputIconBox}>
-                  <MaterialCommunityIcons name="cog-outline" size={20} color="#64748b" />
-                </View>
-                <TextInput
-                  style={styles.textInput}
-                  placeholder="e.g. Purchase of Sewing & Overlock Machines"
-                  placeholderTextColor="#94a3b8"
-                  value={loanPurpose}
-                  onChangeText={setLoanPurpose}
-                />
-              </View>
-            </View>
-
-            {/* Tenure & Bank Row */}
-            <View style={styles.rowTwoCols}>
-              <View style={[styles.fieldGroup, { flex: 1, marginRight: 8 }]}>
-                <Text style={styles.fieldLabel}>Tenure</Text>
-                <TouchableOpacity
-                  style={styles.dropdownPickerBox}
-                  onPress={() => setShowTenureModal(true)}
-                  activeOpacity={0.8}
-                >
-                  <Text style={styles.dropdownPickerText} numberOfLines={1}>{loanTenure}</Text>
-                  <Ionicons name="chevron-down" size={14} color="#64748b" />
-                </TouchableOpacity>
-                  {loanTenure === 'Custom' && (
-                    <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customTenure} onChangeText={(t) => setCustomTenure(t.replace(/\D/g, '').slice(0, 3))} placeholder="Tenure (months)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
-                  )}
-              </View>
-
-              <View style={[styles.fieldGroup, { flex: 1, marginLeft: 8 }]}>
-                <Text style={styles.fieldLabel}>Preferred Bank</Text>
-                <TouchableOpacity
-                  style={styles.dropdownPickerBox}
-                  onPress={() => setShowBankModal(true)}
-                  activeOpacity={0.8}
-                >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, gap: 6 }}>
-                    {bankPreference ? (
-                      <BankLogo bank={bankPreference} width={18} height={18} />
-                    ) : null}
-                    <Text style={styles.dropdownPickerText} numberOfLines={1}>{bankPreference}</Text>
-                  </View>
-                  <Ionicons name="chevron-down" size={14} color="#64748b" />
-                </TouchableOpacity>
-                  {bankPreference === 'Custom' && (
-                    <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customBank} onChangeText={setCustomBank} placeholder="Enter bank name" placeholderTextColor="#94a3b8" />
-                  )}
-              </View>
-            </View>
-
-            {/* Mudra Card Request */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Do you require a Mudra Debit Card for working capital?</Text>
-              <View style={styles.segmentRow}>
-                <TouchableOpacity
-                  style={[
-                    styles.segmentButton,
-                    mudraCardRequired === 'Yes' && styles.segmentButtonActive,
-                  ]}
-                  onPress={() => setMudraCardRequired('Yes')}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons
-                    name={mudraCardRequired === 'Yes' ? 'radio-button-on' : 'radio-button-off'}
-                    size={16}
-                    color={mudraCardRequired === 'Yes' ? '#004aad' : '#94a3b8'}
-                  />
-                  <Text
+                <Text style={styles.fieldLabel}>Do you hold Udyam Aadhar / MSME Registration?</Text>
+                <View style={styles.segmentRow}>
+                  <TouchableOpacity
                     style={[
-                      styles.segmentButtonText,
-                      mudraCardRequired === 'Yes' && styles.segmentButtonTextActive,
+                      styles.segmentButton,
+                      hasUdyamNumber === 'Yes' && styles.segmentButtonActive,
                     ]}
+                    onPress={() => setHasUdyamNumber('Yes')}
+                    activeOpacity={0.8}
                   >
-                    Yes (Mudra Card)
-                  </Text>
-                </TouchableOpacity>
+                    <Ionicons
+                      name={hasUdyamNumber === 'Yes' ? 'radio-button-on' : 'radio-button-off'}
+                      size={16}
+                      color={hasUdyamNumber === 'Yes' ? '#004aad' : '#94a3b8'}
+                    />
+                    <Text
+                      style={[
+                        styles.segmentButtonText,
+                        hasUdyamNumber === 'Yes' && styles.segmentButtonTextActive,
+                      ]}
+                    >
+                      Yes (Registered)
+                    </Text>
+                  </TouchableOpacity>
 
-                <TouchableOpacity
-                  style={[
-                    styles.segmentButton,
-                    mudraCardRequired === 'No' && styles.segmentButtonActive,
-                  ]}
-                  onPress={() => setMudraCardRequired('No')}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons
-                    name={mudraCardRequired === 'No' ? 'radio-button-on' : 'radio-button-off'}
-                    size={16}
-                    color={mudraCardRequired === 'No' ? '#004aad' : '#94a3b8'}
-                  />
-                  <Text
+                  <TouchableOpacity
                     style={[
-                      styles.segmentButtonText,
-                      mudraCardRequired === 'No' && styles.segmentButtonTextActive,
+                      styles.segmentButton,
+                      hasUdyamNumber === 'No' && styles.segmentButtonActive,
                     ]}
+                    onPress={() => setHasUdyamNumber('No')}
+                    activeOpacity={0.8}
                   >
-                    Term Loan Only
-                  </Text>
-                </TouchableOpacity>
+                    <Ionicons
+                      name={hasUdyamNumber === 'No' ? 'radio-button-on' : 'radio-button-off'}
+                      size={16}
+                      color={hasUdyamNumber === 'No' ? '#004aad' : '#94a3b8'}
+                    />
+                    <Text
+                      style={[
+                        styles.segmentButtonText,
+                        hasUdyamNumber === 'No' && styles.segmentButtonTextActive,
+                      ]}
+                    >
+                      No (Assistance Needed)
+                    </Text>
+                  </TouchableOpacity>
+                </View>
               </View>
-            </View>
 
-            {/* Action Buttons */}
-            <View style={styles.dualButtonRow}>
-              <TouchableOpacity
-                style={styles.backStepButton}
-                onPress={() => setCurrentStep(3)}
-                activeOpacity={0.8}
-              >
-                <Ionicons name="arrow-back" size={18} color="#002e75" />
-                <Text style={styles.backStepButtonText}>Back</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.primaryActionButton}
-                onPress={handleStep3Continue}
-                activeOpacity={0.85}
-              >
-                <Text style={styles.primaryActionButtonText}>Continue to Documents</Text>
-                <Ionicons name="arrow-forward" size={18} color="#002e75" />
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
-
-        {/* ---------------- STEP 4: Documents Section ---------------- */}
-        {currentStep === 5 && !submittedApp && (
-          <View style={styles.cardContainer}>
-            {/* Step 4 Banner Header matching reference format */}
-            <View style={styles.step4BannerHeader}>
-              <View style={styles.step4UploadIconBox}>
-                <Feather name="upload" size={24} color="#002e75" />
-              </View>
-              <View style={styles.step4BannerTextCol}>
-                <Text style={styles.step4BannerTitle}>Step 4 – Upload Documents</Text>
-                <Text style={styles.step4BannerSubtitle}>
-                  Upload clear and valid documents for faster loan approval
-                </Text>
-              </View>
-            </View>
-
-            {/* List of 7 Required Documents matching reference design */}
-            <View style={styles.docsListContainer}>
-              {/* Row 1: PAN Card (Mandatory) */}
-              <LoanDocItemRow
-                title="Applicant PAN Card"
-                subtitle="Copy of applicant PAN Card (Front Side)"
-                isMandatory
-                iconNode={
-                  <View style={styles.panBadgeFrame}>
-                    <Text style={styles.panBadgeText}>PAN</Text>
-                    <View style={styles.panBadgeLineLong} />
-                    <View style={styles.panBadgeLineLong} />
-                  </View>
-                }
-                uploadedDoc={findUserDocument(user, 'pan_card', ['pan'])}
-                onView={handleViewDocument}
-                onUploadOrReupload={() => handleUploadOrReuploadDoc('pan_card', 'Applicant PAN Card', 'Identity Proof')}
-              />
-              <View style={styles.docDivider} />
-
-              {/* Row 2: Aadhaar Card (Mandatory) */}
-              <LoanDocItemRow
-                title="Applicant Aadhaar Card"
-                subtitle="Front & Back (Both Sides)"
-                isMandatory
-                iconNode={
-                  <View style={styles.aadhaarBadgeFrame}>
-                    <Ionicons name="sunny-outline" size={14} color="#dc2626" />
-                    <Text style={styles.aadhaarBadgeLabel}>AADHAAR</Text>
-                  </View>
-                }
-                uploadedDoc={findUserDocument(user, 'aadhaar_card', ['aadhaar', 'uidai'])}
-                onView={handleViewDocument}
-                onUploadOrReupload={() => handleUploadOrReuploadDoc('aadhaar_card', 'Applicant Aadhaar Card', 'Identity Proof')}
-              />
-              <View style={styles.docDivider} />
-
-              {/* Row 3: Machinery / Stock Quotation (Mandatory) */}
-              <LoanDocItemRow
-                title="Machinery / Stock Quotation"
-                subtitle="Proforma invoice / quotation for equipment, plant machinery or inventory"
-                isMandatory
-                iconNode={
-                  <View style={styles.genericDocCircle}>
-                    <MaterialCommunityIcons name="cog-outline" size={20} color="#004aad" />
-                  </View>
-                }
-                uploadedDoc={findUserDocument(user, 'machinery_stock_quotation', ['machinery', 'quotation', 'equipment', 'stock'])}
-                onView={handleViewDocument}
-                onUploadOrReupload={() => handleUploadOrReuploadDoc('machinery_stock_quotation', 'Machinery / Stock Quotation', 'Other')}
-              />
-              <View style={styles.docDivider} />
-
-              {/* Row 4: Udyam Aadhar / Business Registration */}
-              <LoanDocItemRow
-                title="Udyam Aadhar / Business Registration"
-                subtitle="MSME Udyam registration / Shop Act license / Partnership deed (if registered)"
-                iconNode={
-                  <View style={styles.genericDocCircle}>
-                    <MaterialCommunityIcons name="certificate-outline" size={20} color="#004aad" />
-                  </View>
-                }
-                uploadedDoc={findUserDocument(user, 'business_proof_udyam', ['udyam', 'msme', 'shop act', 'business registration'])}
-                onView={handleViewDocument}
-                onUploadOrReupload={() => handleUploadOrReuploadDoc('business_proof_udyam', 'Udyam Registration', 'Other')}
-              />
-              <View style={styles.docDivider} />
-
-              {/* Row 5: Bank Statements */}
-              <LoanDocItemRow
-                title="Bank Statements"
-                subtitle="Last 6 months' bank statements (Operating account / Savings)"
-                iconNode={
-                  <View style={styles.bankDocSquare}>
-                    <Ionicons name="business" size={14} color="#004aad" />
-                    <View style={styles.bankSquareBottom}>
-                      <Text style={styles.bankSquareBottomText}>BANK</Text>
+              {/* Udyam Number Input if Yes */}
+              {hasUdyamNumber === 'Yes' && (
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.fieldLabel}>Udyam Registration Number</Text>
+                  <View style={styles.inputWrapper}>
+                    <View style={styles.inputIconBox}>
+                      <MaterialCommunityIcons name="card-bulleted-outline" size={20} color="#64748b" />
                     </View>
+                    <TextInput
+                      style={styles.textInput}
+                      placeholder="e.g. UDYAM-MH-26-0012345"
+                      placeholderTextColor="#94a3b8"
+                      value={udyamRegNumber}
+                      onChangeText={setUdyamRegNumber}
+                    />
                   </View>
-                }
-                uploadedDoc={findUserDocument(user, 'bank_statement', ['statement', 'passbook'])}
-                onView={handleViewDocument}
-                onUploadOrReupload={() => handleUploadOrReuploadDoc('bank_statement', 'Bank Statement', 'Income Proof')}
-              />
-              <View style={styles.docDivider} />
+                </View>
+              )}
 
-              {/* Row 6: Project Outline / Business Plan */}
-              <LoanDocItemRow
-                title="Project Outline"
-                subtitle="Brief business activity profile / estimated sales & costs"
-                iconNode={
-                  <View style={styles.genericDocCircle}>
-                    <MaterialCommunityIcons name="file-chart-outline" size={20} color="#004aad" />
-                  </View>
-                }
-                uploadedDoc={findUserDocument(user, 'project_outline', ['project', 'outline', 'business plan', 'profile'])}
-                onView={handleViewDocument}
-                onUploadOrReupload={() => handleUploadOrReuploadDoc('project_outline', 'Project Outline', 'Other')}
-              />
-              <View style={styles.docDivider} />
-
-              {/* Row 7: Photograph (Applicant) */}
-              <LoanDocItemRow
-                title="Photograph (Applicant)"
-                subtitle="Recent passport-size photo (clear and front facing)"
-                iconNode={
-                  <View style={styles.photoDocFrame}>
-                    <Ionicons name="person" size={18} color="#004aad" />
-                  </View>
-                }
-                uploadedDoc={findUserDocument(user, 'passport_photo', ['photo', 'passport'])}
-                onView={handleViewDocument}
-                onUploadOrReupload={() => handleUploadOrReuploadDoc('passport_photo', 'Passport Size Photo', 'Identity Proof')}
-              />
-            </View>
-
-            {/* Safe & Secure Bottom Card */}
-            <View style={styles.safeSecureCard}>
-              <View style={styles.safeShieldIconBox}>
-                <Ionicons name="shield-checkmark" size={26} color="#16a34a" />
-              </View>
-              <View style={styles.safeSecureTextCol}>
-                <Text style={styles.safeSecureTitle}>Your documents are 100% safe & secure</Text>
-                <Text style={styles.safeSecureSubtitle}>
-                  We use bank-level encryption and share your documents only with our lending partners for loan processing.
-                </Text>
-              </View>
-            </View>
-
-            {/* Bottom Actions Row matching reference */}
-            <View style={styles.dualButtonRow}>
-              <TouchableOpacity
-                style={styles.backStepButton}
-                onPress={() => setCurrentStep(4)}
-                activeOpacity={0.8}
-              >
-                <Ionicons name="arrow-back" size={18} color="#002e75" />
-                <Text style={styles.backStepButtonText}>Back</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.primaryActionButton}
-                onPress={handleStep4Continue}
-                activeOpacity={0.85}
-              >
-                <Text style={styles.primaryActionButtonText}>Submit Application</Text>
-                <Ionicons name="arrow-forward" size={18} color="#002e75" />
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
-
-        {/* ---------------- STEP 5: Review & Submit ---------------- */}
-        {currentStep === 6 && !submittedApp && (
-          <View style={styles.cardContainer}>
-            <View style={styles.stepHeaderRow}>
-              <View style={styles.stepHeaderIconBox}>
-                <MaterialCommunityIcons name="file-document-edit-outline" size={24} color="#002e75" />
-              </View>
-              <View style={styles.stepHeaderTextCol}>
-                <Text style={styles.stepHeaderTitle}>Step 5 – Submit Application</Text>
-                <Text style={styles.stepHeaderSubtitle}>
-                  Please review your details and submit your Mudra loan application.
-                </Text>
-              </View>
-            </View>
-
-            {/* Summary Card */}
-            <View style={styles.summaryCard}>
-              <View style={styles.summaryCardHeader}>
-                <Text style={styles.summaryCardTitle}>Application Summary</Text>
+              {/* Action Buttons */}
+              <View style={styles.dualButtonRow}>
                 <TouchableOpacity
-                  style={styles.editButtonPill}
+                  style={styles.backStepButton}
                   onPress={() => setCurrentStep(1)}
                   activeOpacity={0.8}
                 >
-                  <Feather name="edit-2" size={14} color="#004aad" />
-                  <Text style={styles.editButtonText}>Edit</Text>
-                </TouchableOpacity>
-              </View>
-
-              <View style={styles.summaryTable}>
-                <View style={styles.summaryRow}>
-                  <View style={styles.rowLabelCol}>
-                    <Ionicons name="person-outline" size={16} color="#0f172a" style={styles.rowIcon} />
-                    <Text style={styles.summaryLabel}>Entrepreneur</Text>
-                  </View>
-                  <Text style={styles.summaryColon}>:</Text>
-                  <Text style={styles.summaryValue}>{fullName}</Text>
-                </View>
-
-                <View style={styles.summaryRow}>
-                  <View style={styles.rowLabelCol}>
-                    <Ionicons name="call-outline" size={16} color="#0f172a" style={styles.rowIcon} />
-                    <Text style={styles.summaryLabel}>Mobile Number</Text>
-                  </View>
-                  <Text style={styles.summaryColon}>:</Text>
-                  <Text style={styles.summaryValue}>+91 {mobileNumber}</Text>
-                </View>
-
-                <View style={styles.summaryRow}>
-                  <View style={styles.rowLabelCol}>
-                    <MaterialCommunityIcons name="store" size={16} color="#0f172a" style={styles.rowIcon} />
-                    <Text style={styles.summaryLabel}>Enterprise Name</Text>
-                  </View>
-                  <Text style={styles.summaryColon}>:</Text>
-                  <Text style={styles.summaryValue}>{enterpriseName}</Text>
-                </View>
-
-                <View style={styles.summaryRow}>
-                  <View style={styles.rowLabelCol}>
-                    <MaterialCommunityIcons name="medal-outline" size={16} color="#0f172a" style={styles.rowIcon} />
-                    <Text style={styles.summaryLabel}>Mudra Scheme</Text>
-                  </View>
-                  <Text style={styles.summaryColon}>:</Text>
-                  <Text style={styles.summaryValue}>{mudraTier}</Text>
-                </View>
-
-                <View style={styles.summaryRow}>
-                  <View style={styles.rowLabelCol}>
-                    <MaterialCommunityIcons name="bank" size={16} color="#0f172a" style={styles.rowIcon} />
-                    <Text style={styles.summaryLabel}>Bank Preference</Text>
-                  </View>
-                  <Text style={styles.summaryColon}>:</Text>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
-                    {bankPreference ? <BankLogo bank={bankPreference} width={18} height={18} /> : null}
-                    <Text style={styles.summaryValue} numberOfLines={1} ellipsizeMode="tail">
-                      {bankPreference || 'Primary Bank'}
-                    </Text>
-                  </View>
-                </View>
-
-                <View style={styles.summaryRow}>
-                  <View style={styles.rowLabelCol}>
-                    <MaterialCommunityIcons name="currency-inr" size={16} color="#0f172a" style={styles.rowIcon} />
-                    <Text style={styles.summaryLabel}>Required Amount</Text>
-                  </View>
-                  <Text style={styles.summaryColon}>:</Text>
-                  <Text style={styles.summaryValueHighlight}>{requiredLoanAmount}</Text>
-                </View>
-
-                <View style={styles.summaryRow}>
-                  <View style={styles.rowLabelCol}>
-                    <Ionicons name="calendar-outline" size={16} color="#0f172a" style={styles.rowIcon} />
-                    <Text style={styles.summaryLabel}>Tenure</Text>
-                  </View>
-                  <Text style={styles.summaryColon}>:</Text>
-                  <Text style={styles.summaryValue}>{loanTenure}</Text>
-                </View>
-              </View>
-            </View>
-
-            {/* Uploaded Documents Grid */}
-            <View style={styles.docsSummaryCard}>
-              <View style={styles.docsSummaryHeader}>
-                <View style={styles.docsSummaryTitleRow}>
-                  <MaterialCommunityIcons name="file-check-outline" size={18} color="#004aad" />
-                  <Text style={styles.docsSummaryTitle}>
-                    Uploaded Documents ({uploadedCount}/{totalDocsCount})
-                  </Text>
-                </View>
-                <TouchableOpacity
-                  style={styles.editAddButton}
-                  onPress={() => setCurrentStep(5)}
-                  activeOpacity={0.8}
-                >
-                  <Feather name="edit-2" size={13} color="#004aad" />
-                  <Text style={styles.editAddButtonText}>Edit / Add</Text>
-                </TouchableOpacity>
-              </View>
-
-              <View style={styles.docsGrid}>
-                <View style={styles.docGridCol}>
-                  <View style={styles.docCheckItem}>
-                    <MaterialCommunityIcons name="file-document-outline" size={16} color="#334155" />
-                    <Text style={styles.docCheckText}>
-                      PAN Card <Text style={styles.mandatoryBadge}>(Mandatory)</Text>
-                    </Text>
-                    <Ionicons
-                      name={uploadedDocs.panCard ? 'checkmark-circle' : 'ellipse-outline'}
-                      size={16}
-                      color={uploadedDocs.panCard ? '#16a34a' : '#94a3b8'}
-                      style={styles.checkIconEnd}
-                    />
-                  </View>
-
-                  <View style={styles.docCheckItem}>
-                    <MaterialCommunityIcons name="file-document-outline" size={16} color="#334155" />
-                    <Text style={styles.docCheckText}>
-                      Aadhaar Card <Text style={styles.mandatoryBadge}>(Mandatory)</Text>
-                    </Text>
-                    <Ionicons
-                      name={uploadedDocs.aadhaarCard ? 'checkmark-circle' : 'ellipse-outline'}
-                      size={16}
-                      color={uploadedDocs.aadhaarCard ? '#16a34a' : '#94a3b8'}
-                      style={styles.checkIconEnd}
-                    />
-                  </View>
-
-                  <View style={styles.docCheckItem}>
-                    <MaterialCommunityIcons name="tools" size={16} color="#334155" />
-                    <Text style={styles.docCheckText}>
-                      Machinery Quotation <Text style={styles.mandatoryBadge}>(Mandatory)</Text>
-                    </Text>
-                    <Ionicons
-                      name={uploadedDocs.machineryStockQuotation ? 'checkmark-circle' : 'ellipse-outline'}
-                      size={16}
-                      color={uploadedDocs.machineryStockQuotation ? '#16a34a' : '#94a3b8'}
-                      style={styles.checkIconEnd}
-                    />
-                  </View>
-
-                  <View style={styles.docCheckItem}>
-                    <MaterialCommunityIcons name="certificate-outline" size={16} color="#334155" />
-                    <Text style={styles.docCheckText}>Udyam / Shop Act</Text>
-                    <Ionicons
-                      name={uploadedDocs.businessProofUdyam ? 'checkmark-circle' : 'ellipse-outline'}
-                      size={16}
-                      color={uploadedDocs.businessProofUdyam ? '#16a34a' : '#94a3b8'}
-                      style={styles.checkIconEnd}
-                    />
-                  </View>
-                </View>
-
-                <View style={styles.docGridCol}>
-                  <View style={styles.docCheckItem}>
-                    <MaterialCommunityIcons name="bank-outline" size={16} color="#334155" />
-                    <Text style={styles.docCheckText}>Bank Statements (6M)</Text>
-                    <Ionicons
-                      name={uploadedDocs.bankStatements ? 'checkmark-circle' : 'ellipse-outline'}
-                      size={16}
-                      color={uploadedDocs.bankStatements ? '#16a34a' : '#94a3b8'}
-                      style={styles.checkIconEnd}
-                    />
-                  </View>
-
-                  <View style={styles.docCheckItem}>
-                    <MaterialCommunityIcons name="file-chart-outline" size={16} color="#334155" />
-                    <Text style={styles.docCheckText}>Project Outline</Text>
-                    <Ionicons
-                      name={uploadedDocs.projectOutline ? 'checkmark-circle' : 'ellipse-outline'}
-                      size={16}
-                      color={uploadedDocs.projectOutline ? '#16a34a' : '#94a3b8'}
-                      style={styles.checkIconEnd}
-                    />
-                  </View>
-
-                  <View style={styles.docCheckItem}>
-                    <MaterialCommunityIcons name="account-box-outline" size={16} color="#334155" />
-                    <Text style={styles.docCheckText}>Photograph (Applicant)</Text>
-                    <Ionicons
-                      name={uploadedDocs.photograph ? 'checkmark-circle' : 'ellipse-outline'}
-                      size={16}
-                      color={uploadedDocs.photograph ? '#16a34a' : '#94a3b8'}
-                      style={styles.checkIconEnd}
-                    />
-                  </View>
-                </View>
-              </View>
-            </View>
-
-            {/* Legal Confirmation Checkbox */}
-            <TouchableOpacity
-              style={styles.declarationRow}
-              onPress={() => setIsFinalConfirmed(!isFinalConfirmed)}
-              activeOpacity={0.8}
-            >
-              <View style={[styles.finalCheckbox, isFinalConfirmed && styles.finalCheckboxChecked]}>
-                {isFinalConfirmed && <Ionicons name="checkmark" size={16} color="#ffffff" />}
-              </View>
-              <Text style={styles.declarationText}>
-                I hereby declare that the micro enterprise information and quotations provided are accurate. I authorize{' '}
-                <Text style={styles.declarationBold}>Loan Point</Text> to assist with Mudra loan submission and bank branch liaison.
-              </Text>
-            </TouchableOpacity>
-
-            {/* Bottom Actions */}
-            <View style={styles.dualButtonRow}>
-              <TouchableOpacity
-                style={styles.backStepButton}
-                onPress={() => setCurrentStep(5)}
-                disabled={isSubmitting}
-                activeOpacity={0.8}
-              >
-                <Ionicons name="arrow-back" size={18} color="#002e75" />
-                <Text style={styles.backStepButtonText}>Back</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.submitBigButton, isSubmitting && styles.submitBigButtonDisabled]}
-                onPress={handleFinalSubmit}
-                disabled={isSubmitting}
-                activeOpacity={0.85}
-              >
-                {isSubmitting ? (
-                  <ActivityIndicator size="small" color="#002e75" />
-                ) : (
-                  <>
-                    <Text style={styles.submitBigButtonText}>Submit Application</Text>
-                    <Ionicons name="arrow-forward" size={18} color="#002e75" />
-                  </>
-                )}
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
-
-        {/* ---------------- POST-SUBMIT SUCCESS VIEW ---------------- */}
-        {submittedApp && (
-          <View style={styles.successScreenWrapper}>
-            <View style={styles.successCard}>
-              <View style={styles.successCelebrationBadge}>
-                <Ionicons name="checkmark" size={38} color="#ffffff" />
-              </View>
-
-              <Text style={styles.successCardTitle}>Application Submitted Successfully!</Text>
-              <Text style={styles.successCardSubtitle}>
-                Thank you for choosing Loan Point. Your Govt Subsidy Loan (PMMY) application has been received.
-              </Text>
-
-              {/* ID & Date Pill Cards */}
-              <View style={styles.applicationIdPillRow}>
-                <View style={styles.appIdBox}>
-                  <View style={styles.appIdIconWrap}>
-                    <MaterialCommunityIcons name="file-document-outline" size={20} color="#004aad" />
-                  </View>
-                  <View style={styles.appIdTextWrap}>
-                    <Text style={styles.appIdLabel}>Application ID</Text>
-                    <Text style={styles.appIdValue} numberOfLines={1} ellipsizeMode="tail">
-                      {submittedApp.id}
-                    </Text>
-                  </View>
-                </View>
-
-                <View style={styles.appIdBox}>
-                  <View style={styles.appIdIconWrap}>
-                    <Ionicons name="calendar-outline" size={20} color="#004aad" />
-                  </View>
-                  <View style={styles.appIdTextWrap}>
-                    <Text style={styles.appIdLabel}>Submitted On</Text>
-                    <Text style={styles.appIdDateValue} numberOfLines={1} ellipsizeMode="tail">
-                      {submittedDateString || 'Today'}
-                    </Text>
-                  </View>
-                </View>
-              </View>
-
-              {/* 4-Step Lifecycle Tracker */}
-              <View style={styles.lifecycleTrackerRow}>
-                <View style={styles.lifecycleNode}>
-                  <View style={[styles.lifecycleCircle, styles.lifecycleCircleCompleted]}>
-                    <Ionicons name="checkmark" size={16} color="#ffffff" />
-                  </View>
-                  <Text style={[styles.lifecycleLabel, styles.lifecycleLabelActive]}>Application Received</Text>
-                </View>
-
-                <View style={styles.lifecycleConnector} />
-
-                <View style={styles.lifecycleNode}>
-                  <View style={styles.lifecycleCircle}>
-                    <Ionicons name="search-outline" size={16} color="#64748b" />
-                  </View>
-                  <Text style={styles.lifecycleLabel}>Udyam & Unit Check</Text>
-                </View>
-
-                <View style={styles.lifecycleConnector} />
-
-                <View style={styles.lifecycleNode}>
-                  <View style={styles.lifecycleCircle}>
-                    <MaterialCommunityIcons name="bank-outline" size={16} color="#64748b" />
-                  </View>
-                  <Text style={styles.lifecycleLabel}>Bank Branch Review</Text>
-                </View>
-
-                <View style={styles.lifecycleConnector} />
-
-                <View style={styles.lifecycleNode}>
-                  <View style={styles.lifecycleCircle}>
-                    <MaterialCommunityIcons name="handshake-outline" size={16} color="#64748b" />
-                  </View>
-                  <Text style={styles.lifecycleLabel}>Disbursement & Card</Text>
-                </View>
-              </View>
-
-              {/* Relationship Manager Card */}
-              <View style={styles.rmCard}>
-                <View style={styles.rmAvatarFrame}>
-                  <Image
-                    source={require('../../../assets/logo/arvind_patil.png')}
-                    style={styles.rmImage}
-                    resizeMode="cover"
-                  />
-                </View>
-
-                <View style={styles.rmInfoCol}>
-                  <Text style={styles.rmRoleLabel}>Your Relationship Manager</Text>
-                  <Text style={styles.rmName}>Arvind Patil</Text>
-                  <View style={styles.rmPhoneRow}>
-                    <Ionicons name="call" size={14} color="#16a34a" />
-                    <Text style={styles.rmPhoneNumber}>+91 95455 55999</Text>
-                  </View>
-                </View>
-
-                <View style={styles.rmActionCol}>
-                  <TouchableOpacity
-                    style={styles.rmCallBtn}
-                    onPress={() => Linking.openURL('tel:9545555999').catch(() => {})}
-                    activeOpacity={0.8}
-                  >
-                    <Ionicons name="call" size={14} color="#002e75" />
-                    <Text style={styles.rmCallBtnText}>Call Now</Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={styles.rmWhatsappBtn}
-                    onPress={() => {
-                      const msg = encodeURIComponent(
-                        `Hello Arvind Patil, I submitted Govt Subsidy Loan Application ${submittedApp.id} for ${enterpriseName} (${mudraTier}). Please assist.`
-                      );
-                      Linking.openURL(`https://api.whatsapp.com/send?phone=9545555999&text=${msg}`).catch(() => {});
-                    }}
-                    activeOpacity={0.8}
-                  >
-                    <Ionicons name="logo-whatsapp" size={14} color="#ffffff" />
-                    <Text style={styles.rmWhatsappBtnText}>WhatsApp</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-
-              {/* What's Next */}
-              <View style={styles.whatsNextCard}>
-                <View style={styles.whatsNextBellWrap}>
-                  <MaterialCommunityIcons name="bell-ring-outline" size={22} color="#f59e0b" />
-                </View>
-                <View style={styles.whatsNextTextWrap}>
-                  <Text style={styles.whatsNextTitle}>What's Next?</Text>
-                  <Text style={styles.whatsNextDesc}>
-                    Our micro-enterprise loan counselor will prepare the bank branch Mudra dossier and assist with immediate branch submission.
-                  </Text>
-                </View>
-              </View>
-
-              {/* Success Action Buttons */}
-              <View style={styles.successActionsRow}>
-                <TouchableOpacity
-                  style={styles.goHomeBtn}
-                  onPress={onCancel}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons name="home-outline" size={18} color="#002e75" />
-                  <Text style={styles.goHomeBtnText}>Go to Home</Text>
+                  <Ionicons name="arrow-back" size={18} color="#002e75" />
+                  <Text style={styles.backStepButtonText}>Back</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={styles.trackAppBtn}
-                  onPress={() => onSuccess(submittedApp)}
+                  style={styles.primaryActionButton}
+                  onPress={handleStep2Continue}
                   activeOpacity={0.85}
                 >
-                  <MaterialCommunityIcons name="file-search-outline" size={18} color="#002e75" />
-                  <Text style={styles.trackAppBtnText}>Track My Application</Text>
+                  <Text style={styles.primaryActionButtonText}>Continue to Govt subsidy Tier</Text>
+                  <Ionicons name="arrow-forward" size={18} color="#002e75" />
                 </TouchableOpacity>
               </View>
             </View>
-          </View>
-        )}
-      </ScrollView>
+          )}
+
+          {/* ---------------- STEP 4: Govt subsidy Tier & Financing Details ---------------- */}
+          {currentStep === 4 && !submittedApp && (
+            <View style={styles.cardContainer}>
+              <View style={styles.stepHeaderRow}>
+                <View style={styles.stepHeaderIconBox}>
+                  <MaterialCommunityIcons name="layers-outline" size={22} color="#002e75" />
+                </View>
+                <View style={styles.stepHeaderTextCol}>
+                  <Text style={styles.stepHeaderTitle}>Step 4 – Govt subsidy Scheme & Limit</Text>
+                  <Text style={styles.stepHeaderSubtitle}>Select Govt subsidy tier, loan amount & equipment purpose</Text>
+                </View>
+              </View>
+
+              {/* Govt subsidy Tier */}
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>Govt subsidy Scheme Tier <Text style={styles.asterisk}>*</Text></Text>
+                <TouchableOpacity
+                  style={styles.dropdownPickerBox}
+                  onPress={() => setShowMudraTierModal(true)}
+                  activeOpacity={0.8}
+                >
+                  <View style={styles.inputIconBox}>
+                    <MaterialCommunityIcons name="medal-outline" size={18} color="#64748b" />
+                  </View>
+                  <Text style={styles.dropdownPickerText}>{mudraTier}</Text>
+                  <Ionicons name="chevron-down" size={16} color="#64748b" />
+                </TouchableOpacity>
+                {mudraTier === 'Custom' && (
+                  <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customMudraTier} onChangeText={setCustomMudraTier} placeholder="Enter subsidy scheme / tier" placeholderTextColor="#94a3b8" />
+                )}
+              </View>
+
+              {/* Required Loan Amount */}
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>
+                  Required Govt Subsidy Loan Amount <Text style={styles.asterisk}>*</Text>
+                </Text>
+                <TouchableOpacity
+                  style={styles.dropdownPickerBox}
+                  onPress={() => setShowAmountModal(true)}
+                  activeOpacity={0.8}
+                >
+                  <View style={styles.inputIconBox}>
+                    <MaterialCommunityIcons name="currency-inr" size={20} color="#64748b" />
+                  </View>
+                  <Text style={styles.dropdownPickerTextHighlight}>{requiredLoanAmount}</Text>
+                  <Ionicons name="chevron-down" size={16} color="#64748b" />
+                </TouchableOpacity>
+                {requiredLoanAmount === 'Custom' && (
+                  <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customLoanAmount} onChangeText={(t) => setCustomLoanAmount(t.replace(/\D/g, ''))} placeholder="Enter custom loan amount (₹)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
+                )}
+              </View>
+
+              {/* Equipment / Machinery Purpose */}
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>Purpose of Govt Subsidy Loan / Machinery to Buy</Text>
+                <View style={styles.inputWrapper}>
+                  <View style={styles.inputIconBox}>
+                    <MaterialCommunityIcons name="cog-outline" size={20} color="#64748b" />
+                  </View>
+                  <TextInput
+                    style={styles.textInput}
+                    placeholder="e.g. Purchase of Sewing & Overlock Machines"
+                    placeholderTextColor="#94a3b8"
+                    value={loanPurpose}
+                    onChangeText={setLoanPurpose}
+                  />
+                </View>
+              </View>
+
+              {/* Tenure & Bank Row */}
+              <View style={styles.rowTwoCols}>
+                <View style={[styles.fieldGroup, { flex: 1, marginRight: 8 }]}>
+                  <Text style={styles.fieldLabel}>Tenure</Text>
+                  <TouchableOpacity
+                    style={styles.dropdownPickerBox}
+                    onPress={() => setShowTenureModal(true)}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.dropdownPickerText} numberOfLines={1}>{loanTenure}</Text>
+                    <Ionicons name="chevron-down" size={14} color="#64748b" />
+                  </TouchableOpacity>
+                  {loanTenure === 'Custom' && (
+                    <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customTenure} onChangeText={(t) => setCustomTenure(t.replace(/\D/g, '').slice(0, 3))} placeholder="Tenure (months)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
+                  )}
+                </View>
+
+                <View style={[styles.fieldGroup, { flex: 1, marginLeft: 8 }]}>
+                  <Text style={styles.fieldLabel}>Preferred Bank</Text>
+                  <TouchableOpacity
+                    style={styles.dropdownPickerBox}
+                    onPress={() => setShowBankModal(true)}
+                    activeOpacity={0.8}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, gap: 6 }}>
+                      {bankPreference ? (
+                        <BankLogo bank={bankPreference} width={18} height={18} />
+                      ) : null}
+                      <Text style={styles.dropdownPickerText} numberOfLines={1}>{bankPreference}</Text>
+                    </View>
+                    <Ionicons name="chevron-down" size={14} color="#64748b" />
+                  </TouchableOpacity>
+                  {bankPreference === 'Custom' && (
+                    <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customBank} onChangeText={setCustomBank} placeholder="Enter bank name" placeholderTextColor="#94a3b8" />
+                  )}
+                </View>
+              </View>
+
+              {/* Govt subsidy Card Request */}
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>Do you require a Govt subsidy Debit Card for working capital?</Text>
+                <View style={styles.segmentRow}>
+                  <TouchableOpacity
+                    style={[
+                      styles.segmentButton,
+                      mudraCardRequired === 'Yes' && styles.segmentButtonActive,
+                    ]}
+                    onPress={() => setMudraCardRequired('Yes')}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons
+                      name={mudraCardRequired === 'Yes' ? 'radio-button-on' : 'radio-button-off'}
+                      size={16}
+                      color={mudraCardRequired === 'Yes' ? '#004aad' : '#94a3b8'}
+                    />
+                    <Text
+                      style={[
+                        styles.segmentButtonText,
+                        mudraCardRequired === 'Yes' && styles.segmentButtonTextActive,
+                      ]}
+                    >
+                      Yes (Govt subsidy Card)
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[
+                      styles.segmentButton,
+                      mudraCardRequired === 'No' && styles.segmentButtonActive,
+                    ]}
+                    onPress={() => setMudraCardRequired('No')}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons
+                      name={mudraCardRequired === 'No' ? 'radio-button-on' : 'radio-button-off'}
+                      size={16}
+                      color={mudraCardRequired === 'No' ? '#004aad' : '#94a3b8'}
+                    />
+                    <Text
+                      style={[
+                        styles.segmentButtonText,
+                        mudraCardRequired === 'No' && styles.segmentButtonTextActive,
+                      ]}
+                    >
+                      Term Loan Only
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              {/* Action Buttons */}
+              <View style={styles.dualButtonRow}>
+                <TouchableOpacity
+                  style={styles.backStepButton}
+                  onPress={() => setCurrentStep(3)}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons name="arrow-back" size={18} color="#002e75" />
+                  <Text style={styles.backStepButtonText}>Back</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.primaryActionButton}
+                  onPress={handleStep3Continue}
+                  activeOpacity={0.85}
+                >
+                  <Text style={styles.primaryActionButtonText}>Continue to Documents</Text>
+                  <Ionicons name="arrow-forward" size={18} color="#002e75" />
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
+
+          {/* ---------------- STEP 5: Documents Section ---------------- */}
+          {currentStep === 5 && !submittedApp && (
+            <View style={styles.cardContainer}>
+              {/* Step 4 Banner Header matching reference format */}
+              <View style={styles.step4BannerHeader}>
+                <View style={styles.step4UploadIconBox}>
+                  <Feather name="upload" size={24} color="#002e75" />
+                </View>
+                <View style={styles.step4BannerTextCol}>
+                  <Text style={styles.step4BannerTitle}>Step 5 – Upload Documents</Text>
+                  <Text style={styles.step4BannerSubtitle}>
+                    Upload clear and valid documents for faster loan approval
+                  </Text>
+                </View>
+              </View>
+
+              {/* List of 7 Required Documents matching reference design */}
+              <View style={styles.docsListContainer}>
+                {/* Row 1: PAN Card (Mandatory) */}
+                <LoanDocItemRow
+                  title="Applicant PAN Card"
+                  subtitle="Copy of applicant PAN Card (Front Side)"
+                  isMandatory
+                  iconNode={
+                    <View style={styles.panBadgeFrame}>
+                      <Text style={styles.panBadgeText}>PAN</Text>
+                      <View style={styles.panBadgeLineLong} />
+                      <View style={styles.panBadgeLineLong} />
+                    </View>
+                  }
+                  uploadedDoc={findUserDocument(user, 'pan_card', ['pan'])}
+                  onView={handleViewDocument}
+                  onUploadOrReupload={() => handleUploadOrReuploadDoc('pan_card', 'Applicant PAN Card', 'Identity Proof')}
+                />
+                <View style={styles.docDivider} />
+
+                {/* Row 2: Aadhaar Card (Mandatory) */}
+                <LoanDocItemRow
+                  title="Applicant Aadhaar Card"
+                  subtitle="Front & Back (Both Sides)"
+                  isMandatory
+                  iconNode={
+                    <View style={styles.aadhaarBadgeFrame}>
+                      <Ionicons name="sunny-outline" size={14} color="#dc2626" />
+                      <Text style={styles.aadhaarBadgeLabel}>AADHAAR</Text>
+                    </View>
+                  }
+                  uploadedDoc={findUserDocument(user, 'aadhaar_card', ['aadhaar', 'uidai'])}
+                  onView={handleViewDocument}
+                  onUploadOrReupload={() => handleUploadOrReuploadDoc('aadhaar_card', 'Applicant Aadhaar Card', 'Identity Proof')}
+                />
+                <View style={styles.docDivider} />
+
+                {/* Row 3: Machinery / Stock Quotation (Mandatory) */}
+                <LoanDocItemRow
+                  title="Machinery / Stock Quotation"
+                  subtitle="Proforma invoice / quotation for equipment, plant machinery or inventory"
+                  isMandatory
+                  iconNode={
+                    <View style={styles.genericDocCircle}>
+                      <MaterialCommunityIcons name="cog-outline" size={20} color="#004aad" />
+                    </View>
+                  }
+                  uploadedDoc={findUserDocument(user, 'machinery_stock_quotation', ['machinery', 'quotation', 'equipment', 'stock'])}
+                  onView={handleViewDocument}
+                  onUploadOrReupload={() => handleUploadOrReuploadDoc('machinery_stock_quotation', 'Machinery / Stock Quotation', 'Other')}
+                />
+                <View style={styles.docDivider} />
+
+                {/* Row 4: Udyam Aadhar / Business Registration */}
+                <LoanDocItemRow
+                  title="Udyam Aadhar / Business Registration"
+                  subtitle="MSME Udyam registration / Shop Act license / Partnership deed (if registered)"
+                  iconNode={
+                    <View style={styles.genericDocCircle}>
+                      <MaterialCommunityIcons name="certificate-outline" size={20} color="#004aad" />
+                    </View>
+                  }
+                  uploadedDoc={findUserDocument(user, 'business_proof_udyam', ['udyam', 'msme', 'shop act', 'business registration'])}
+                  onView={handleViewDocument}
+                  onUploadOrReupload={() => handleUploadOrReuploadDoc('business_proof_udyam', 'Udyam Registration', 'Other')}
+                />
+                <View style={styles.docDivider} />
+
+                {/* Row 5: Bank Statements */}
+                <LoanDocItemRow
+                  title="Bank Statements"
+                  subtitle="Last 6 months' bank statements (Operating account / Savings)"
+                  iconNode={
+                    <View style={styles.bankDocSquare}>
+                      <Ionicons name="business" size={14} color="#004aad" />
+                      <View style={styles.bankSquareBottom}>
+                        <Text style={styles.bankSquareBottomText}>BANK</Text>
+                      </View>
+                    </View>
+                  }
+                  uploadedDoc={findUserDocument(user, 'bank_statement', ['statement', 'passbook'])}
+                  onView={handleViewDocument}
+                  onUploadOrReupload={() => handleUploadOrReuploadDoc('bank_statement', 'Bank Statement', 'Income Proof')}
+                />
+                <View style={styles.docDivider} />
+
+                {/* Row 6: Project Outline / Business Plan */}
+                <LoanDocItemRow
+                  title="Project Outline"
+                  subtitle="Brief business activity profile / estimated sales & costs"
+                  iconNode={
+                    <View style={styles.genericDocCircle}>
+                      <MaterialCommunityIcons name="file-chart-outline" size={20} color="#004aad" />
+                    </View>
+                  }
+                  uploadedDoc={findUserDocument(user, 'project_outline', ['project', 'outline', 'business plan', 'profile'])}
+                  onView={handleViewDocument}
+                  onUploadOrReupload={() => handleUploadOrReuploadDoc('project_outline', 'Project Outline', 'Other')}
+                />
+                <View style={styles.docDivider} />
+
+                {/* Row 7: Photograph (Applicant) */}
+                <LoanDocItemRow
+                  title="Photograph (Applicant)"
+                  subtitle="Recent passport-size photo (clear and front facing)"
+                  iconNode={
+                    <View style={styles.photoDocFrame}>
+                      <Ionicons name="person" size={18} color="#004aad" />
+                    </View>
+                  }
+                  uploadedDoc={findUserDocument(user, 'passport_photo', ['photo', 'passport'])}
+                  onView={handleViewDocument}
+                  onUploadOrReupload={() => handleUploadOrReuploadDoc('passport_photo', 'Passport Size Photo', 'Identity Proof')}
+                />
+              </View>
+
+              {/* Safe & Secure Bottom Card */}
+              <View style={styles.safeSecureCard}>
+                <View style={styles.safeShieldIconBox}>
+                  <Ionicons name="shield-checkmark" size={26} color="#16a34a" />
+                </View>
+                <View style={styles.safeSecureTextCol}>
+                  <Text style={styles.safeSecureTitle}>Your documents are 100% safe & secure</Text>
+                  <Text style={styles.safeSecureSubtitle}>
+                    We use bank-level encryption and share your documents only with our lending partners for loan processing.
+                  </Text>
+                </View>
+              </View>
+
+              {/* Bottom Actions Row matching reference */}
+              <View style={styles.dualButtonRow}>
+                <TouchableOpacity
+                  style={styles.backStepButton}
+                  onPress={() => setCurrentStep(4)}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons name="arrow-back" size={18} color="#002e75" />
+                  <Text style={styles.backStepButtonText}>Back</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.primaryActionButton}
+                  onPress={handleStep4Continue}
+                  activeOpacity={0.85}
+                >
+                  <Text style={styles.primaryActionButtonText}>Submit Application</Text>
+                  <Ionicons name="arrow-forward" size={18} color="#002e75" />
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
+
+          {/* ---------------- STEP 5: Review & Submit ---------------- */}
+          {currentStep === 6 && !submittedApp && (
+            <View style={styles.cardContainer}>
+              <View style={styles.stepHeaderRow}>
+                <View style={styles.stepHeaderIconBox}>
+                  <MaterialCommunityIcons name="file-document-edit-outline" size={24} color="#002e75" />
+                </View>
+                <View style={styles.stepHeaderTextCol}>
+                  <Text style={styles.stepHeaderTitle}>Step 6 – Submit Application</Text>
+                  <Text style={styles.stepHeaderSubtitle}>
+                    Please review your details and submit your Govt subsidy loan application.
+                  </Text>
+                </View>
+              </View>
+
+              {/* Summary Card */}
+              <View style={styles.summaryCard}>
+                <View style={styles.summaryCardHeader}>
+                  <Text style={styles.summaryCardTitle}>Application Summary</Text>
+                  <TouchableOpacity
+                    style={styles.editButtonPill}
+                    onPress={() => setCurrentStep(1)}
+                    activeOpacity={0.8}
+                  >
+                    <Feather name="edit-2" size={14} color="#004aad" />
+                    <Text style={styles.editButtonText}>Edit</Text>
+                  </TouchableOpacity>
+                </View>
+
+                <View style={styles.summaryTable}>
+                  <View style={styles.summaryRow}>
+                    <View style={styles.rowLabelCol}>
+                      <Ionicons name="person-outline" size={16} color="#0f172a" style={styles.rowIcon} />
+                      <Text style={styles.summaryLabel}>Entrepreneur</Text>
+                    </View>
+                    <Text style={styles.summaryColon}>:</Text>
+                    <Text style={styles.summaryValue}>{fullName}</Text>
+                  </View>
+
+                  <View style={styles.summaryRow}>
+                    <View style={styles.rowLabelCol}>
+                      <Ionicons name="call-outline" size={16} color="#0f172a" style={styles.rowIcon} />
+                      <Text style={styles.summaryLabel}>Mobile Number</Text>
+                    </View>
+                    <Text style={styles.summaryColon}>:</Text>
+                    <Text style={styles.summaryValue}>+91 {mobileNumber}</Text>
+                  </View>
+
+                  <View style={styles.summaryRow}>
+                    <View style={styles.rowLabelCol}>
+                      <MaterialCommunityIcons name="store" size={16} color="#0f172a" style={styles.rowIcon} />
+                      <Text style={styles.summaryLabel}>Enterprise Name</Text>
+                    </View>
+                    <Text style={styles.summaryColon}>:</Text>
+                    <Text style={styles.summaryValue}>{enterpriseName}</Text>
+                  </View>
+
+                  <View style={styles.summaryRow}>
+                    <View style={styles.rowLabelCol}>
+                      <MaterialCommunityIcons name="medal-outline" size={16} color="#0f172a" style={styles.rowIcon} />
+                      <Text style={styles.summaryLabel}>Govt subsidy Scheme</Text>
+                    </View>
+                    <Text style={styles.summaryColon}>:</Text>
+                    <Text style={styles.summaryValue}>{mudraTier}</Text>
+                  </View>
+
+                  <View style={styles.summaryRow}>
+                    <View style={styles.rowLabelCol}>
+                      <MaterialCommunityIcons name="bank" size={16} color="#0f172a" style={styles.rowIcon} />
+                      <Text style={styles.summaryLabel}>Bank Preference</Text>
+                    </View>
+                    <Text style={styles.summaryColon}>:</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
+                      {bankPreference ? <BankLogo bank={bankPreference} width={18} height={18} /> : null}
+                      <Text style={styles.summaryValue} numberOfLines={1} ellipsizeMode="tail">
+                        {bankPreference || 'Primary Bank'}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.summaryRow}>
+                    <View style={styles.rowLabelCol}>
+                      <MaterialCommunityIcons name="currency-inr" size={16} color="#0f172a" style={styles.rowIcon} />
+                      <Text style={styles.summaryLabel}>Required Amount</Text>
+                    </View>
+                    <Text style={styles.summaryColon}>:</Text>
+                    <Text style={styles.summaryValueHighlight}>{requiredLoanAmount}</Text>
+                  </View>
+
+                  <View style={styles.summaryRow}>
+                    <View style={styles.rowLabelCol}>
+                      <Ionicons name="calendar-outline" size={16} color="#0f172a" style={styles.rowIcon} />
+                      <Text style={styles.summaryLabel}>Tenure</Text>
+                    </View>
+                    <Text style={styles.summaryColon}>:</Text>
+                    <Text style={styles.summaryValue}>{loanTenure}</Text>
+                  </View>
+                </View>
+              </View>
+
+              {/* Uploaded Documents Grid */}
+              <View style={styles.docsSummaryCard}>
+                <View style={styles.docsSummaryHeader}>
+                  <View style={styles.docsSummaryTitleRow}>
+                    <MaterialCommunityIcons name="file-check-outline" size={18} color="#004aad" />
+                    <Text style={styles.docsSummaryTitle}>
+                      Uploaded Documents ({uploadedCount}/{totalDocsCount})
+                    </Text>
+                  </View>
+                  <TouchableOpacity
+                    style={styles.editAddButton}
+                    onPress={() => setCurrentStep(5)}
+                    activeOpacity={0.8}
+                  >
+                    <Feather name="edit-2" size={13} color="#004aad" />
+                    <Text style={styles.editAddButtonText}>Edit / Add</Text>
+                  </TouchableOpacity>
+                </View>
+
+                <View style={styles.docsGrid}>
+                  <View style={styles.docGridCol}>
+                    <View style={styles.docCheckItem}>
+                      <MaterialCommunityIcons name="file-document-outline" size={16} color="#334155" />
+                      <Text style={styles.docCheckText}>
+                        PAN Card <Text style={styles.mandatoryBadge}>(Mandatory)</Text>
+                      </Text>
+                      <Ionicons
+                        name={uploadedDocs.panCard ? 'checkmark-circle' : 'ellipse-outline'}
+                        size={16}
+                        color={uploadedDocs.panCard ? '#16a34a' : '#94a3b8'}
+                        style={styles.checkIconEnd}
+                      />
+                    </View>
+
+                    <View style={styles.docCheckItem}>
+                      <MaterialCommunityIcons name="file-document-outline" size={16} color="#334155" />
+                      <Text style={styles.docCheckText}>
+                        Aadhaar Card <Text style={styles.mandatoryBadge}>(Mandatory)</Text>
+                      </Text>
+                      <Ionicons
+                        name={uploadedDocs.aadhaarCard ? 'checkmark-circle' : 'ellipse-outline'}
+                        size={16}
+                        color={uploadedDocs.aadhaarCard ? '#16a34a' : '#94a3b8'}
+                        style={styles.checkIconEnd}
+                      />
+                    </View>
+
+                    <View style={styles.docCheckItem}>
+                      <MaterialCommunityIcons name="tools" size={16} color="#334155" />
+                      <Text style={styles.docCheckText}>
+                        Machinery Quotation <Text style={styles.mandatoryBadge}>(Mandatory)</Text>
+                      </Text>
+                      <Ionicons
+                        name={uploadedDocs.machineryStockQuotation ? 'checkmark-circle' : 'ellipse-outline'}
+                        size={16}
+                        color={uploadedDocs.machineryStockQuotation ? '#16a34a' : '#94a3b8'}
+                        style={styles.checkIconEnd}
+                      />
+                    </View>
+
+                    <View style={styles.docCheckItem}>
+                      <MaterialCommunityIcons name="certificate-outline" size={16} color="#334155" />
+                      <Text style={styles.docCheckText}>Udyam / Shop Act</Text>
+                      <Ionicons
+                        name={uploadedDocs.businessProofUdyam ? 'checkmark-circle' : 'ellipse-outline'}
+                        size={16}
+                        color={uploadedDocs.businessProofUdyam ? '#16a34a' : '#94a3b8'}
+                        style={styles.checkIconEnd}
+                      />
+                    </View>
+                  </View>
+
+                  <View style={styles.docGridCol}>
+                    <View style={styles.docCheckItem}>
+                      <MaterialCommunityIcons name="bank-outline" size={16} color="#334155" />
+                      <Text style={styles.docCheckText}>Bank Statements (6M)</Text>
+                      <Ionicons
+                        name={uploadedDocs.bankStatements ? 'checkmark-circle' : 'ellipse-outline'}
+                        size={16}
+                        color={uploadedDocs.bankStatements ? '#16a34a' : '#94a3b8'}
+                        style={styles.checkIconEnd}
+                      />
+                    </View>
+
+                    <View style={styles.docCheckItem}>
+                      <MaterialCommunityIcons name="file-chart-outline" size={16} color="#334155" />
+                      <Text style={styles.docCheckText}>Project Outline</Text>
+                      <Ionicons
+                        name={uploadedDocs.projectOutline ? 'checkmark-circle' : 'ellipse-outline'}
+                        size={16}
+                        color={uploadedDocs.projectOutline ? '#16a34a' : '#94a3b8'}
+                        style={styles.checkIconEnd}
+                      />
+                    </View>
+
+                    <View style={styles.docCheckItem}>
+                      <MaterialCommunityIcons name="account-box-outline" size={16} color="#334155" />
+                      <Text style={styles.docCheckText}>Photograph (Applicant)</Text>
+                      <Ionicons
+                        name={uploadedDocs.photograph ? 'checkmark-circle' : 'ellipse-outline'}
+                        size={16}
+                        color={uploadedDocs.photograph ? '#16a34a' : '#94a3b8'}
+                        style={styles.checkIconEnd}
+                      />
+                    </View>
+                  </View>
+                </View>
+              </View>
+
+              {/* Legal Confirmation Checkbox */}
+              <TouchableOpacity
+                style={styles.declarationRow}
+                onPress={() => setIsFinalConfirmed(!isFinalConfirmed)}
+                activeOpacity={0.8}
+              >
+                <View style={[styles.finalCheckbox, isFinalConfirmed && styles.finalCheckboxChecked]}>
+                  {isFinalConfirmed && <Ionicons name="checkmark" size={16} color="#ffffff" />}
+                </View>
+                <Text style={styles.declarationText}>
+                  I hereby declare that the micro enterprise information and quotations provided are accurate. I authorize{' '}
+                  <Text style={styles.declarationBold}>Loan Point</Text> to assist with Govt subsidy loan submission and bank branch liaison.
+                </Text>
+              </TouchableOpacity>
+
+              {/* Bottom Actions */}
+              <View style={styles.dualButtonRow}>
+                <TouchableOpacity
+                  style={styles.backStepButton}
+                  onPress={() => setCurrentStep(5)}
+                  disabled={isSubmitting}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons name="arrow-back" size={18} color="#002e75" />
+                  <Text style={styles.backStepButtonText}>Back</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.submitBigButton, isSubmitting && styles.submitBigButtonDisabled]}
+                  onPress={handleFinalSubmit}
+                  disabled={isSubmitting}
+                  activeOpacity={0.85}
+                >
+                  {isSubmitting ? (
+                    <ActivityIndicator size="small" color="#002e75" />
+                  ) : (
+                    <>
+                      <Text style={styles.submitBigButtonText}>Submit Application</Text>
+                      <Ionicons name="arrow-forward" size={18} color="#002e75" />
+                    </>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
+
+          {/* ---------------- POST-SUBMIT SUCCESS VIEW ---------------- */}
+          {submittedApp && (
+            <View style={styles.successScreenWrapper}>
+              <View style={styles.successCard}>
+                <View style={styles.successCelebrationBadge}>
+                  <Ionicons name="checkmark" size={38} color="#ffffff" />
+                </View>
+
+                <Text style={styles.successCardTitle}>Application Submitted Successfully!</Text>
+                <Text style={styles.successCardSubtitle}>
+                  Thank you for choosing Loan Point. Your Govt Subsidy Loan (PMMY) application has been received.
+                </Text>
+
+                {/* ID & Date Pill Cards */}
+                <View style={styles.applicationIdPillRow}>
+                  <View style={styles.appIdBox}>
+                    <View style={styles.appIdIconWrap}>
+                      <MaterialCommunityIcons name="file-document-outline" size={20} color="#004aad" />
+                    </View>
+                    <View style={styles.appIdTextWrap}>
+                      <Text style={styles.appIdLabel}>Application ID</Text>
+                      <Text style={styles.appIdValue} numberOfLines={1} ellipsizeMode="tail">
+                        {submittedApp.id}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.appIdBox}>
+                    <View style={styles.appIdIconWrap}>
+                      <Ionicons name="calendar-outline" size={20} color="#004aad" />
+                    </View>
+                    <View style={styles.appIdTextWrap}>
+                      <Text style={styles.appIdLabel}>Submitted On</Text>
+                      <Text style={styles.appIdDateValue} numberOfLines={1} ellipsizeMode="tail">
+                        {submittedDateString || 'Today'}
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+
+                {/* 4-Step Lifecycle Tracker */}
+                <View style={styles.lifecycleTrackerRow}>
+                  <View style={styles.lifecycleNode}>
+                    <View style={[styles.lifecycleCircle, styles.lifecycleCircleCompleted]}>
+                      <Ionicons name="checkmark" size={16} color="#ffffff" />
+                    </View>
+                    <Text style={[styles.lifecycleLabel, styles.lifecycleLabelActive]}>Application Received</Text>
+                  </View>
+
+                  <View style={styles.lifecycleConnector} />
+
+                  <View style={styles.lifecycleNode}>
+                    <View style={styles.lifecycleCircle}>
+                      <Ionicons name="search-outline" size={16} color="#64748b" />
+                    </View>
+                    <Text style={styles.lifecycleLabel}>Udyam & Unit Check</Text>
+                  </View>
+
+                  <View style={styles.lifecycleConnector} />
+
+                  <View style={styles.lifecycleNode}>
+                    <View style={styles.lifecycleCircle}>
+                      <MaterialCommunityIcons name="bank-outline" size={16} color="#64748b" />
+                    </View>
+                    <Text style={styles.lifecycleLabel}>Bank Branch Review</Text>
+                  </View>
+
+                  <View style={styles.lifecycleConnector} />
+
+                  <View style={styles.lifecycleNode}>
+                    <View style={styles.lifecycleCircle}>
+                      <MaterialCommunityIcons name="handshake-outline" size={16} color="#64748b" />
+                    </View>
+                    <Text style={styles.lifecycleLabel}>Disbursement & Card</Text>
+                  </View>
+                </View>
+
+                {/* Relationship Manager Card */}
+                <View style={styles.rmCard}>
+                  <View style={styles.rmAvatarFrame}>
+                    <Image
+                      source={require('../../../assets/logo/arvind_patil.png')}
+                      style={styles.rmImage}
+                      resizeMode="cover"
+                    />
+                  </View>
+
+                  <View style={styles.rmInfoCol}>
+                    <Text style={styles.rmRoleLabel}>Your Relationship Manager</Text>
+                    <Text style={styles.rmName}>Arvind Patil</Text>
+                    <View style={styles.rmPhoneRow}>
+                      <Ionicons name="call" size={14} color="#16a34a" />
+                      <Text style={styles.rmPhoneNumber}>+91 95455 55999</Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.rmActionCol}>
+                    <TouchableOpacity
+                      style={styles.rmCallBtn}
+                      onPress={() => Linking.openURL('tel:9545555999').catch(() => { })}
+                      activeOpacity={0.8}
+                    >
+                      <Ionicons name="call" size={14} color="#002e75" />
+                      <Text style={styles.rmCallBtnText}>Call Now</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={styles.rmWhatsappBtn}
+                      onPress={() => {
+                        const msg = encodeURIComponent(
+                          `Hello Arvind Patil, I submitted Govt Subsidy Loan Application ${submittedApp.id} for ${enterpriseName} (${mudraTier}). Please assist.`
+                        );
+                        Linking.openURL(`https://api.whatsapp.com/send?phone=9545555999&text=${msg}`).catch(() => { });
+                      }}
+                      activeOpacity={0.8}
+                    >
+                      <Ionicons name="logo-whatsapp" size={14} color="#ffffff" />
+                      <Text style={styles.rmWhatsappBtnText}>WhatsApp</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+
+                {/* What's Next */}
+                <View style={styles.whatsNextCard}>
+                  <View style={styles.whatsNextBellWrap}>
+                    <MaterialCommunityIcons name="bell-ring-outline" size={22} color="#f59e0b" />
+                  </View>
+                  <View style={styles.whatsNextTextWrap}>
+                    <Text style={styles.whatsNextTitle}>What's Next?</Text>
+                    <Text style={styles.whatsNextDesc}>
+                      Our micro-enterprise loan counselor will prepare the bank branch Govt subsidy dossier and assist with immediate branch submission.
+                    </Text>
+                  </View>
+                </View>
+
+                {/* Success Action Buttons */}
+                <View style={styles.successActionsRow}>
+                  <TouchableOpacity
+                    style={styles.goHomeBtn}
+                    onPress={onCancel}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons name="home-outline" size={18} color="#002e75" />
+                    <Text style={styles.goHomeBtnText}>Go to Home</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={styles.trackAppBtn}
+                    onPress={() => onSuccess(submittedApp)}
+                    activeOpacity={0.85}
+                  >
+                    <MaterialCommunityIcons name="file-search-outline" size={18} color="#002e75" />
+                    <Text style={styles.trackAppBtnText}>Track My Application</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </View>
+          )}
+        </ScrollView>
       </KeyboardAvoidingView>
 
       {/* Calendar Picker Modal for DOB */}
@@ -1803,12 +1803,12 @@ export const MudraLoanApplyScreen: React.FC<MudraLoanApplyScreenProps> = ({
         </View>
       </Modal>
 
-      {/* Mudra Tier Modal */}
+      {/* Govt subsidy Tier Modal */}
       <Modal visible={showMudraTierModal} animationType="slide" transparent onRequestClose={() => setShowMudraTierModal(false)}>
         <View style={styles.modalBackdrop}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Select Mudra Scheme Tier</Text>
+              <Text style={styles.modalTitle}>Select Govt subsidy Scheme Tier</Text>
               <TouchableOpacity onPress={() => setShowMudraTierModal(false)}>
                 <Ionicons name="close" size={24} color="#0f172a" />
               </TouchableOpacity>

@@ -57,7 +57,7 @@ Explore different loan categories:
 - Education Loan
 - Home Loan
 - Mortgage Loan
-- Mudra Loan
+- Govt Subsidy
 - Personal Loan
 
 ### 👤 User Authentication

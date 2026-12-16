@@ -110,7 +110,7 @@ export class AuthService {
 
     // Dispatch Email OTP via Brevo if email is provided
     if (targetEmail) {
-      emailService.sendOtpEmail(targetEmail, demoOtp, registrationData?.name).catch(() => {});
+      emailService.sendOtpEmail(targetEmail, demoOtp, registrationData?.name).catch(() => { });
     }
 
     // Anti-enumeration: Return generic success message for all valid numbers
@@ -410,7 +410,7 @@ export class AuthService {
           hasKccCard: row.has_kcc_card || '',
           farmingType: row.farming_type || '',
           agriLoanType: row.agri_loan_type || '',
-          // Mudra Loan
+          // Govt Subsidy
           socialCategory: row.social_category || '',
           enterpriseName: row.enterprise_name || '',
           enterpriseActivity: row.enterprise_activity || '',

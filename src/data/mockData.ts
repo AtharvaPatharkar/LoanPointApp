@@ -250,8 +250,8 @@ export const LOAN_CATEGORIES: LoanCategory[] = [
   },
   {
     id: 'mudra',
-    title: 'Mudra Loan (PMMY)',
-    shortDescription: 'Pradhan Mantri Mudra Yojana for small business enterprises',
+    title: 'Govt Subsidy (PMMY)',
+    shortDescription: 'Pradhan Mantri Govt subsidy Yojana for small business enterprises',
     fullDescription: 'Government-supported collateral-free micro financing under Shishu (up to ₹50,000), Kishore (₹50,000 to ₹5 Lakhs), and Tarun (₹5 Lakhs to ₹10 Lakhs) categories for micro enterprises.',
     minAmount: 25000,
     maxAmount: 1000000,
@@ -272,7 +272,7 @@ export const LOAN_CATEGORIES: LoanCategory[] = [
     features: [
       'No collateral requirement as covered under Credit Guarantee Fund for Micro Units',
       'Three progressive tiers: Shishu (up to ₹50k), Kishore (₹50k-₹5L), Tarun (₹5L-₹10L)',
-      'Mudra debit card facility for convenient working capital withdrawal',
+      'Govt subsidy debit card facility for convenient working capital withdrawal',
       'Full guidance on application preparation and bank branch submission',
     ],
     iconName: 'Coins',

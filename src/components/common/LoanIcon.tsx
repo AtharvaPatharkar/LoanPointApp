@@ -174,8 +174,8 @@ export const LOAN_TYPE_VISUALS: Record<string, LoanTypeVisualMeta> = {
   },
   mudra: {
     id: 'mudra',
-    title: 'Mudra Loan (PMMY)',
-    shortName: 'Mudra',
+    title: 'Govt Subsidy (PMMY)',
+    shortName: 'Govt subsidy',
     gradientBg: '#fef9c3',
     softBg: '#fffdf5',
     borderColor: '#fef08a',

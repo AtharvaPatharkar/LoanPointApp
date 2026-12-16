@@ -113,7 +113,7 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({
       id: 'mudra',
       isLoanType: true,
       loanTypeId: 'mudra',
-      title: 'Mudra Loan',
+      title: 'Govt Subsidy',
       subtitle: 'Business loan under Govt. scheme',
       imageSource: require('../../../assets/exploreAllLoanProducts/mudraloan.png'),
       cardBg: '#fffdf5', // soft pale yellow

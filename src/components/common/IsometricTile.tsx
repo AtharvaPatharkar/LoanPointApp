@@ -4,16 +4,16 @@ import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-ico
 
 export interface IsometricIconProps {
   type:
-    | 'personal'
-    | 'business'
-    | 'home'
-    | 'mortgage'
-    | 'car'
-    | 'education'
-    | 'agriculture'
-    | 'mudra'
-    | 'cibil'
-    | 'credit_card';
+  | 'personal'
+  | 'business'
+  | 'home'
+  | 'mortgage'
+  | 'car'
+  | 'education'
+  | 'agriculture'
+  | 'mudra'
+  | 'cibil'
+  | 'credit_card';
   size?: number;
   badgeTag?: string;
   badgeColor?: string;
@@ -957,7 +957,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
 
-  // 8. Mudra - 45° Gold Coins
+  // 8. Govt subsidy - 45° Gold Coins
   mudraCoin45: {
     position: 'absolute',
     width: 16,

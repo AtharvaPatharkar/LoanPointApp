@@ -25,7 +25,7 @@ const LOAN_TYPE_OPTIONS: { id: LoanType; label: string }[] = [
   { id: 'car', label: 'Car Loan' },
   { id: 'education', label: 'Education Loan' },
   { id: 'agriculture', label: 'Agriculture Loan' },
-  { id: 'mudra', label: 'Mudra Loan (PMMY)' },
+  { id: 'mudra', label: 'Govt Subsidy (PMMY)' },
 ];
 
 const EMPLOYMENT_OPTIONS = ['Salaried', 'Self Employed'] as const;
@@ -65,9 +65,9 @@ export const LoanStep1BasicDetails: React.FC<LoanStep1BasicDetailsProps> = ({
   const [email, setEmail] = useState<string>(initialData?.email || user?.email || '');
   const [employmentType, setEmploymentType] = useState<string>(
     initialData?.employmentType ||
-      (user?.employmentType === 'Self Employed' || user?.employmentType === 'Business Owner'
-        ? 'Self Employed'
-        : 'Salaried')
+    (user?.employmentType === 'Self Employed' || user?.employmentType === 'Business Owner'
+      ? 'Self Employed'
+      : 'Salaried')
   );
   const [city, setCity] = useState<string>(initialData?.city || user?.city || '');
   const [loanType, setLoanType] = useState<LoanType>(initialData?.loanType || defaultLoanType);
@@ -102,7 +102,7 @@ export const LoanStep1BasicDetails: React.FC<LoanStep1BasicDetailsProps> = ({
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   useEffect(() => {
-    cityLocationService.fetchCitiesData().catch(() => {});
+    cityLocationService.fetchCitiesData().catch(() => { });
   }, []);
 
   useEffect(() => {
@@ -117,8 +117,8 @@ export const LoanStep1BasicDetails: React.FC<LoanStep1BasicDetailsProps> = ({
     }
     const local = selectedState
       ? cityLocationService
-          .getDistrictsByState(selectedState)
-          .filter((item) => item.city.toLowerCase().includes(q.toLowerCase()))
+        .getDistrictsByState(selectedState)
+        .filter((item) => item.city.toLowerCase().includes(q.toLowerCase()))
       : cityLocationService.searchSuggestions(q, 20);
     setCitySuggestions(local);
     if (q.length >= 3) {
@@ -128,7 +128,7 @@ export const LoanStep1BasicDetails: React.FC<LoanStep1BasicDetailsProps> = ({
         .then((res) => {
           if (res && res.length > 0) setCitySuggestions(res);
         })
-        .catch(() => {});
+        .catch(() => { });
     }
   }, [city, selectedState]);
 
@@ -189,7 +189,7 @@ export const LoanStep1BasicDetails: React.FC<LoanStep1BasicDetailsProps> = ({
             city: payload.city || user.city,
           },
         })
-        .catch(() => {});
+        .catch(() => { });
     }
     onSaveAndContinue(payload);
   };

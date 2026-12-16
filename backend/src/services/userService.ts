@@ -384,7 +384,7 @@ export class UserService {
       hasKccCard: row.has_kcc_card || '',
       farmingType: row.farming_type || '',
       agriLoanType: row.agri_loan_type || '',
-      // Mudra Loan
+      // Govt Subsidy
       socialCategory: row.social_category || '',
       enterpriseName: row.enterprise_name || '',
       enterpriseActivity: row.enterprise_activity || '',

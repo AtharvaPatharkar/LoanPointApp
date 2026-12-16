@@ -1314,7 +1314,7 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
                 <Feather name="upload" size={26} color="#000000" />
               </View>
               <View style={styles.step4BannerTextCol}>
-                <Text style={styles.step4BannerTitle}>Step 4 – Upload Documents</Text>
+                <Text style={styles.step4BannerTitle}>Step 5 – Upload Documents</Text>
                 <Text style={styles.step4BannerSubtitle}>
                   Upload clear and authentic documents for faster Home Loan sanction
                 </Text>

@@ -263,7 +263,7 @@ export class LoanService {
     const cleanFarmingType = params.farmingType ? String(params.farmingType).trim() : '';
     const cleanAgriScheme = params.agriLoanType ? String(params.agriLoanType).trim() : '';
 
-    // Mudra Loan params
+    // Govt Subsidy params
     const cleanSocialCategory = params.socialCategory ? String(params.socialCategory).trim() : '';
     const cleanEnterpriseName = params.enterpriseName ? String(params.enterpriseName).trim() : '';
     const cleanEnterpriseActivity = params.enterpriseActivity ? String(params.enterpriseActivity).trim() : '';
@@ -409,13 +409,13 @@ export class LoanService {
     const parsedData = typeof r.data === 'string' ? JSON.parse(r.data) : r.data || {};
     const formattedUpdatedDate = r.status_updated_at
       ? new Date(r.status_updated_at).toLocaleString('en-IN', {
-          day: '2-digit',
-          month: 'short',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: true,
-        })
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      })
       : parsedData.statusUpdatedDate || 'Recently';
 
     const detectedBank = parsedData.bankName || 'Under Review / Not Assigned';

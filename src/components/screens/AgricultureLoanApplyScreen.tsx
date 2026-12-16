@@ -757,7 +757,7 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
                 <MaterialCommunityIcons name="image-filter-hdr" size={22} color="#002e75" />
               </View>
               <View style={styles.stepHeaderTextCol}>
-                <Text style={styles.stepHeaderTitle}>Step 2 – Land & Crop Details</Text>
+                <Text style={styles.stepHeaderTitle}>Step 3 – Land & Crop Details</Text>
                 <Text style={styles.stepHeaderSubtitle}>Land holding, location, Gat No. & irrigation</Text>
               </View>
             </View>
@@ -950,7 +950,7 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
                 <MaterialCommunityIcons name="cash-multiple" size={22} color="#002e75" />
               </View>
               <View style={styles.stepHeaderTextCol}>
-                <Text style={styles.stepHeaderTitle}>Step 3 – Agriculture Credit Scheme</Text>
+                <Text style={styles.stepHeaderTitle}>Step 4 – Agriculture Credit Scheme</Text>
                 <Text style={styles.stepHeaderSubtitle}>Select credit scheme, loan quantum & bank</Text>
               </View>
             </View>
@@ -1077,13 +1077,13 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
         {/* ---------------- STEP 4: Documents Section (Exact Reference Layout) ---------------- */}
         {currentStep === 5 && !submittedApp && (
           <View style={styles.cardContainer}>
-            {/* Header: Step 4 – Upload Documents */}
+            {/* Header: Step 5 – Upload Documents */}
             <View style={styles.step4BannerHeader}>
               <View style={styles.step4UploadIconBox}>
                 <Feather name="upload" size={26} color="#000000" />
               </View>
               <View style={styles.step4BannerTextCol}>
-                <Text style={styles.step4BannerTitle}>Step 4 – Upload Documents</Text>
+                <Text style={styles.step4BannerTitle}>Step 5 – Upload Documents</Text>
                 <Text style={styles.step4BannerSubtitle}>
                   Upload clear and valid land ownership records for faster loan approval
                 </Text>

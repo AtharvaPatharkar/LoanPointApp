@@ -108,7 +108,7 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
   const [city, setCity] = useState<string>(user?.city || '');
   const [isAgreedStep1, setIsAgreedStep1] = useState<boolean>(true);
 
-  // ---------------- STEP 2: Car Details ----------------
+  // ---------------- STEP 3: Car Details ----------------
   const [carCondition, setCarCondition] = useState<'New' | 'Used / Pre-Owned'>((user?.carCondition as 'New' | 'Used / Pre-Owned') || 'New');
   const [carMakeModel, setCarMakeModel] = useState<string>(user?.carMakeModel || '');
   const [carDealerOrSeller, setCarDealerOrSeller] = useState<string>(user?.carDealerSeller || '');
@@ -116,7 +116,7 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
   const [fuelType, setFuelType] = useState<string>(user?.carFuelType || '');
   const [manufacturingYear, setManufacturingYear] = useState<string>(user?.carMfgYear || '');
 
-  // ---------------- STEP 3: Income & Financing Details ----------------
+  // ---------------- STEP 4: Income & Financing Details ----------------
   const [employmentType, setEmploymentType] = useState<'Salaried' | 'Self-Employed'>(getUserEmploymentType(user));
   const [monthlyIncome, setMonthlyIncome] = useState<string>(getUserIncomeFormatted(user));
   const [downPayment, setDownPayment] = useState<string>(user?.carDownPayment || '');
@@ -127,7 +127,7 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
     user?.cibilScoreRange || (user?.cibilEstimateScore ? (user.cibilEstimateScore >= 750 ? '750 and Above (Excellent)' : '700 - 749 (Good)') : '')
   );
 
-  // ---------------- STEP 4: Documents (Pre-fill ONLY if authentic document exists in database) ----------------
+  // ---------------- STEP 5: Documents (Pre-fill ONLY if authentic document exists in database) ----------------
   const [panNumber, setPanNumber] = useState<string>(user?.panNumber || '');
   const [aadhaarNumber, setAadhaarNumber] = useState<string>(user?.aadhaarNumber || '');
   const [uploadedDocs, setUploadedDocs] = useState<UploadedDocState>({
@@ -140,7 +140,7 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
     photograph: isUserDocUploaded(user, 'passport_photo', ['photo', 'passport']),
   });
 
-  // ---------------- STEP 5: Final Confirmation & Submission ----------------
+  // ---------------- STEP 6: Final Confirmation & Submission ----------------
   const [isFinalConfirmed, setIsFinalConfirmed] = useState<boolean>(true);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [submittedApp, setSubmittedApp] = useState<LoanApplication | null>(null);
@@ -576,7 +576,7 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
 
   const stepsList = [
     { num: 1, label: 'Basic Details' },
-          { num: 2, label: 'User KYC' },
+    { num: 2, label: 'User KYC' },
     { num: 3, label: 'Car Details' },
     { num: 4, label: 'Financials' },
     { num: 5, label: 'Documents' },
@@ -767,7 +767,7 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
                 <Ionicons name="car-sport" size={22} color="#002e75" />
               </View>
               <View style={styles.stepHeaderTextCol}>
-                <Text style={styles.stepHeaderTitle}>Step 2 – Car Details</Text>
+                <Text style={styles.stepHeaderTitle}>Step 3 – Car Details</Text>
                 <Text style={styles.stepHeaderSubtitle}>Vehicle specifications & dealer quotation</Text>
               </View>
             </View>
@@ -976,7 +976,7 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
           </View>
         )}
 
-        {/* ---------------- STEP 3: Financial & Financing Details ---------------- */}
+        {/* ---------------- STEP 4: Financial & Financing Details ---------------- */}
         {currentStep === 4 && !submittedApp && (
           <View style={styles.cardContainer}>
             <View style={styles.stepHeaderRow}>
@@ -984,7 +984,7 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
                 <MaterialCommunityIcons name="calculator-variant" size={22} color="#002e75" />
               </View>
               <View style={styles.stepHeaderTextCol}>
-                <Text style={styles.stepHeaderTitle}>Step 3 – Income & Loan Details</Text>
+                <Text style={styles.stepHeaderTitle}>Step 4 – Income & Loan Details</Text>
                 <Text style={styles.stepHeaderSubtitle}>Set down payment, required loan & tenure</Text>
               </View>
             </View>
@@ -1186,7 +1186,7 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
           </View>
         )}
 
-        {/* ---------------- STEP 4: Documents Section (Exact Reference Layout) ---------------- */}
+        {/* ---------------- STEP 5: Documents Section (Exact Reference Layout) ---------------- */}
         {currentStep === 5 && !submittedApp && (
           <View style={styles.cardContainer}>
             {/* Header: Step 4 – Upload Documents */}
@@ -1195,7 +1195,7 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
                 <Feather name="upload" size={26} color="#000000" />
               </View>
               <View style={styles.step4BannerTextCol}>
-                <Text style={styles.step4BannerTitle}>Step 4 – Upload Documents</Text>
+                <Text style={styles.step4BannerTitle}>Step 5 – Upload Documents</Text>
                 <Text style={styles.step4BannerSubtitle}>
                   Upload clear and valid car loan documents for faster loan approval
                 </Text>
@@ -1352,7 +1352,7 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
           </View>
         )}
 
-        {/* ---------------- STEP 5: Review & Submit ---------------- */}
+        {/* ---------------- STEP 6: Review & Submit ---------------- */}
         {currentStep === 6 && !submittedApp && (
           <View style={styles.cardContainer}>
             <View style={styles.stepHeaderRow}>
@@ -1360,7 +1360,7 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
                 <MaterialCommunityIcons name="file-document-edit-outline" size={24} color="#002e75" />
               </View>
               <View style={styles.stepHeaderTextCol}>
-                <Text style={styles.stepHeaderTitle}>Step 5 – Submit Application</Text>
+                <Text style={styles.stepHeaderTitle}>Step 6 – Submit Application</Text>
                 <Text style={styles.stepHeaderSubtitle}>
                   Please review your details and submit your car loan application.
                 </Text>

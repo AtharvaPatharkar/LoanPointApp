@@ -751,7 +751,7 @@ export const MortgageLoanApplyScreen: React.FC<MortgageLoanApplyScreenProps> = (
                   <MaterialCommunityIcons name="home-city-outline" size={22} color="#002e75" />
                 </View>
                 <View style={styles.stepHeaderTextCol}>
-                  <Text style={styles.stepHeaderTitle}>Step 2 – Property Against Loan</Text>
+                  <Text style={styles.stepHeaderTitle}>Step 3 – Property Against Loan</Text>
                   <Text style={styles.stepHeaderSubtitle}>Valuation, category, location & title status</Text>
                 </View>
               </View>
@@ -955,7 +955,7 @@ export const MortgageLoanApplyScreen: React.FC<MortgageLoanApplyScreenProps> = (
             </View>
           )}
 
-          {/* ---------------- STEP 3: Income & Financing Details ---------------- */}
+          {/* ---------------- STEP 4: Income & Financing Details ---------------- */}
           {currentStep === 4 && !submittedApp && (
             <View style={styles.cardContainer}>
               <View style={styles.stepHeaderRow}>
@@ -963,7 +963,7 @@ export const MortgageLoanApplyScreen: React.FC<MortgageLoanApplyScreenProps> = (
                   <MaterialCommunityIcons name="calculator-variant" size={22} color="#002e75" />
                 </View>
                 <View style={styles.stepHeaderTextCol}>
-                  <Text style={styles.stepHeaderTitle}>Step 3 – Income & LAP Terms</Text>
+                  <Text style={styles.stepHeaderTitle}>Step 4 – Income & LAP Terms</Text>
                   <Text style={styles.stepHeaderSubtitle}>Set loan quantum, tenure, and repayment bank</Text>
                 </View>
               </View>
@@ -1143,16 +1143,16 @@ export const MortgageLoanApplyScreen: React.FC<MortgageLoanApplyScreenProps> = (
             </View>
           )}
 
-          {/* ---------------- STEP 4: Documents Section (Exact Reference Layout) ---------------- */}
+          {/* ---------------- STEP 5: Documents Section (Exact Reference Layout) ---------------- */}
           {currentStep === 5 && !submittedApp && (
             <View style={styles.cardContainer}>
-              {/* Header: Step 4 – Upload Documents */}
+              {/* Header: Step 5 – Upload Documents */}
               <View style={styles.step4BannerHeader}>
                 <View style={styles.step4UploadIconBox}>
                   <Feather name="upload" size={26} color="#000000" />
                 </View>
                 <View style={styles.step4BannerTextCol}>
-                  <Text style={styles.step4BannerTitle}>Step 4 – Upload Documents</Text>
+                  <Text style={styles.step4BannerTitle}>Step 5 – Upload Documents</Text>
                   <Text style={styles.step4BannerSubtitle}>
                     Upload clear and valid mortgage property documents for faster loan approval
                   </Text>
@@ -1318,7 +1318,7 @@ export const MortgageLoanApplyScreen: React.FC<MortgageLoanApplyScreenProps> = (
                   <MaterialCommunityIcons name="file-document-edit-outline" size={24} color="#002e75" />
                 </View>
                 <View style={styles.stepHeaderTextCol}>
-                  <Text style={styles.stepHeaderTitle}>Step 5 – Submit Application</Text>
+                  <Text style={styles.stepHeaderTitle}>Step 6 – Submit Application</Text>
                   <Text style={styles.stepHeaderSubtitle}>
                     Please review your mortgage loan application details and submit.
                   </Text>

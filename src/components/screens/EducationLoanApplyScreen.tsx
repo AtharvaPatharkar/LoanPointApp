@@ -117,7 +117,7 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
   const [admissionStatus, setAdmissionStatus] = useState<string>(user?.admissionStatus || '');
   const [totalCourseCost, setTotalCourseCost] = useState<string>(user?.totalCourseCost || '');
 
-  // ---------------- STEP 3: Co-Applicant & Financing Details ----------------
+  // ---------------- STEP 4: Co-Applicant & Financing Details ----------------
   const [coApplicantRelation, setCoApplicantRelation] = useState<string>(user?.coApplicantRelation || '');
   const [coApplicantName, setCoApplicantName] = useState<string>(user?.coApplicantName || '');
   const [coApplicantIncome, setCoApplicantIncome] = useState<string>(
@@ -765,7 +765,7 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
                 <MaterialCommunityIcons name="school-outline" size={22} color="#002e75" />
               </View>
               <View style={styles.stepHeaderTextCol}>
-                <Text style={styles.stepHeaderTitle}>Step 2 – Course & Institute Details</Text>
+                <Text style={styles.stepHeaderTitle}>Step 3 – Course & Institute Details</Text>
                 <Text style={styles.stepHeaderSubtitle}>University, destination & admission status</Text>
               </View>
             </View>
@@ -952,7 +952,7 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
           </View>
         )}
 
-        {/* ---------------- STEP 3: Co-Applicant & Loan Details ---------------- */}
+        {/* ---------------- STEP 4: Co-Applicant & Loan Details ---------------- */}
         {currentStep === 4 && !submittedApp && (
           <View style={styles.cardContainer}>
             <View style={styles.stepHeaderRow}>
@@ -960,7 +960,7 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
                 <MaterialCommunityIcons name="account-multiple-outline" size={22} color="#002e75" />
               </View>
               <View style={styles.stepHeaderTextCol}>
-                <Text style={styles.stepHeaderTitle}>Step 3 – Co-Applicant & Financials</Text>
+                <Text style={styles.stepHeaderTitle}>Step 4 – Co-Applicant & Financials</Text>
                 <Text style={styles.stepHeaderSubtitle}>Financial guarantor, loan amount & moratorium</Text>
               </View>
             </View>
@@ -1116,16 +1116,16 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
           </View>
         )}
 
-        {/* ---------------- STEP 4: Documents Section (Exact Reference Layout) ---------------- */}
+        {/* ---------------- STEP 5: Documents Section (Exact Reference Layout) ---------------- */}
         {currentStep === 5 && !submittedApp && (
           <View style={styles.cardContainer}>
-            {/* Header: Step 4 – Upload Documents */}
+            {/* Header: Step 5 – Upload Documents */}
             <View style={styles.step4BannerHeader}>
               <View style={styles.step4UploadIconBox}>
                 <Feather name="upload" size={26} color="#000000" />
               </View>
               <View style={styles.step4BannerTextCol}>
-                <Text style={styles.step4BannerTitle}>Step 4 – Upload Documents</Text>
+                <Text style={styles.step4BannerTitle}>Step 5& – Upload Documents</Text>
                 <Text style={styles.step4BannerSubtitle}>
                   Upload clear and valid education loan documents for faster approval
                 </Text>
@@ -1291,7 +1291,7 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
                 <MaterialCommunityIcons name="file-document-edit-outline" size={24} color="#002e75" />
               </View>
               <View style={styles.stepHeaderTextCol}>
-                <Text style={styles.stepHeaderTitle}>Step 5 – Submit Application</Text>
+                <Text style={styles.stepHeaderTitle}>Step 6 – Submit Application</Text>
                 <Text style={styles.stepHeaderSubtitle}>
                   Please review your details and submit your education loan application.
                 </Text>

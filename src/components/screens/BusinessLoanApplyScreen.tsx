@@ -122,7 +122,7 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
   const [hasGstRegistration, setHasGstRegistration] = useState<'Yes' | 'No'>((user?.isGstRegistered as 'Yes' | 'No') || (user?.gstin ? 'Yes' : 'No'));
   const [gstNumber, setGstNumber] = useState<string>(user?.gstin || '');
 
-  // ---------------- STEP 3: Financial & Loan Details ----------------
+  // ---------------- STEP 4: Financial & Loan Details ----------------
   const [requiredLoanAmount, setRequiredLoanAmount] = useState<string>('');
   const [loanTenure, setLoanTenure] = useState<string>('');
   const [loanPurpose, setLoanPurpose] = useState<string>('');
@@ -813,7 +813,7 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
                 <MaterialCommunityIcons name="office-building" size={22} color="#002e75" />
               </View>
               <View style={styles.stepHeaderTextCol}>
-                <Text style={styles.stepHeaderTitle}>Step 2 – Business Details</Text>
+                <Text style={styles.stepHeaderTitle}>Step 3 – Business Details</Text>
                 <Text style={styles.stepHeaderSubtitle}>Enterprise structure, vintage & industry</Text>
               </View>
             </View>
@@ -1014,7 +1014,7 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
           </View>
         )}
 
-        {/* ---------------- STEP 3: Financial & Loan Requirements ---------------- */}
+        {/* ---------------- STEP 4: Financial & Loan Requirements ---------------- */}
         {currentStep === 4 && !submittedApp && (
           <View style={styles.cardContainer}>
             <View style={styles.stepHeaderRow}>
@@ -1022,7 +1022,7 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
                 <MaterialCommunityIcons name="cash-multiple" size={22} color="#002e75" />
               </View>
               <View style={styles.stepHeaderTextCol}>
-                <Text style={styles.stepHeaderTitle}>Step 3 – Financial & Loan Requirements</Text>
+                <Text style={styles.stepHeaderTitle}>Step 4 – Financial & Loan Requirements</Text>
                 <Text style={styles.stepHeaderSubtitle}>Set your funding goal, banking & repayment terms</Text>
               </View>
             </View>
@@ -1183,7 +1183,7 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
                 <Feather name="upload" size={26} color="#000000" />
               </View>
               <View style={styles.step4BannerTextCol}>
-                <Text style={styles.step4BannerTitle}>Step 4 – Upload Documents</Text>
+                <Text style={styles.step4BannerTitle}>Step 5 – Upload Documents</Text>
                 <Text style={styles.step4BannerSubtitle}>
                   Upload clear and valid business documents for faster loan approval
                 </Text>
@@ -1340,7 +1340,7 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
           </View>
         )}
 
-        {/* ---------------- STEP 5: Review & Submit (Reference Image Format) ---------------- */}
+        {/* ---------------- STEP 6: Review & Submit (Reference Image Format) ---------------- */}
         {currentStep === 6 && !submittedApp && (
           <View style={styles.cardContainer}>
             {/* Step Header */}
@@ -1349,7 +1349,7 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
                 <MaterialCommunityIcons name="file-document-edit-outline" size={24} color="#002e75" />
               </View>
               <View style={styles.stepHeaderTextCol}>
-                <Text style={styles.stepHeaderTitle}>Step 5 – Submit Application</Text>
+                <Text style={styles.stepHeaderTitle}>Step 6 – Submit Application</Text>
                 <Text style={styles.stepHeaderSubtitle}>
                   Please review your details and submit your business loan application.
                 </Text>
