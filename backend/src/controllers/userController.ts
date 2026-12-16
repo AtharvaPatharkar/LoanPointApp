@@ -2,32 +2,63 @@ import { ServerResponse } from 'node:http';
 import { AuthenticatedRequest } from '../middleware/auth.js';
 import { sendSuccess, sendError } from '../utils/http.js';
 import { userService } from '../services/userService.js';
+import {
+  logProfileGet,
+  logProfileUpdateStart,
+  logProfileUpdateResult,
+  logProfileError,
+} from '../utils/profileLogger.js';
 
 export async function handleGetProfile(req: AuthenticatedRequest, res: ServerResponse) {
   if (!req.user) {
+    logProfileError('GET /user/profile (401)', undefined, 'Unauthorized');
     return sendError(res, 401, 'Unauthorized');
   }
 
+  const start = Date.now();
   try {
     const user = await userService.getProfileByMobile(req.user.mobile);
     if (!user) {
+      logProfileGet({ mobile: req.user.mobile, status: 404, user: null, durationMs: Date.now() - start });
       return sendError(res, 404, 'User profile not found');
     }
+    logProfileGet({ mobile: req.user.mobile, status: 200, user, durationMs: Date.now() - start });
     return sendSuccess(res, { user });
   } catch (err: any) {
+    logProfileError('GET /user/profile', req.user.mobile, err);
     return sendError(res, 500, err.message || 'Failed to fetch profile');
   }
 }
 
 export async function handleUpdateProfile(req: AuthenticatedRequest, res: ServerResponse) {
   if (!req.user) {
+    logProfileError('PUT /user/profile (401)', undefined, 'Unauthorized');
     return sendError(res, 401, 'Unauthorized');
   }
 
+  const start = Date.now();
+  const body = req.parsedBody || {};
+  logProfileUpdateStart(req.user.mobile, body);
+
   try {
-    const user = await userService.updateProfile(req.user.mobile, req.parsedBody || {});
+    const user = await userService.updateProfile(req.user.mobile, body);
+    logProfileUpdateResult({
+      mobile: req.user.mobile,
+      success: true,
+      status: 200,
+      updatedFields: Object.keys(body),
+      durationMs: Date.now() - start,
+    });
     return sendSuccess(res, { user }, 'Profile updated successfully');
   } catch (err: any) {
+    logProfileUpdateResult({
+      mobile: req.user.mobile,
+      success: false,
+      status: 500,
+      updatedFields: [],
+      durationMs: Date.now() - start,
+    });
+    logProfileError('PUT /user/profile', req.user.mobile, err);
     return sendError(res, 500, err.message || 'Failed to update profile');
   }
 }

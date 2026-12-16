@@ -32,7 +32,7 @@ import { isUserDocUploaded, getUserIncomeFormatted, getUserEmploymentType, findU
 import { LoanDocItemRow } from '../common/LoanDocItemRow';
 import { LoanStep1BasicDetails, LoanStep1Data } from '../common/LoanStep1BasicDetails';
 import { ProfileKycStepsContent, ProfileKycFormData } from '../common/ProfileKycStepsContent';
-import { buildUpdatedUserProfile } from '../../utils/profileKycMapper';
+import { buildUpdatedUserProfile, syncStep1ProfileChanges } from '../../utils/profileKycMapper';
 import { dbSyncService } from '../../services/dbSyncService';
 import { DocumentViewPreviewModal } from '../common/DocumentViewPreviewModal';
 import { DocumentItem } from '../../types';
@@ -543,6 +543,12 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
       return;
     }
 
+    syncStep1ProfileChanges(user, {
+      name: fullName.trim(),
+      email: emailId.trim(),
+      city: city.trim(),
+      employmentType: employmentType === 'Self-Employed' ? 'Self Employed' : 'Salaried',
+    });
     setDetailedLoanAmount(loanAmount);
     setDetailedTenure(loanTenure);
     setCurrentStep(2);

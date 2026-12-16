@@ -236,7 +236,7 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
   const [salariedMonthlyIncome, setSalariedMonthlyIncome] = useState<string>(
     user?.monthlyIncome ? String(user.monthlyIncome) : ''
   );
-  const [reportingAuthName, setReportingAuthName] = useState<string>(kyc.reportingAuthName || '');
+  const [reportingAuthName, setReportingAuthName] = useState<string>(kyc.reportingAuthName || user?.employmentReportingAuthName || '');
   const [reportingAuthMobile, setReportingAuthMobile] = useState<string>(kyc.reportingAuthMobile || user?.employmentReportingAuthMobile || '');
   const [reportingAuthDesignation, setReportingAuthDesignation] = useState<string>(kyc.reportingAuthDesignation || user?.employmentReportingAuthDesignation || '');
 
@@ -321,6 +321,7 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
     if (!officePin && (k.officePin || user.employmentPin)) setOfficePin(k.officePin || user.employmentPin || '');
     if (!designation && (k.designation || user.employmentApplicantDesignation)) setDesignation(k.designation || user.employmentApplicantDesignation || '');
     if (!dateOfJoining && (k.dateOfJoining || user.employmentApplicantDateOfJoining)) setDateOfJoining(k.dateOfJoining || user.employmentApplicantDateOfJoining || '');
+    if (!reportingAuthName && (k.reportingAuthName || user.employmentReportingAuthName)) setReportingAuthName(k.reportingAuthName || user.employmentReportingAuthName || '');
     if (!reportingAuthMobile && (k.reportingAuthMobile || user.employmentReportingAuthMobile)) setReportingAuthMobile(k.reportingAuthMobile || user.employmentReportingAuthMobile || '');
     if (!reportingAuthDesignation && (k.reportingAuthDesignation || user.employmentReportingAuthDesignation)) setReportingAuthDesignation(k.reportingAuthDesignation || user.employmentReportingAuthDesignation || '');
     if (!bizLine1 && (k.bizLine1 || user.businessAddressLine1)) setBizLine1(k.bizLine1 || user.businessAddressLine1 || '');

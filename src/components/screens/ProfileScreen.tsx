@@ -940,6 +940,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                         employmentPin: data.officePin || user?.employmentPin || '',
                         employmentApplicantDesignation: data.designation || user?.employmentApplicantDesignation || '',
                         employmentApplicantDateOfJoining: data.dateOfJoining || user?.employmentApplicantDateOfJoining || '',
+                        employmentReportingAuthName: data.reportingAuthName || user?.employmentReportingAuthName || '',
                         employmentReportingAuthMobile: data.reportingAuthMobile || user?.employmentReportingAuthMobile || '',
                         employmentReportingAuthDesignation: data.reportingAuthDesignation || user?.employmentReportingAuthDesignation || '',
                       } : {}),

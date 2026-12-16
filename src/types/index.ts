@@ -161,6 +161,7 @@ export interface UserProfile {
   employmentPin?: string;
   employmentApplicantDesignation?: string;
   employmentApplicantDateOfJoining?: string;
+  employmentReportingAuthName?: string;
   employmentReportingAuthMobile?: string;
   employmentReportingAuthDesignation?: string;
   educationalQualification?: string;

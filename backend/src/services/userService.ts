@@ -1,11 +1,12 @@
 import { getDb } from '../database/index.js';
+import { logDatabaseUpdate } from '../utils/profileLogger.js';
 import { cleanMobile } from '../validators/index.js';
 
 export class UserService {
   public async getProfileByUserId(userId: string): Promise<any | null> {
     const sql = getDb();
     const rows = (await sql`
-      SELECT id, full_name, mobile, email, city, employment_type, monthly_income, referral_code, referred_by, pan_number, aadhaar_last_four, aadhaar_number, company_name, work_experience, salary_bank, company_type, has_credit_card, cibil_score_range, dob, business_location, registered_business, business_constitution, business_vintage, industry_sector, annual_turnover, is_gst_registered, gstin, car_condition, car_make_model, car_dealer_seller, car_on_road_price, car_fuel_type, car_mfg_year, car_down_payment, property_type, property_location, est_property_value, market_valuation, property_ownership, is_property_freehold, has_existing_loan_on_property, lap_purpose, land_holding_acres, taluka_village, gat_number, irrigation_source, primary_crops, has_kcc_card, farming_type, agri_loan_type, social_category, enterprise_name, enterprise_activity, activity_sector, business_premises, has_udyam_number, udyam_reg_number, mudra_tier, mudra_card_required, study_destination, course_level, course_name, institute_name, course_duration, admission_status, total_course_cost, co_applicant_relation, co_applicant_name, moratorium_period, existing_emi, loan_purpose, kyc_details, is_kyc_completed, documents, created_at, updated_at
+      SELECT id, full_name, mobile, email, city, state, gender, has_co_applicant, employment_type, monthly_income, referral_code, referred_by, pan_number, aadhaar_last_four, aadhaar_number, company_name, work_experience, salary_bank, company_type, has_credit_card, cibil_score_range, dob, business_location, registered_business, business_constitution, business_vintage, industry_sector, annual_turnover, is_gst_registered, gstin, business_address_line1, business_address_line2, business_landmark, business_state, business_city, business_pincode, business_start_date, monthly_business_income, official_business_email, employment_address_line1, employment_address_line2, employment_landmark, employment_state, employment_city, employment_pin, employment_applicant_designation, employment_applicant_date_of_joining, employment_reporting_auth_name, employment_reporting_auth_mobile, employment_reporting_auth_designation, educational_qualification, mothers_name, marital_status, spouse_name, spouse_dob, spouse_profile, number_of_dependents, bank_branch_name, bank_account_number, bank_account_type, bank_account_since, current_address_line1, current_address_line2, current_landmark, current_state, current_city, current_pincode, residence_type, residence_since, permanent_address_line1, permanent_address_line2, permanent_landmark, permanent_state, permanent_city, permanent_pincode, car_condition, car_make_model, car_dealer_seller, car_on_road_price, car_fuel_type, car_mfg_year, car_down_payment, property_type, property_location, est_property_value, market_valuation, property_ownership, is_property_freehold, has_existing_loan_on_property, lap_purpose, land_holding_acres, taluka_village, gat_number, irrigation_source, primary_crops, has_kcc_card, farming_type, agri_loan_type, social_category, enterprise_name, enterprise_activity, activity_sector, business_premises, has_udyam_number, udyam_reg_number, mudra_tier, mudra_card_required, study_destination, course_level, course_name, institute_name, course_duration, admission_status, total_course_cost, co_applicant_relation, co_applicant_name, moratorium_period, existing_emi, loan_purpose, kyc_details, is_kyc_completed, documents, created_at, updated_at
       FROM users
       WHERE id = ${userId}
       LIMIT 1;
@@ -18,7 +19,7 @@ export class UserService {
     const cleaned = cleanMobile(mobile);
     const sql = getDb();
     const rows = (await sql`
-      SELECT id, full_name, mobile, email, city, employment_type, monthly_income, referral_code, referred_by, pan_number, aadhaar_last_four, aadhaar_number, company_name, work_experience, salary_bank, company_type, has_credit_card, cibil_score_range, dob, business_location, registered_business, business_constitution, business_vintage, industry_sector, annual_turnover, is_gst_registered, gstin, car_condition, car_make_model, car_dealer_seller, car_on_road_price, car_fuel_type, car_mfg_year, car_down_payment, property_type, property_location, est_property_value, market_valuation, property_ownership, is_property_freehold, has_existing_loan_on_property, lap_purpose, land_holding_acres, taluka_village, gat_number, irrigation_source, primary_crops, has_kcc_card, farming_type, agri_loan_type, social_category, enterprise_name, enterprise_activity, activity_sector, business_premises, has_udyam_number, udyam_reg_number, mudra_tier, mudra_card_required, study_destination, course_level, course_name, institute_name, course_duration, admission_status, total_course_cost, co_applicant_relation, co_applicant_name, moratorium_period, existing_emi, loan_purpose, kyc_details, is_kyc_completed, documents, created_at, updated_at
+      SELECT id, full_name, mobile, email, city, state, gender, has_co_applicant, employment_type, monthly_income, referral_code, referred_by, pan_number, aadhaar_last_four, aadhaar_number, company_name, work_experience, salary_bank, company_type, has_credit_card, cibil_score_range, dob, business_location, registered_business, business_constitution, business_vintage, industry_sector, annual_turnover, is_gst_registered, gstin, business_address_line1, business_address_line2, business_landmark, business_state, business_city, business_pincode, business_start_date, monthly_business_income, official_business_email, employment_address_line1, employment_address_line2, employment_landmark, employment_state, employment_city, employment_pin, employment_applicant_designation, employment_applicant_date_of_joining, employment_reporting_auth_name, employment_reporting_auth_mobile, employment_reporting_auth_designation, educational_qualification, mothers_name, marital_status, spouse_name, spouse_dob, spouse_profile, number_of_dependents, bank_branch_name, bank_account_number, bank_account_type, bank_account_since, current_address_line1, current_address_line2, current_landmark, current_state, current_city, current_pincode, residence_type, residence_since, permanent_address_line1, permanent_address_line2, permanent_landmark, permanent_state, permanent_city, permanent_pincode, car_condition, car_make_model, car_dealer_seller, car_on_road_price, car_fuel_type, car_mfg_year, car_down_payment, property_type, property_location, est_property_value, market_valuation, property_ownership, is_property_freehold, has_existing_loan_on_property, lap_purpose, land_holding_acres, taluka_village, gat_number, irrigation_source, primary_crops, has_kcc_card, farming_type, agri_loan_type, social_category, enterprise_name, enterprise_activity, activity_sector, business_premises, has_udyam_number, udyam_reg_number, mudra_tier, mudra_card_required, study_destination, course_level, course_name, institute_name, course_duration, admission_status, total_course_cost, co_applicant_relation, co_applicant_name, moratorium_period, existing_emi, loan_purpose, kyc_details, is_kyc_completed, documents, created_at, updated_at
       FROM users
       WHERE mobile = ${cleaned}
       LIMIT 1;
@@ -74,29 +75,30 @@ export class UserService {
           gender = CASE WHEN ${updates.gender || ''} <> '' THEN ${updates.gender} ELSE gender END,
           has_co_applicant = CASE WHEN ${updates.hasCoApplicant || ''} <> '' THEN ${updates.hasCoApplicant} ELSE has_co_applicant END,
           business_address_line1 = CASE WHEN ${updates.businessAddressLine1 || ''} <> '' THEN ${updates.businessAddressLine1} ELSE business_address_line1 END,
-          business_address_line2 = CASE WHEN ${updates.businessAddressLine2 || ''} <> '' THEN ${updates.businessAddressLine2} ELSE business_address_line2 END,
-          business_landmark = CASE WHEN ${updates.businessLandmark || ''} <> '' THEN ${updates.businessLandmark} ELSE business_landmark END,
+          business_address_line2 = CASE WHEN ${updates.businessAddressLine2 !== undefined} THEN ${updates.businessAddressLine2 ?? ''} ELSE business_address_line2 END,
+          business_landmark = CASE WHEN ${updates.businessLandmark !== undefined} THEN ${updates.businessLandmark ?? ''} ELSE business_landmark END,
           business_state = CASE WHEN ${updates.businessState || ''} <> '' THEN ${updates.businessState} ELSE business_state END,
           business_city = CASE WHEN ${updates.businessCity || ''} <> '' THEN ${updates.businessCity} ELSE business_city END,
           business_pincode = CASE WHEN ${updates.businessPincode || ''} <> '' THEN ${updates.businessPincode} ELSE business_pincode END,
           business_premises = CASE WHEN ${updates.businessPremises || ''} <> '' THEN ${updates.businessPremises} ELSE business_premises END,
           business_start_date = CASE WHEN ${updates.businessStartDate || ''} <> '' THEN ${updates.businessStartDate} ELSE business_start_date END,
           monthly_business_income = CASE WHEN ${updates.monthlyBusinessIncome !== undefined && updates.monthlyBusinessIncome !== null && updates.monthlyBusinessIncome !== ''} THEN ${Number(updates.monthlyBusinessIncome) || 0} ELSE monthly_business_income END,
-          official_business_email = CASE WHEN ${updates.officialBusinessEmail || ''} <> '' THEN ${updates.officialBusinessEmail} ELSE official_business_email END,
+          official_business_email = CASE WHEN ${updates.officialBusinessEmail !== undefined} THEN ${updates.officialBusinessEmail ?? ''} ELSE official_business_email END,
           employment_address_line1 = CASE WHEN ${updates.employmentAddressLine1 || ''} <> '' THEN ${updates.employmentAddressLine1} ELSE employment_address_line1 END,
-          employment_address_line2 = CASE WHEN ${updates.employmentAddressLine2 || ''} <> '' THEN ${updates.employmentAddressLine2} ELSE employment_address_line2 END,
-          employment_landmark = CASE WHEN ${updates.employmentLandmark || ''} <> '' THEN ${updates.employmentLandmark} ELSE employment_landmark END,
+          employment_address_line2 = CASE WHEN ${updates.employmentAddressLine2 !== undefined} THEN ${updates.employmentAddressLine2 ?? ''} ELSE employment_address_line2 END,
+          employment_landmark = CASE WHEN ${updates.employmentLandmark !== undefined} THEN ${updates.employmentLandmark ?? ''} ELSE employment_landmark END,
           employment_state = CASE WHEN ${updates.employmentState || ''} <> '' THEN ${updates.employmentState} ELSE employment_state END,
           employment_city = CASE WHEN ${updates.employmentCity || ''} <> '' THEN ${updates.employmentCity} ELSE employment_city END,
           employment_pin = CASE WHEN ${updates.employmentPin || ''} <> '' THEN ${updates.employmentPin} ELSE employment_pin END,
           employment_applicant_designation = CASE WHEN ${updates.employmentApplicantDesignation || ''} <> '' THEN ${updates.employmentApplicantDesignation} ELSE employment_applicant_designation END,
           employment_applicant_date_of_joining = CASE WHEN ${updates.employmentApplicantDateOfJoining || ''} <> '' THEN ${updates.employmentApplicantDateOfJoining} ELSE employment_applicant_date_of_joining END,
+          employment_reporting_auth_name = CASE WHEN ${updates.employmentReportingAuthName || ''} <> '' THEN ${updates.employmentReportingAuthName} ELSE employment_reporting_auth_name END,
           employment_reporting_auth_mobile = CASE WHEN ${updates.employmentReportingAuthMobile || ''} <> '' THEN ${updates.employmentReportingAuthMobile} ELSE employment_reporting_auth_mobile END,
           employment_reporting_auth_designation = CASE WHEN ${updates.employmentReportingAuthDesignation || ''} <> '' THEN ${updates.employmentReportingAuthDesignation} ELSE employment_reporting_auth_designation END,
           educational_qualification = CASE WHEN ${updates.educationalQualification || ''} <> '' THEN ${updates.educationalQualification} ELSE educational_qualification END,
           mothers_name = CASE WHEN ${updates.mothersName || ''} <> '' THEN ${updates.mothersName} ELSE mothers_name END,
           marital_status = CASE WHEN ${updates.maritalStatus || ''} <> '' THEN ${updates.maritalStatus} ELSE marital_status END,
-          spouse_name = CASE WHEN ${updates.spouseName || ''} <> '' THEN ${updates.spouseName} ELSE spouse_name END,
+          spouse_name = CASE WHEN ${updates.spouseName !== undefined} THEN ${updates.spouseName ?? ''} ELSE spouse_name END,
           spouse_dob = CASE WHEN ${updates.spouseDob || ''} <> '' THEN ${updates.spouseDob} ELSE spouse_dob END,
           spouse_profile = CASE WHEN ${updates.spouseProfile || ''} <> '' THEN ${updates.spouseProfile} ELSE spouse_profile END,
           number_of_dependents = CASE WHEN ${updates.numberOfDependents || ''} <> '' THEN ${updates.numberOfDependents} ELSE number_of_dependents END,
@@ -105,16 +107,16 @@ export class UserService {
           bank_account_type = CASE WHEN ${updates.bankAccountType || ''} <> '' THEN ${updates.bankAccountType} ELSE bank_account_type END,
           bank_account_since = CASE WHEN ${updates.bankAccountSince || ''} <> '' THEN ${updates.bankAccountSince} ELSE bank_account_since END,
           current_address_line1 = CASE WHEN ${updates.currentAddressLine1 || ''} <> '' THEN ${updates.currentAddressLine1} ELSE current_address_line1 END,
-          current_address_line2 = CASE WHEN ${updates.currentAddressLine2 || ''} <> '' THEN ${updates.currentAddressLine2} ELSE current_address_line2 END,
-          current_landmark = CASE WHEN ${updates.currentLandmark || ''} <> '' THEN ${updates.currentLandmark} ELSE current_landmark END,
+          current_address_line2 = CASE WHEN ${updates.currentAddressLine2 !== undefined} THEN ${updates.currentAddressLine2 ?? ''} ELSE current_address_line2 END,
+          current_landmark = CASE WHEN ${updates.currentLandmark !== undefined} THEN ${updates.currentLandmark ?? ''} ELSE current_landmark END,
           current_state = CASE WHEN ${updates.currentState || ''} <> '' THEN ${updates.currentState} ELSE current_state END,
           current_city = CASE WHEN ${updates.currentCity || ''} <> '' THEN ${updates.currentCity} ELSE current_city END,
           current_pincode = CASE WHEN ${updates.currentPincode || ''} <> '' THEN ${updates.currentPincode} ELSE current_pincode END,
           residence_type = CASE WHEN ${updates.residenceType || ''} <> '' THEN ${updates.residenceType} ELSE residence_type END,
           residence_since = CASE WHEN ${updates.residenceSince || ''} <> '' THEN ${updates.residenceSince} ELSE residence_since END,
           permanent_address_line1 = CASE WHEN ${updates.permanentAddressLine1 || ''} <> '' THEN ${updates.permanentAddressLine1} ELSE permanent_address_line1 END,
-          permanent_address_line2 = CASE WHEN ${updates.permanentAddressLine2 || ''} <> '' THEN ${updates.permanentAddressLine2} ELSE permanent_address_line2 END,
-          permanent_landmark = CASE WHEN ${updates.permanentLandmark || ''} <> '' THEN ${updates.permanentLandmark} ELSE permanent_landmark END,
+          permanent_address_line2 = CASE WHEN ${updates.permanentAddressLine2 !== undefined} THEN ${updates.permanentAddressLine2 ?? ''} ELSE permanent_address_line2 END,
+          permanent_landmark = CASE WHEN ${updates.permanentLandmark !== undefined} THEN ${updates.permanentLandmark ?? ''} ELSE permanent_landmark END,
           permanent_state = CASE WHEN ${updates.permanentState || ''} <> '' THEN ${updates.permanentState} ELSE permanent_state END,
           permanent_city = CASE WHEN ${updates.permanentCity || ''} <> '' THEN ${updates.permanentCity} ELSE permanent_city END,
           permanent_pincode = CASE WHEN ${updates.permanentPincode || ''} <> '' THEN ${updates.permanentPincode} ELSE permanent_pincode END,
@@ -125,13 +127,14 @@ export class UserService {
       WHERE mobile = ${cleaned};
     `;
 
+    logDatabaseUpdate({ mobile: cleaned, fieldCount: Object.keys(updates || {}).length, success: true });
     return await this.getProfileByMobile(cleaned);
   }
 
   public async getAllUsers(): Promise<any[]> {
     const sql = getDb();
     const rows = (await sql`
-      SELECT id, full_name, mobile, email, city, employment_type, monthly_income, referral_code, referred_by, pan_number, aadhaar_last_four, aadhaar_number, company_name, work_experience, salary_bank, company_type, has_credit_card, cibil_score_range, dob, business_location, registered_business, business_constitution, business_vintage, industry_sector, annual_turnover, is_gst_registered, gstin, car_condition, car_make_model, car_dealer_seller, car_on_road_price, car_fuel_type, car_mfg_year, car_down_payment, property_type, property_location, est_property_value, market_valuation, property_ownership, is_property_freehold, has_existing_loan_on_property, lap_purpose, land_holding_acres, taluka_village, gat_number, irrigation_source, primary_crops, has_kcc_card, farming_type, agri_loan_type, social_category, enterprise_name, enterprise_activity, activity_sector, business_premises, has_udyam_number, udyam_reg_number, mudra_tier, mudra_card_required, study_destination, course_level, course_name, institute_name, course_duration, admission_status, total_course_cost, co_applicant_relation, co_applicant_name, moratorium_period, existing_emi, loan_purpose, kyc_details, is_kyc_completed, documents, created_at, updated_at
+      SELECT id, full_name, mobile, email, city, state, gender, has_co_applicant, employment_type, monthly_income, referral_code, referred_by, pan_number, aadhaar_last_four, aadhaar_number, company_name, work_experience, salary_bank, company_type, has_credit_card, cibil_score_range, dob, business_location, registered_business, business_constitution, business_vintage, industry_sector, annual_turnover, is_gst_registered, gstin, business_address_line1, business_address_line2, business_landmark, business_state, business_city, business_pincode, business_start_date, monthly_business_income, official_business_email, employment_address_line1, employment_address_line2, employment_landmark, employment_state, employment_city, employment_pin, employment_applicant_designation, employment_applicant_date_of_joining, employment_reporting_auth_name, employment_reporting_auth_mobile, employment_reporting_auth_designation, educational_qualification, mothers_name, marital_status, spouse_name, spouse_dob, spouse_profile, number_of_dependents, bank_branch_name, bank_account_number, bank_account_type, bank_account_since, current_address_line1, current_address_line2, current_landmark, current_state, current_city, current_pincode, residence_type, residence_since, permanent_address_line1, permanent_address_line2, permanent_landmark, permanent_state, permanent_city, permanent_pincode, car_condition, car_make_model, car_dealer_seller, car_on_road_price, car_fuel_type, car_mfg_year, car_down_payment, property_type, property_location, est_property_value, market_valuation, property_ownership, is_property_freehold, has_existing_loan_on_property, lap_purpose, land_holding_acres, taluka_village, gat_number, irrigation_source, primary_crops, has_kcc_card, farming_type, agri_loan_type, social_category, enterprise_name, enterprise_activity, activity_sector, business_premises, has_udyam_number, udyam_reg_number, mudra_tier, mudra_card_required, study_destination, course_level, course_name, institute_name, course_duration, admission_status, total_course_cost, co_applicant_relation, co_applicant_name, moratorium_period, existing_emi, loan_purpose, kyc_details, is_kyc_completed, documents, created_at, updated_at
       FROM users
       ORDER BY created_at DESC;
     `) as any[];
@@ -406,6 +409,7 @@ export class UserService {
       employmentPin: row.employment_pin || '',
       employmentApplicantDesignation: row.employment_applicant_designation || '',
       employmentApplicantDateOfJoining: row.employment_applicant_date_of_joining || '',
+      employmentReportingAuthName: row.employment_reporting_auth_name || '',
       employmentReportingAuthMobile: row.employment_reporting_auth_mobile || '',
       employmentReportingAuthDesignation: row.employment_reporting_auth_designation || '',
       educationalQualification: row.educational_qualification || '',
