@@ -148,7 +148,19 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
   initialCity = '',
 }) => {
   const [step, setStep] = useState<1 | 2 | 3>(1);
-  const kyc = (user?.kycDetails || {}) as Record<string, any>;
+  const parseKycDetails = (raw: unknown): Record<string, any> => {
+    if (!raw) return {};
+    if (typeof raw === 'string') {
+      try {
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      } catch {
+        return {};
+      }
+    }
+    return typeof raw === 'object' ? (raw as Record<string, any>) : {};
+  };
+  const kyc = parseKycDetails(user?.kycDetails);
 
   // Step 1
   const [name, setName] = useState<string>(user?.name || '');
@@ -163,16 +175,16 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
 
   // Step 2
   const [dob, setDob] = useState<string>(user?.dob || '');
-  const [gender, setGender] = useState<string>(kyc.gender || user?.gender || 'Male');
+  const [gender, setGender] = useState<string>(kyc.gender || user?.gender || '');
   const [panNumber, setPanNumber] = useState<string>(user?.panNumber || '');
   const [aadhaarNumber, setAadhaarNumber] = useState<string>(user?.aadhaarNumber || '');
-  const [education, setEducation] = useState<string>(kyc.education || user?.educationalQualification || 'Graduate');
+  const [education, setEducation] = useState<string>(kyc.education || user?.educationalQualification || '');
   const [motherName, setMotherName] = useState<string>(kyc.motherName || user?.mothersName || '');
-  const [maritalStatus, setMaritalStatus] = useState<string>(kyc.maritalStatus || user?.maritalStatus || 'Single');
+  const [maritalStatus, setMaritalStatus] = useState<string>(kyc.maritalStatus || user?.maritalStatus || '');
   const [spouseName, setSpouseName] = useState<string>(kyc.spouseName || user?.spouseName || '');
   const [spouseDob, setSpouseDob] = useState<string>(kyc.spouseDob || user?.spouseDob || '');
-  const [spouseProfile, setSpouseProfile] = useState<string>(kyc.spouseProfile || user?.spouseProfile || 'Salaried');
-  const [dependents, setDependents] = useState<string>(kyc.dependents || user?.numberOfDependents || '0');
+  const [spouseProfile, setSpouseProfile] = useState<string>(kyc.spouseProfile || user?.spouseProfile || '');
+  const [dependents, setDependents] = useState<string>(kyc.dependents || user?.numberOfDependents || '');
 
   // Step 3
   const [currLine1, setCurrLine1] = useState<string>(kyc.currLine1 || user?.currentAddressLine1 || '');
@@ -180,7 +192,7 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
   const [currLandmark, setCurrLandmark] = useState<string>(kyc.currLandmark || user?.currentLandmark || '');
   const [currCity, setCurrCity] = useState<string>(kyc.currCity || user?.currentCity || user?.city || '');
   const [currPin, setCurrPin] = useState<string>(kyc.currPin || user?.currentPincode || user?.pincode || '');
-  const [residenceType, setResidenceType] = useState<string>(kyc.residenceType || user?.residenceType || 'Owned');
+  const [residenceType, setResidenceType] = useState<string>(kyc.residenceType || user?.residenceType || '');
   const [residenceSince, setResidenceSince] = useState<string>(kyc.residenceSince || user?.residenceSince || '');
   const [sameAsCurrent, setSameAsCurrent] = useState<boolean>(Boolean(kyc.sameAsCurrent));
   const [permLine1, setPermLine1] = useState<string>(kyc.permLine1 || user?.permanentAddressLine1 || '');
@@ -190,10 +202,10 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
   const [permPin, setPermPin] = useState<string>(kyc.permPin || user?.permanentPincode || '');
 
   // Bank Account Details
-  const [bankName, setBankName] = useState<string>(kyc.bankName || user?.salaryBank || 'State Bank of India (SBI)');
+  const [bankName, setBankName] = useState<string>(kyc.bankName || user?.salaryBank || '');
   const [branchDetails, setBranchDetails] = useState<string>(kyc.branchDetails || user?.bankBranchName || '');
   const [accountNumber, setAccountNumber] = useState<string>(kyc.accountNumber || user?.bankAccountNumber || '');
-  const [accountType, setAccountType] = useState<string>(kyc.accountType || user?.bankAccountType || 'Savings Account');
+  const [accountType, setAccountType] = useState<string>(kyc.accountType || user?.bankAccountType || '');
   const [accountSince, setAccountSince] = useState<string>(kyc.accountSince || user?.bankAccountSince || '');
 
   // 2 Local References
@@ -229,23 +241,23 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
   const [reportingAuthDesignation, setReportingAuthDesignation] = useState<string>(kyc.reportingAuthDesignation || user?.employmentReportingAuthDesignation || '');
 
   // Self Employed Business Details
-  const [selfEmpDesignation, setSelfEmpDesignation] = useState<string>(kyc.selfEmpDesignation || 'Owner');
+  const [selfEmpDesignation, setSelfEmpDesignation] = useState<string>(kyc.selfEmpDesignation || '');
   const [businessName, setBusinessName] = useState<string>(kyc.businessName || user?.registeredBusiness || '');
-  const [businessType, setBusinessType] = useState<string>(kyc.businessType || 'Proprietorship');
-  const [businessCategory, setBusinessCategory] = useState<string>(kyc.businessCategory || 'Trading / Wholesale / Retail');
+  const [businessType, setBusinessType] = useState<string>(kyc.businessType || user?.businessConstitution || '');
+  const [businessCategory, setBusinessCategory] = useState<string>(kyc.businessCategory || user?.industrySector || '');
   const [bizLine1, setBizLine1] = useState<string>(kyc.bizLine1 || user?.businessAddressLine1 || '');
   const [bizLine2, setBizLine2] = useState<string>(kyc.bizLine2 || user?.businessAddressLine2 || '');
   const [bizLandmark, setBizLandmark] = useState<string>(kyc.bizLandmark || user?.businessLandmark || '');
   const [bizState, setBizState] = useState<string>(kyc.bizState || user?.businessState || '');
   const [bizCity, setBizCity] = useState<string>(kyc.bizCity || user?.businessCity || '');
   const [bizPin, setBizPin] = useState<string>(kyc.bizPin || user?.businessPincode || '');
-  const [bizPremises, setBizPremises] = useState<string>(kyc.bizPremises || user?.businessPremises || 'Owned');
+  const [bizPremises, setBizPremises] = useState<string>(kyc.bizPremises || user?.businessPremises || '');
   const [bizStartDate, setBizStartDate] = useState<string>(kyc.bizStartDate || user?.businessStartDate || '');
   const [bizMonthlyIncome, setBizMonthlyIncome] = useState<string>(
     kyc.bizMonthlyIncome || (user?.monthlyBusinessIncome != null ? String(user.monthlyBusinessIncome) : '')
   );
-  const [hasUdyam, setHasUdyam] = useState<string>(kyc.hasUdyam || 'No');
-  const [hasGst, setHasGst] = useState<string>(kyc.hasGst || 'No');
+  const [hasUdyam, setHasUdyam] = useState<string>(kyc.hasUdyam || user?.hasUdyamNumber || '');
+  const [hasGst, setHasGst] = useState<string>(kyc.hasGst || user?.isGstRegistered || '');
   const [bizEmail, setBizEmail] = useState<string>(kyc.bizEmail || user?.officialBusinessEmail || '');
 
   // Auto-calculate Business Vintage from bizStartDate
@@ -271,7 +283,12 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
   // Sync fields from user database data if user prop updates after mount
   useEffect(() => {
     if (!user) return;
-    const k = (user.kycDetails || {}) as Record<string, any>;
+    const k = parseKycDetails(user.kycDetails);
+    if (!state && (k.state || user.state)) setState(k.state || user.state || '');
+    if (!city && (k.city || user.city)) setCity(k.city || user.city || '');
+    if (!dob && (k.dob || user.dob)) setDob(k.dob || user.dob || '');
+    if (!panNumber && (k.panNumber || user.panNumber)) setPanNumber(k.panNumber || user.panNumber || '');
+    if (!aadhaarNumber && (k.aadhaarNumber || user.aadhaarNumber)) setAadhaarNumber(k.aadhaarNumber || user.aadhaarNumber || '');
     if (!gender && (k.gender || user.gender)) setGender(k.gender || user.gender || 'Male');
     if (!education && (k.education || user.educationalQualification)) setEducation(k.education || user.educationalQualification || 'Graduate');
     if (!motherName && (k.motherName || user.mothersName)) setMotherName(k.motherName || user.mothersName || '');
