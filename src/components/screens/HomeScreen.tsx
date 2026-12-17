@@ -187,7 +187,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 borderRadius={21}
                 style={{ marginBottom: 6 }}
               />
-              <Text style={styles.loanProductText}>{item.label}</Text>
+              <View style={{ width: '100%', alignItems: 'center' }}>
+                {item.label.split('\n').map((line, lineIdx) => (
+                  <Text
+                    key={`prod-line-${rowIdx}-${idx}-${lineIdx}`}
+                    style={styles.loanProductText}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.55}
+                  >
+                    {line}
+                  </Text>
+                ))}
+              </View>
             </TouchableOpacity>
           ))}
         </View>

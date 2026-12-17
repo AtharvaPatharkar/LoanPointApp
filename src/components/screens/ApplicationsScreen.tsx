@@ -179,40 +179,9 @@ export const ApplicationsScreen: React.FC<ApplicationsScreenProps> = ({
           <Text style={styles.headerTitleText}>My Loans</Text>
         </View>
 
-        {/* 4 Segmented Tabs in a Single Row (No Horizontal Scroll) */}
+        {/* 3 Segmented Tabs in a Single Row (No Horizontal Scroll) */}
         <View style={{ flexDirection: 'row', gap: 6, marginBottom: 12 }}>
-          {/* 1. All Loans (Navy Dark) */}
-          <TouchableOpacity
-            style={[
-              styles.tabCard,
-              activeTab === 'all'
-                ? styles.tabCardAllActive
-                : styles.tabCardAllDefault,
-            ]}
-            onPress={() => setActiveTab('all')}
-            activeOpacity={0.85}
-          >
-            <View style={styles.tabIconRow}>
-              <MaterialCommunityIcons
-                name="format-list-bulleted-square"
-                size={18}
-                color={activeTab === 'all' ? '#ffffff' : '#002e75'}
-              />
-            </View>
-            <Text
-              style={[
-                styles.tabCardText,
-                activeTab === 'all'
-                  ? styles.tabCardTextActive
-                  : styles.tabCardTextAll,
-              ]}
-              numberOfLines={1}
-            >
-              All Loans ({applications.length})
-            </Text>
-          </TouchableOpacity>
-
-          {/* 2. In Progress (Light Blue / Cyan Tint) */}
+          {/* 1. In Progress (Light Blue / Cyan Tint) */}
           <TouchableOpacity
             style={[
               styles.tabCard,

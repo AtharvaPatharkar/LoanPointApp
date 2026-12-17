@@ -31,7 +31,8 @@ import { isUserDocUploaded, getUserIncomeFormatted, getUserEmploymentType, findU
 import { LoanDocItemRow } from '../common/LoanDocItemRow';
 import { LoanStep1BasicDetails, LoanStep1Data } from '../common/LoanStep1BasicDetails';
 import { ProfileKycStepsContent, ProfileKycFormData } from '../common/ProfileKycStepsContent';
-import { buildUpdatedUserProfile } from '../../utils/profileKycMapper';
+import { buildUpdatedUserProfile, syncStep1ProfileChanges } from '../../utils/profileKycMapper';
+import { OtherDocumentUploadCard } from '../common/OtherDocumentUploadCard';
 import { dbSyncService } from '../../services/dbSyncService';
 import { DocumentViewPreviewModal } from '../common/DocumentViewPreviewModal';
 import { CalendarPickerModal } from '../common/CalendarPickerModal';
@@ -676,7 +677,7 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
                         }
                         numberOfLines={1}
                       >
-                        {st.label}
+                        {`Step ${st.num}`}
                       </Text>
                     </View>
                     {index < stepsList.length - 1 && (
@@ -729,6 +730,13 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
               setFullName(data.fullName);
               setEmailId(data.email);
               setCity(data.city);
+              syncStep1ProfileChanges(user, {
+                name: data.fullName,
+                email: data.email,
+                employmentType: data.employmentType,
+                state: data.state,
+                city: data.city,
+              });
               setCurrentStep(2);
             }}
             onApplyAndClose={(newApp) => {
@@ -1314,6 +1322,17 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
                 uploadedDoc={findUserDocument(user, 'passport_photo', ['photo', 'passport'])}
                 onView={handleViewDocument}
                 onUploadOrReupload={() => handleUploadOrReuploadDoc('passport_photo', 'Passport Size Photo', 'Identity Proof')}
+              />
+              <OtherDocumentUploadCard
+                otherDocs={(user?.documents || []).filter((d) => d.docKey?.startsWith('other_') || d.category === 'Other')}
+                onView={handleViewDocument}
+                onReupload={(doc) => handleUploadOrReuploadDoc(doc.docKey || `other_${Date.now()}`, doc.name, 'Other')}
+                onRemove={async (doc) => {
+                  if (user?.mobile && doc.id) {
+                    await dbSyncService.deleteUserDocument(user.mobile, doc.id);
+                  }
+                }}
+                onUpload={(name) => handleUploadOrReuploadDoc(`other_${Date.now()}`, name, 'Other')}
               />
             </View>
 

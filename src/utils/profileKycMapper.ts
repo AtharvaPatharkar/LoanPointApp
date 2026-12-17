@@ -3,6 +3,18 @@ import { ProfileKycFormData } from '../components/common/ProfileKycStepsContent'
 import { dbSyncService } from '../services/dbSyncService';
 
 /**
+ * Returns an amber highlight border style when a pre-filled field has been modified.
+ */
+export function getChangedBorderStyle(current: unknown, original: unknown) {
+  const cur = String(current ?? '').trim();
+  const orig = String(original ?? '').trim();
+  if (orig && cur !== orig) {
+    return { borderColor: '#f59e0b', borderWidth: 1.5 } as const;
+  }
+  return undefined;
+}
+
+/**
  * Syncs Step 1 basic profile edits (name, email, employmentType, state, city)
  * to the backend database if any value changed.
  */
@@ -11,7 +23,7 @@ export function syncStep1ProfileChanges(
   fields: {
     name?: string;
     email?: string;
-    employmentType?: UserProfile['employmentType'];
+    employmentType?: string;
     state?: string;
     city?: string;
   }
@@ -21,7 +33,7 @@ export function syncStep1ProfileChanges(
   if (fields.name !== undefined && fields.name !== user.name) updates.name = fields.name;
   if (fields.email !== undefined && fields.email !== user.email) updates.email = fields.email;
   if (fields.employmentType !== undefined && fields.employmentType !== user.employmentType) {
-    updates.employmentType = fields.employmentType;
+    updates.employmentType = fields.employmentType as UserProfile['employmentType'];
   }
   if (fields.state !== undefined && fields.state !== user.state) updates.state = fields.state;
   if (fields.city !== undefined && fields.city !== user.city) updates.city = fields.city;
@@ -55,7 +67,7 @@ export function buildUpdatedUserProfile(
     educationalQualification: data.education ?? user?.educationalQualification ?? '',
     mothersName: data.motherName ?? user?.mothersName ?? '',
     maritalStatus: data.maritalStatus ?? user?.maritalStatus ?? '',
-    spouseName: data.spouseName ?? user?.spouseName ?? '',
+    spouseName: data.spouseName || user?.spouseName || '',
     spouseDob: data.spouseDob ?? user?.spouseDob ?? '',
     spouseProfile: data.spouseProfile ?? user?.spouseProfile ?? '',
     numberOfDependents: data.dependents ?? user?.numberOfDependents ?? '',
@@ -64,22 +76,36 @@ export function buildUpdatedUserProfile(
     bankAccountType: data.accountType ?? user?.bankAccountType ?? '',
     bankAccountSince: data.accountSince ?? user?.bankAccountSince ?? '',
     currentAddressLine1: data.currLine1 ?? user?.currentAddressLine1 ?? '',
-    currentAddressLine2: data.currLine2 ?? user?.currentAddressLine2 ?? '',
-    currentLandmark: data.currLandmark ?? user?.currentLandmark ?? '',
-    currentState: data.state ?? user?.currentState ?? user?.state ?? '',
+    currentAddressLine2: data.currLine2 || user?.currentAddressLine2 || '',
+    currentLandmark: data.currLandmark || user?.currentLandmark || '',
+    currentState: data.currState ?? data.state ?? user?.currentState ?? user?.state ?? '',
     currentCity: data.currCity ?? user?.currentCity ?? user?.city ?? '',
     currentPincode: data.currPin ?? user?.currentPincode ?? user?.pincode ?? '',
     residenceType: data.residenceType ?? user?.residenceType ?? '',
     residenceSince: data.residenceSince ?? user?.residenceSince ?? '',
     permanentAddressLine1: data.permLine1 ?? user?.permanentAddressLine1 ?? '',
-    permanentAddressLine2: data.permLine2 ?? user?.permanentAddressLine2 ?? '',
-    permanentLandmark: data.permLandmark ?? user?.permanentLandmark ?? '',
-    permanentState: data.state ?? user?.permanentState ?? '',
+    permanentAddressLine2: data.permLine2 || user?.permanentAddressLine2 || '',
+    permanentLandmark: data.permLandmark || user?.permanentLandmark || '',
+    permanentState: data.permState ?? data.state ?? user?.permanentState ?? '',
     permanentCity: data.permCity ?? user?.permanentCity ?? '',
     permanentPincode: data.permPin ?? user?.permanentPincode ?? '',
     businessAddressLine1: data.bizLine1 ?? user?.businessAddressLine1 ?? '',
-    businessAddressLine2: data.bizLine2 ?? user?.businessAddressLine2 ?? '',
-    businessLandmark: data.bizLandmark ?? user?.businessLandmark ?? '',
+    registeredBusiness: data.businessName ?? user?.registeredBusiness ?? '',
+    businessConstitution: data.businessType ?? user?.businessConstitution ?? '',
+    industrySector: data.businessCategory ?? user?.industrySector ?? '',
+    isGstRegistered: data.hasGst ?? user?.isGstRegistered ?? '',
+    gstin: data.gstNumber ?? user?.gstin ?? '',
+    hasUdyamNumber: data.hasUdyam ?? user?.hasUdyamNumber ?? '',
+    udyamRegNumber: data.udyamNumber ?? user?.udyamRegNumber ?? '',
+    companyName: data.officeName ?? user?.companyName ?? '',
+    ...(data.employmentType === 'Self Employed'
+      ? {
+          employmentApplicantDesignation:
+            data.selfEmpDesignation ?? user?.employmentApplicantDesignation ?? '',
+        }
+      : {}),
+    businessAddressLine2: data.bizLine2 || user?.businessAddressLine2 || '',
+    businessLandmark: data.bizLandmark || user?.businessLandmark || '',
     businessState: data.bizState ?? user?.businessState ?? '',
     businessCity: data.bizCity ?? user?.businessCity ?? '',
     businessPincode: data.bizPin ?? user?.businessPincode ?? '',
@@ -89,12 +115,12 @@ export function buildUpdatedUserProfile(
       data.bizMonthlyIncome !== undefined && data.bizMonthlyIncome !== null && data.bizMonthlyIncome !== ''
         ? Number(data.bizMonthlyIncome)
         : user?.monthlyBusinessIncome,
-    officialBusinessEmail: data.bizEmail ?? user?.officialBusinessEmail ?? '',
+    officialBusinessEmail: data.bizEmail || user?.officialBusinessEmail || '',
     ...(data.employmentType === 'Salaried'
       ? {
           employmentAddressLine1: data.officeLine1 ?? user?.employmentAddressLine1 ?? '',
-          employmentAddressLine2: data.officeLine2 ?? user?.employmentAddressLine2 ?? '',
-          employmentLandmark: data.officeLandmark ?? user?.employmentLandmark ?? '',
+          employmentAddressLine2: data.officeLine2 || user?.employmentAddressLine2 || '',
+          employmentLandmark: data.officeLandmark || user?.employmentLandmark || '',
           employmentState: data.officeState ?? user?.employmentState ?? '',
           employmentCity: data.officeCity ?? user?.employmentCity ?? '',
           employmentPin: data.officePin ?? user?.employmentPin ?? '',

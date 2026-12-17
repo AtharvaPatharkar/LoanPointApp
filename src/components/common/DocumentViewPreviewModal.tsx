@@ -27,7 +27,9 @@ export const DocumentViewPreviewModal: React.FC<DocumentViewPreviewModalProps> =
 
   const isImage =
     doc.fileUri &&
-    (doc.fileUri.startsWith('http') || doc.fileUri.startsWith('data:image')) &&
+    (doc.fileUri.startsWith('http') ||
+      doc.fileUri.startsWith('data:image') ||
+      doc.fileUri.startsWith('file://')) &&
     doc.fileType !== 'PDF';
 
   return (

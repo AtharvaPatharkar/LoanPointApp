@@ -16,6 +16,7 @@ import { cityLocationService, CityResultItem } from '../../services/cityLocation
 import { dbSyncService } from '../../services/dbSyncService';
 import { loanService } from '../../services/loanService';
 import { colors } from '../../theme/colors';
+import { getChangedBorderStyle } from '../../utils/profileKycMapper';
 
 const LOAN_TYPE_OPTIONS: { id: LoanType; label: string }[] = [
   { id: 'personal', label: 'Personal Loan' },
@@ -231,7 +232,7 @@ export const LoanStep1BasicDetails: React.FC<LoanStep1BasicDetailsProps> = ({
         <View style={styles.inputBox}>
           <Ionicons name="person-outline" size={16} color={colors.primary} style={styles.icon} />
           <TextInput
-            style={styles.input}
+            style={[styles.input, getChangedBorderStyle(fullName, user?.name && user.name !== 'Valued Customer' ? user.name : '')]}
             value={fullName}
             onChangeText={setFullName}
             placeholder="Enter your full name"
@@ -417,7 +418,7 @@ export const LoanStep1BasicDetails: React.FC<LoanStep1BasicDetailsProps> = ({
         <View style={styles.inputBox}>
           <Text style={styles.currency}>₹</Text>
           <TextInput
-            style={styles.input}
+            style={[styles.input, loanAmount.trim() ? { borderColor: '#f59e0b', borderWidth: 1.5 } : undefined]}
             value={loanAmount}
             onChangeText={(t) => setLoanAmount(t.replace(/\D/g, ''))}
             placeholder="e.g. 500000"
@@ -436,7 +437,7 @@ export const LoanStep1BasicDetails: React.FC<LoanStep1BasicDetailsProps> = ({
         <View style={styles.inputBox}>
           <Ionicons name="gift-outline" size={16} color={colors.primary} style={styles.icon} />
           <TextInput
-            style={styles.input}
+            style={[styles.input, referralCode.trim() ? { borderColor: '#f59e0b', borderWidth: 1.5 } : undefined]}
             value={referralCode}
             onChangeText={(t) => setReferralCode(t.replace(/\D/g, '').slice(0, 10))}
             placeholder="10-digit mobile of referrer"

@@ -326,6 +326,14 @@ function MainApp() {
     goToSubScreen(normalizedScreen);
   };
 
+  useEffect(() => {
+    if (activeSubScreen === 'loan_apply') {
+      authService.fetchLatestProfile().then((fresh) => {
+        if (fresh) setUser(fresh);
+      }).catch(() => {});
+    }
+  }, [activeSubScreen]);
+
   const handleBack = () => {
     // When inside any loan application form (e.g. Home, Personal, Business, etc.), step back to that loan's detail / information page
     if (activeSubScreen === 'loan_apply' && selectedCategory) {
@@ -863,8 +871,7 @@ function MainApp() {
           </View>
 
           {/* Fixed Bottom Tab Navigation */}
-          {(!activeSubScreen || activeSubScreen === 'services') && (
-            <BottomNav
+          <BottomNav
               currentTab={activeSubScreen === 'services' ? 'apply' : currentTab}
               onSelectTab={(tab) => {
                 if ((tab as string) === 'apply') {
@@ -881,7 +888,6 @@ function MainApp() {
               }}
               pendingDocsCount={pendingDocsCount}
             />
-          )}
 
           {/* Notification Drawer Modal */}
           <NotificationCenterModal

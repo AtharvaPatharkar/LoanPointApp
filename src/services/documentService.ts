@@ -23,12 +23,12 @@ class DocumentService {
       return { valid: false, error: 'File size exceeds 5MB limit. Please compress or select another file.' };
     }
 
-    const validExtensions = ['.pdf', '.jpg', '.jpeg', '.png'];
+    const validExtensions = ['.pdf', '.jpg', '.jpeg'];
     const lowerName = file.name.toLowerCase();
     const hasValidExt = validExtensions.some((ext) => lowerName.endsWith(ext));
 
     if (!hasValidExt) {
-      return { valid: false, error: 'Unsupported file format. Please upload PDF, JPG, or PNG files only.' };
+      return { valid: false, error: 'Unsupported file format. Please upload PDF or JPG files only.' };
     }
 
     return { valid: true };
