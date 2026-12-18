@@ -18,7 +18,7 @@ export function getChangedBorderStyle(current: unknown, original: unknown) {
  * Syncs Step 1 basic profile edits (name, email, employmentType, state, city)
  * to the backend database if any value changed.
  */
-export function syncStep1ProfileChanges(
+export async function syncStep1ProfileChanges(
   user: UserProfile | null | undefined,
   fields: {
     name?: string;
@@ -26,8 +26,10 @@ export function syncStep1ProfileChanges(
     employmentType?: string;
     state?: string;
     city?: string;
-  }
-): void {
+    requiredLoanAmount?: string;
+  },
+  onUserUpdated?: (updated: UserProfile) => void
+): Promise<void> {
   if (!user) return;
   const updates: Partial<UserProfile> = {};
   if (fields.name !== undefined && fields.name !== user.name) updates.name = fields.name;
@@ -37,9 +39,18 @@ export function syncStep1ProfileChanges(
   }
   if (fields.state !== undefined && fields.state !== user.state) updates.state = fields.state;
   if (fields.city !== undefined && fields.city !== user.city) updates.city = fields.city;
+  if (fields.requiredLoanAmount !== undefined && fields.requiredLoanAmount !== user.requiredLoanAmount) {
+    updates.requiredLoanAmount = fields.requiredLoanAmount;
+  }
 
   if (Object.keys(updates).length > 0) {
-    dbSyncService.updateUserProfile({ ...user, ...updates }).catch(() => {});
+    const merged = { ...user, ...updates };
+    try {
+      await dbSyncService.updateUserProfile(merged);
+      onUserUpdated?.(merged);
+    } catch {
+      // keep existing state if API fails
+    }
   }
 }
 
@@ -49,9 +60,10 @@ export function syncStep1ProfileChanges(
  */
 export function buildUpdatedUserProfile(
   user: UserProfile | null | undefined,
-  data: ProfileKycFormData
+  data: ProfileKycFormData,
+  options?: { preserveBasicFields?: boolean }
 ): UserProfile {
-  return {
+  const base: Record<string, any> = {
     ...(user || {}),
     name: data.name || user?.name || '',
     email: data.email ?? user?.email ?? '',
@@ -138,5 +150,13 @@ export function buildUpdatedUserProfile(
       : {}),
     kycDetails: data,
     isKycCompleted: Boolean(data.panNumber && data.aadhaarNumber && data.currLine1),
-  } as UserProfile;
+  };
+  if (options?.preserveBasicFields) {
+    delete base.name;
+    delete base.email;
+    delete base.employmentType;
+    delete base.state;
+    delete base.city;
+  }
+  return base as UserProfile;
 }

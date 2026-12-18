@@ -208,6 +208,7 @@ export interface UserProfile {
   // Personal Loan extras
   existingEmi?: string;
   loanPurpose?: string;
+  requiredLoanAmount?: string;
   cibilEstimateScore?: number;
   memberSince: string;
   referralCode: string;

@@ -42,6 +42,7 @@ const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 interface EducationLoanApplyScreenProps {
   user: UserProfile | null;
+  onUserUpdated?: (updated: UserProfile) => void;
   onSuccess: (newApp: LoanApplication) => void;
   onCancel: () => void;
 }
@@ -58,6 +59,7 @@ interface UploadedDocState {
 
 export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> = ({
   user,
+  onUserUpdated,
   onSuccess,
   onCancel,
 }) => {
@@ -125,7 +127,7 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
   const [coApplicantIncome, setCoApplicantIncome] = useState<string>(
     user?.monthlyIncome && user.monthlyIncome > 0 ? `₹${user.monthlyIncome.toLocaleString('en-IN')}` : ''
   );
-  const [requiredLoanAmount, setRequiredLoanAmount] = useState<string>('');
+  const [requiredLoanAmount, setRequiredLoanAmount] = useState<string>(user?.requiredLoanAmount || '');
   const [loanTenure, setLoanTenure] = useState<string>('');
   const [moratoriumPeriod, setMoratoriumPeriod] = useState<string>(user?.moratoriumPeriod || '');
   const [cibilScoreRange, setCibilScoreRange] = useState<string>(
@@ -736,7 +738,9 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
                 employmentType: data.employmentType,
                 state: data.state,
                 city: data.city,
-              });
+                requiredLoanAmount: data.loanAmount,
+              }, onUserUpdated);
+              if (data.loanAmount) setRequiredLoanAmount(data.loanAmount);
               setCurrentStep(2);
             }}
             onApplyAndClose={(newApp) => {
@@ -754,9 +758,13 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
               initialCity={step1SavedData?.city || user?.city || ''}
               onCancel={() => setCurrentStep(1)}
               onSaveProfile={async (data: ProfileKycFormData) => {
+                if (data.panNumber) setPanNumber(data.panNumber);
+                if (data.aadhaarNumber) setAadhaarNumber(data.aadhaarNumber);
                 if (user) {
                   try {
-                    await dbSyncService.updateUserProfile(buildUpdatedUserProfile(user, data));
+                    const updated = buildUpdatedUserProfile(user, data, { preserveBasicFields: true });
+                    await dbSyncService.updateUserProfile(updated);
+                    onUserUpdated?.({ ...user, ...updated });
                   } catch {
                     // continue
                   }
@@ -873,14 +881,8 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
             <View style={styles.rowTwoCols}>
               <View style={[styles.fieldGroup, { flex: 1.2, marginRight: 8 }]}>
                 <Text style={styles.fieldLabel}>Program Level <Text style={styles.asterisk}>*</Text></Text>
-                <TouchableOpacity
-                  style={styles.dropdownPickerBox}
-                  onPress={() => setShowCourseLevelModal(true)}
-                  activeOpacity={0.8}
-                >
-                  <Text style={styles.dropdownPickerText} numberOfLines={1}>{courseLevel}</Text>
-                  <Ionicons name="chevron-down" size={14} color="#64748b" />
-                </TouchableOpacity>
+                <View style={styles.dropdownPickerBox}>
+                  <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={courseLevel} onChangeText={setCourseLevel} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
                   {courseLevel === 'Custom' && (
                     <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customCourseLevel} onChangeText={setCustomCourseLevel} placeholder="Enter course level" placeholderTextColor="#94a3b8" />
                   )}
@@ -888,14 +890,8 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
 
               <View style={[styles.fieldGroup, { flex: 0.8, marginLeft: 8 }]}>
                 <Text style={styles.fieldLabel}>Duration</Text>
-                <TouchableOpacity
-                  style={styles.dropdownPickerBox}
-                  onPress={() => setShowDurationModal(true)}
-                  activeOpacity={0.8}
-                >
-                  <Text style={styles.dropdownPickerText} numberOfLines={1}>{courseDuration}</Text>
-                  <Ionicons name="chevron-down" size={14} color="#64748b" />
-                </TouchableOpacity>
+                <View style={styles.dropdownPickerBox}>
+                  <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={courseDuration} onChangeText={setCourseDuration} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
                   {courseDuration === 'Custom' && (
                     <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customDuration} onChangeText={setCustomDuration} placeholder="Enter duration" placeholderTextColor="#94a3b8" />
                   )}
@@ -924,17 +920,11 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
             {/* Admission Status */}
             <View style={styles.fieldGroup}>
               <Text style={styles.fieldLabel}>Admission Status</Text>
-              <TouchableOpacity
-                style={styles.dropdownPickerBox}
-                onPress={() => setShowAdmissionModal(true)}
-                activeOpacity={0.8}
-              >
+              <View style={styles.dropdownPickerBox}>
                 <View style={styles.inputIconBox}>
                   <Ionicons name="checkmark-done-circle-outline" size={18} color="#64748b" />
                 </View>
-                <Text style={styles.dropdownPickerText}>{admissionStatus}</Text>
-                <Ionicons name="chevron-down" size={16} color="#64748b" />
-              </TouchableOpacity>
+                <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={admissionStatus} onChangeText={setAdmissionStatus} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
                 {admissionStatus === 'Custom' && (
                   <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customAdmission} onChangeText={setCustomAdmission} placeholder="Enter admission status" placeholderTextColor="#94a3b8" />
                 )}
@@ -979,17 +969,11 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
             {/* Co-Applicant Relationship */}
             <View style={styles.fieldGroup}>
               <Text style={styles.fieldLabel}>Co-Applicant Relationship <Text style={styles.asterisk}>*</Text></Text>
-              <TouchableOpacity
-                style={styles.dropdownPickerBox}
-                onPress={() => setShowCoApplicantRelModal(true)}
-                activeOpacity={0.8}
-              >
+              <View style={styles.dropdownPickerBox}>
                 <View style={styles.inputIconBox}>
                   <Ionicons name="people-outline" size={18} color="#64748b" />
                 </View>
-                <Text style={styles.dropdownPickerText}>{coApplicantRelation}</Text>
-                <Ionicons name="chevron-down" size={16} color="#64748b" />
-              </TouchableOpacity>
+                <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={coApplicantRelation} onChangeText={setCoApplicantRelation} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
                 {coApplicantRelation === 'Custom' && (
                   <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customCoAppRel} onChangeText={setCustomCoAppRel} placeholder="Enter relation" placeholderTextColor="#94a3b8" />
                 )}
@@ -1036,17 +1020,11 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
               <Text style={styles.fieldLabel}>
                 Required Education Loan Amount <Text style={styles.asterisk}>*</Text>
               </Text>
-              <TouchableOpacity
-                style={styles.dropdownPickerBox}
-                onPress={() => setShowAmountModal(true)}
-                activeOpacity={0.8}
-              >
+              <View style={styles.dropdownPickerBox}>
                 <View style={styles.inputIconBox}>
                   <MaterialCommunityIcons name="currency-inr" size={20} color="#64748b" />
                 </View>
-                <Text style={styles.dropdownPickerTextHighlight}>{requiredLoanAmount}</Text>
-                <Ionicons name="chevron-down" size={16} color="#64748b" />
-              </TouchableOpacity>
+                <TextInput style={[styles.dropdownPickerTextHighlight, { flex: 1 }]} value={requiredLoanAmount} onChangeText={setRequiredLoanAmount} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
                 {requiredLoanAmount === 'Custom' && (
                   <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customLoanAmount} onChangeText={(t) => setCustomLoanAmount(t.replace(/\D/g, ''))} placeholder="Enter custom loan amount (₹)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
                 )}
@@ -1056,14 +1034,8 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
             <View style={styles.rowTwoCols}>
               <View style={[styles.fieldGroup, { flex: 1, marginRight: 8 }]}>
                 <Text style={styles.fieldLabel}>Moratorium Period</Text>
-                <TouchableOpacity
-                  style={styles.dropdownPickerBox}
-                  onPress={() => setShowMoratoriumModal(true)}
-                  activeOpacity={0.8}
-                >
-                  <Text style={styles.dropdownPickerText} numberOfLines={1}>{moratoriumPeriod}</Text>
-                  <Ionicons name="chevron-down" size={14} color="#64748b" />
-                </TouchableOpacity>
+                <View style={styles.dropdownPickerBox}>
+                  <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={moratoriumPeriod} onChangeText={setMoratoriumPeriod} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
                   {moratoriumPeriod === 'Custom' && (
                     <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customMoratorium} onChangeText={setCustomMoratorium} placeholder="Enter moratorium" placeholderTextColor="#94a3b8" />
                   )}
@@ -1071,14 +1043,8 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
 
               <View style={[styles.fieldGroup, { flex: 1, marginLeft: 8 }]}>
                 <Text style={styles.fieldLabel}>Repayment Tenure</Text>
-                <TouchableOpacity
-                  style={styles.dropdownPickerBox}
-                  onPress={() => setShowTenureModal(true)}
-                  activeOpacity={0.8}
-                >
-                  <Text style={styles.dropdownPickerText} numberOfLines={1}>{loanTenure}</Text>
-                  <Ionicons name="chevron-down" size={14} color="#64748b" />
-                </TouchableOpacity>
+                <View style={styles.dropdownPickerBox}>
+                  <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={loanTenure} onChangeText={setLoanTenure} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
                   {loanTenure === 'Custom' && (
                     <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customTenure} onChangeText={(t) => setCustomTenure(t.replace(/\D/g, '').slice(0, 3))} placeholder="Tenure (months)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
                   )}
@@ -1088,17 +1054,11 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
             {/* Co-applicant CIBIL */}
             <View style={styles.fieldGroup}>
               <Text style={styles.fieldLabel}>Co-Applicant CIBIL Score</Text>
-              <TouchableOpacity
-                style={styles.dropdownPickerBox}
-                onPress={() => setShowCibilModal(true)}
-                activeOpacity={0.8}
-              >
+              <View style={styles.dropdownPickerBox}>
                 <View style={styles.inputIconBox}>
                   <MaterialCommunityIcons name="gauge" size={18} color="#64748b" />
                 </View>
-                <Text style={styles.dropdownPickerText}>{cibilScoreRange}</Text>
-                <Ionicons name="chevron-down" size={16} color="#64748b" />
-              </TouchableOpacity>
+                <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={cibilScoreRange} onChangeText={setCibilScoreRange} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
                 {cibilScoreRange === 'Custom' && (
                   <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customCibilScore} onChangeText={(t) => setCustomCibilScore(t.replace(/\D/g, '').slice(0, 3))} placeholder="Score (300-900)" placeholderTextColor="#94a3b8" keyboardType="numeric" maxLength={3} />
                 )}

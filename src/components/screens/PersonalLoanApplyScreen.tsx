@@ -44,6 +44,7 @@ const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 interface PersonalLoanApplyScreenProps {
   user: UserProfile | null;
+  onUserUpdated?: (updated: UserProfile) => void;
   onSuccess: (newApp: LoanApplication) => void;
   onCancel: () => void;
 }
@@ -60,6 +61,7 @@ interface UploadedDocState {
 
 export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = ({
   user,
+  onUserUpdated,
   onSuccess,
   onCancel,
 }) => {
@@ -121,7 +123,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
   const [companyType, setCompanyType] = useState<string>(user?.companyType || '');
 
   // ---------------- STEP 3: Loan Details ----------------
-  const [detailedLoanAmount, setDetailedLoanAmount] = useState<string>('');
+  const [detailedLoanAmount, setDetailedLoanAmount] = useState<string>(user?.requiredLoanAmount || '');
   const [detailedTenure, setDetailedTenure] = useState<string>('');
   const [loanPurpose, setLoanPurpose] = useState<string>(user?.loanPurpose || '');
   const [existingEmi, setExistingEmi] = useState<string>(user?.existingEmi || '');
@@ -549,7 +551,8 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
       email: emailId.trim(),
       city: city.trim(),
       employmentType: employmentType === 'Self-Employed' ? 'Self Employed' : 'Salaried',
-    });
+      requiredLoanAmount: loanAmount.trim(),
+    }, onUserUpdated);
     setDetailedLoanAmount(loanAmount);
     setDetailedTenure(loanTenure);
     setCurrentStep(2);
@@ -876,7 +879,9 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                   if (data.aadhaarNumber) setAadhaarNumber(data.aadhaarNumber);
                   if (user) {
                     try {
-                      await dbSyncService.updateUserProfile(buildUpdatedUserProfile(user, data));
+                      const updated = buildUpdatedUserProfile(user, data, { preserveBasicFields: true });
+                      await dbSyncService.updateUserProfile(updated);
+                      onUserUpdated?.({ ...user, ...updated });
                     } catch {
                       // continue
                     }

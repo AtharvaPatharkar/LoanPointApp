@@ -44,6 +44,7 @@ const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 interface AgricultureLoanApplyScreenProps {
   user: UserProfile | null;
+  onUserUpdated?: (updated: UserProfile) => void;
   onSuccess: (newApp: LoanApplication) => void;
   onCancel: () => void;
 }
@@ -60,6 +61,7 @@ interface UploadedDocState {
 
 export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProps> = ({
   user,
+  onUserUpdated,
   onSuccess,
   onCancel,
 }) => {
@@ -122,7 +124,7 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
 
   // ---------------- STEP 3: Loan Purpose & Credit Details ----------------
   const [agriLoanType, setAgriLoanType] = useState<string>(user?.agriLoanType || '');
-  const [requiredLoanAmount, setRequiredLoanAmount] = useState<string>('');
+  const [requiredLoanAmount, setRequiredLoanAmount] = useState<string>(user?.requiredLoanAmount || '');
   const [loanTenure, setLoanTenure] = useState<string>('');
   const [repaymentPattern, setRepaymentPattern] = useState<string>('');
   const [primaryAgriBank, setPrimaryAgriBank] = useState<string>(user?.salaryBank || '');
@@ -726,7 +728,9 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
                 employmentType: data.employmentType,
                 state: data.state,
                 city: data.city,
-              });
+                requiredLoanAmount: data.loanAmount,
+              }, onUserUpdated);
+              if (data.loanAmount) setRequiredLoanAmount(data.loanAmount);
               setCurrentStep(2);
             }}
             onApplyAndClose={(newApp) => {
@@ -744,9 +748,14 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
               initialCity={step1SavedData?.city || user?.city || ''}
               onCancel={() => setCurrentStep(1)}
               onSaveProfile={async (data: ProfileKycFormData) => {
+                if (data.bankName) setPrimaryAgriBank(data.bankName);
+                if (data.panNumber) setPanNumber(data.panNumber);
+                if (data.aadhaarNumber) setAadhaarNumber(data.aadhaarNumber);
                 if (user) {
                   try {
-                    await dbSyncService.updateUserProfile(buildUpdatedUserProfile(user, data));
+                    const updated = buildUpdatedUserProfile(user, data, { preserveBasicFields: true });
+                    await dbSyncService.updateUserProfile(updated);
+                    onUserUpdated?.({ ...user, ...updated });
                   } catch {
                     // continue
                   }
@@ -774,17 +783,11 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
             {/* Land Holding */}
             <View style={styles.fieldGroup}>
               <Text style={styles.fieldLabel}>Total Agricultural Land Holding <Text style={styles.asterisk}>*</Text></Text>
-              <TouchableOpacity
-                style={styles.dropdownPickerBox}
-                onPress={() => setShowLandModal(true)}
-                activeOpacity={0.8}
-              >
+              <View style={styles.dropdownPickerBox}>
                 <View style={styles.inputIconBox}>
                   <MaterialCommunityIcons name="terrain" size={18} color="#64748b" />
                 </View>
-                <Text style={styles.dropdownPickerText}>{landHoldingAcres}</Text>
-                <Ionicons name="chevron-down" size={16} color="#64748b" />
-              </TouchableOpacity>
+                <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={landHoldingAcres} onChangeText={setLandHoldingAcres} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
                 {landHoldingAcres === 'Custom' && (
                   <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customLandArea} onChangeText={setCustomLandArea} placeholder="Enter land area (acres)" placeholderTextColor="#94a3b8" />
                 )}
@@ -830,14 +833,8 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
             <View style={styles.rowTwoCols}>
               <View style={[styles.fieldGroup, { flex: 1, marginRight: 8 }]}>
                 <Text style={styles.fieldLabel}>Irrigation Source</Text>
-                <TouchableOpacity
-                  style={styles.dropdownPickerBox}
-                  onPress={() => setShowIrrigationModal(true)}
-                  activeOpacity={0.8}
-                >
-                  <Text style={styles.dropdownPickerText} numberOfLines={1}>{irrigationSource}</Text>
-                  <Ionicons name="chevron-down" size={14} color="#64748b" />
-                </TouchableOpacity>
+                <View style={styles.dropdownPickerBox}>
+                  <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={irrigationSource} onChangeText={setIrrigationSource} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
                   {irrigationSource === 'Custom' && (
                     <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customIrrigation} onChangeText={setCustomIrrigation} placeholder="Enter irrigation source" placeholderTextColor="#94a3b8" />
                   )}
@@ -845,14 +842,8 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
 
               <View style={[styles.fieldGroup, { flex: 1, marginLeft: 8 }]}>
                 <Text style={styles.fieldLabel}>Farming Activity</Text>
-                <TouchableOpacity
-                  style={styles.dropdownPickerBox}
-                  onPress={() => setShowFarmingTypeModal(true)}
-                  activeOpacity={0.8}
-                >
-                  <Text style={styles.dropdownPickerText} numberOfLines={1}>{farmingType}</Text>
-                  <Ionicons name="chevron-down" size={14} color="#64748b" />
-                </TouchableOpacity>
+                <View style={styles.dropdownPickerBox}>
+                  <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={farmingType} onChangeText={setFarmingType} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
                   {farmingType === 'Custom' && (
                     <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customFarmingType} onChangeText={setCustomFarmingType} placeholder="Enter farming type" placeholderTextColor="#94a3b8" />
                   )}
@@ -967,17 +958,11 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
             {/* Agri Scheme Type */}
             <View style={styles.fieldGroup}>
               <Text style={styles.fieldLabel}>Agricultural Loan Scheme <Text style={styles.asterisk}>*</Text></Text>
-              <TouchableOpacity
-                style={styles.dropdownPickerBox}
-                onPress={() => setShowAgriTypeModal(true)}
-                activeOpacity={0.8}
-              >
+              <View style={styles.dropdownPickerBox}>
                 <View style={styles.inputIconBox}>
                   <MaterialCommunityIcons name="seed-outline" size={18} color="#64748b" />
                 </View>
-                <Text style={styles.dropdownPickerText}>{agriLoanType}</Text>
-                <Ionicons name="chevron-down" size={16} color="#64748b" />
-              </TouchableOpacity>
+                <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={agriLoanType} onChangeText={setAgriLoanType} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
                 {agriLoanType === 'Custom' && (
                   <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customAgriLoanType} onChangeText={setCustomAgriLoanType} placeholder="Enter agri loan type" placeholderTextColor="#94a3b8" />
                 )}
@@ -988,17 +973,11 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
               <Text style={styles.fieldLabel}>
                 Required Loan Amount <Text style={styles.asterisk}>*</Text>
               </Text>
-              <TouchableOpacity
-                style={styles.dropdownPickerBox}
-                onPress={() => setShowAmountModal(true)}
-                activeOpacity={0.8}
-              >
+              <View style={styles.dropdownPickerBox}>
                 <View style={styles.inputIconBox}>
                   <MaterialCommunityIcons name="currency-inr" size={20} color="#64748b" />
                 </View>
-                <Text style={styles.dropdownPickerTextHighlight}>{requiredLoanAmount}</Text>
-                <Ionicons name="chevron-down" size={16} color="#64748b" />
-              </TouchableOpacity>
+                <TextInput style={[styles.dropdownPickerTextHighlight, { flex: 1 }]} value={requiredLoanAmount} onChangeText={setRequiredLoanAmount} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
                 {requiredLoanAmount === 'Custom' && (
                   <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customLoanAmount} onChangeText={(t) => setCustomLoanAmount(t.replace(/\D/g, ''))} placeholder="Enter custom loan amount (₹)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
                 )}
@@ -1008,14 +987,8 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
             <View style={styles.rowTwoCols}>
               <View style={[styles.fieldGroup, { flex: 1, marginRight: 8 }]}>
                 <Text style={styles.fieldLabel}>Loan Tenure</Text>
-                <TouchableOpacity
-                  style={styles.dropdownPickerBox}
-                  onPress={() => setShowTenureModal(true)}
-                  activeOpacity={0.8}
-                >
-                  <Text style={styles.dropdownPickerText} numberOfLines={1}>{loanTenure}</Text>
-                  <Ionicons name="chevron-down" size={14} color="#64748b" />
-                </TouchableOpacity>
+                <View style={styles.dropdownPickerBox}>
+                  <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={loanTenure} onChangeText={setLoanTenure} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
                   {loanTenure === 'Custom' && (
                     <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customTenure} onChangeText={(t) => setCustomTenure(t.replace(/\D/g, '').slice(0, 3))} placeholder="Tenure (months)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
                   )}
@@ -1023,14 +996,8 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
 
               <View style={[styles.fieldGroup, { flex: 1, marginLeft: 8 }]}>
                 <Text style={styles.fieldLabel}>Repayment Pattern</Text>
-                <TouchableOpacity
-                  style={styles.dropdownPickerBox}
-                  onPress={() => setShowRepaymentModal(true)}
-                  activeOpacity={0.8}
-                >
-                  <Text style={styles.dropdownPickerText} numberOfLines={1}>{repaymentPattern}</Text>
-                  <Ionicons name="chevron-down" size={14} color="#64748b" />
-                </TouchableOpacity>
+                <View style={styles.dropdownPickerBox}>
+                  <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={repaymentPattern} onChangeText={setRepaymentPattern} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
                   {repaymentPattern === 'Custom' && (
                     <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customRepayment} onChangeText={setCustomRepayment} placeholder="Enter repayment mode" placeholderTextColor="#94a3b8" />
                   )}
@@ -1040,11 +1007,7 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
             {/* Preferred Bank */}
             <View style={styles.fieldGroup}>
               <Text style={styles.fieldLabel}>Preferred Agricultural Bank</Text>
-              <TouchableOpacity
-                style={styles.dropdownPickerBox}
-                onPress={() => setShowBankModal(true)}
-                activeOpacity={0.8}
-              >
+              <View style={styles.dropdownPickerBox}>
                 <View style={styles.inputIconBox}>
                   {primaryAgriBank ? (
                     <BankLogo bank={primaryAgriBank} width={22} height={22} />
@@ -1052,9 +1015,7 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
                     <MaterialCommunityIcons name="bank" size={18} color="#64748b" />
                   )}
                 </View>
-                <Text style={styles.dropdownPickerText}>{primaryAgriBank}</Text>
-                <Ionicons name="chevron-down" size={16} color="#64748b" />
-              </TouchableOpacity>
+                <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={primaryAgriBank} onChangeText={setPrimaryAgriBank} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
                 {primaryAgriBank === 'Custom' && (
                   <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customBank} onChangeText={setCustomBank} placeholder="Enter bank name" placeholderTextColor="#94a3b8" />
                 )}

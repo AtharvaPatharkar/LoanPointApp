@@ -285,9 +285,30 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
   }, []);
 
   useEffect(() => {
-    if (initialState) setCurrState(initialState);
-    if (initialCity) setCurrCity(initialCity);
+    if (initialState) {
+      setState(initialState);
+      setCurrState(initialState);
+    }
+    if (initialCity) {
+      setCity(initialCity);
+      setCurrCity(initialCity);
+    }
   }, [initialState, initialCity]);
+
+  useEffect(() => {
+    if (!user) return;
+    if (user.name && user.name !== 'Valued Customer') setName(user.name);
+    if (user.email !== undefined) setEmail(user.email || '');
+    if (user.employmentType) {
+      setEmploymentType(
+        user.employmentType === 'Self Employed' || user.employmentType === 'Business Owner'
+          ? 'Self Employed'
+          : 'Salaried'
+      );
+    }
+    if (user.state) setState(user.state);
+    if (user.city) setCity(user.city);
+  }, [user?.name, user?.email, user?.employmentType, user?.state, user?.city]);
 
   // Sync fields from user database data if user prop updates after mount
   useEffect(() => {

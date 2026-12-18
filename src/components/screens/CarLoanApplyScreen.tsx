@@ -44,6 +44,7 @@ const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 interface CarLoanApplyScreenProps {
   user: UserProfile | null;
+  onUserUpdated?: (updated: UserProfile) => void;
   onSuccess: (newApp: LoanApplication) => void;
   onCancel: () => void;
 }
@@ -60,6 +61,7 @@ interface UploadedDocState {
 
 export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
   user,
+  onUserUpdated,
   onSuccess,
   onCancel,
 }) => {
@@ -122,7 +124,7 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
   const [employmentType, setEmploymentType] = useState<'Salaried' | 'Self-Employed'>(getUserEmploymentType(user));
   const [monthlyIncome, setMonthlyIncome] = useState<string>(getUserIncomeFormatted(user));
   const [downPayment, setDownPayment] = useState<string>(user?.carDownPayment || '');
-  const [requiredLoanAmount, setRequiredLoanAmount] = useState<string>('');
+  const [requiredLoanAmount, setRequiredLoanAmount] = useState<string>(user?.requiredLoanAmount || '');
   const [loanTenure, setLoanTenure] = useState<string>('');
   const [salaryBank, setSalaryBank] = useState<string>(user?.salaryBank || '');
   const [cibilScoreRange, setCibilScoreRange] = useState<string>(
@@ -736,7 +738,9 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
                 employmentType: data.employmentType,
                 state: data.state,
                 city: data.city,
-              });
+                requiredLoanAmount: data.loanAmount,
+              }, onUserUpdated);
+              if (data.loanAmount) setRequiredLoanAmount(data.loanAmount);
               setCurrentStep(2);
             }}
             onApplyAndClose={(newApp) => {
@@ -754,9 +758,15 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
               initialCity={step1SavedData?.city || user?.city || ''}
               onCancel={() => setCurrentStep(1)}
               onSaveProfile={async (data: ProfileKycFormData) => {
+                setEmploymentType(data.employmentType === 'Self Employed' ? 'Self-Employed' : 'Salaried');
+                if (data.bankName) setSalaryBank(data.bankName);
+                if (data.panNumber) setPanNumber(data.panNumber);
+                if (data.aadhaarNumber) setAadhaarNumber(data.aadhaarNumber);
                 if (user) {
                   try {
-                    await dbSyncService.updateUserProfile(buildUpdatedUserProfile(user, data));
+                    const updated = buildUpdatedUserProfile(user, data, { preserveBasicFields: true });
+                    await dbSyncService.updateUserProfile(updated);
+                    onUserUpdated?.({ ...user, ...updated });
                   } catch {
                     // continue
                   }
@@ -891,17 +901,11 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
             <View style={styles.rowTwoCols}>
               <View style={[styles.fieldGroup, { flex: 1, marginRight: 8 }]}>
                 <Text style={styles.fieldLabel}>Fuel Type <Text style={styles.asterisk}>*</Text></Text>
-                <TouchableOpacity
-                  style={styles.dropdownPickerBox}
-                  onPress={() => setShowFuelModal(true)}
-                  activeOpacity={0.8}
-                >
+                <View style={styles.dropdownPickerBox}>
                   <View style={styles.inputIconBox}>
                     <MaterialCommunityIcons name="gas-station-outline" size={18} color="#64748b" />
                   </View>
-                  <Text style={styles.dropdownPickerText} numberOfLines={1}>{fuelType}</Text>
-                  <Ionicons name="chevron-down" size={14} color="#64748b" />
-                </TouchableOpacity>
+                  <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={fuelType} onChangeText={setFuelType} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
                   {fuelType === 'Custom' && (
                     <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customFuel} onChangeText={setCustomFuel} placeholder="Enter fuel type" placeholderTextColor="#94a3b8" />
                   )}
@@ -1054,17 +1058,11 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
             <View style={styles.rowTwoCols}>
               <View style={[styles.fieldGroup, { flex: 1, marginRight: 8 }]}>
                 <Text style={styles.fieldLabel}>Monthly Income <Text style={styles.asterisk}>*</Text></Text>
-                <TouchableOpacity
-                  style={styles.dropdownPickerBox}
-                  onPress={() => setShowIncomeModal(true)}
-                  activeOpacity={0.8}
-                >
+                <View style={styles.dropdownPickerBox}>
                   <View style={styles.inputIconBox}>
                     <MaterialCommunityIcons name="wallet-outline" size={18} color="#64748b" />
                   </View>
-                  <Text style={styles.dropdownPickerText} numberOfLines={1}>{monthlyIncome}</Text>
-                  <Ionicons name="chevron-down" size={14} color="#64748b" />
-                </TouchableOpacity>
+                  <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={monthlyIncome} onChangeText={setMonthlyIncome} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
                   {monthlyIncome === 'Custom' && (
                     <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customIncome} onChangeText={(t) => setCustomIncome(t.replace(/\D/g, ''))} placeholder="Enter monthly income (₹)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
                   )}
@@ -1072,17 +1070,11 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
 
               <View style={[styles.fieldGroup, { flex: 1, marginLeft: 8 }]}>
                 <Text style={styles.fieldLabel}>Down Payment <Text style={styles.asterisk}>*</Text></Text>
-                <TouchableOpacity
-                  style={styles.dropdownPickerBox}
-                  onPress={() => setShowDownPaymentModal(true)}
-                  activeOpacity={0.8}
-                >
+                <View style={styles.dropdownPickerBox}>
                   <View style={styles.inputIconBox}>
                     <MaterialCommunityIcons name="cash-fast" size={18} color="#64748b" />
                   </View>
-                  <Text style={styles.dropdownPickerText} numberOfLines={1}>{downPayment}</Text>
-                  <Ionicons name="chevron-down" size={14} color="#64748b" />
-                </TouchableOpacity>
+                  <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={downPayment} onChangeText={setDownPayment} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
                   {downPayment === 'Custom' && (
                     <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customDownPayment} onChangeText={(t) => setCustomDownPayment(t.replace(/\D/g, ''))} placeholder="Down payment (₹)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
                   )}
@@ -1094,17 +1086,11 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
               <Text style={styles.fieldLabel}>
                 Required Car Loan Amount <Text style={styles.asterisk}>*</Text>
               </Text>
-              <TouchableOpacity
-                style={styles.dropdownPickerBox}
-                onPress={() => setShowAmountModal(true)}
-                activeOpacity={0.8}
-              >
+              <View style={styles.dropdownPickerBox}>
                 <View style={styles.inputIconBox}>
                   <MaterialCommunityIcons name="currency-inr" size={20} color="#64748b" />
                 </View>
-                <Text style={styles.dropdownPickerTextHighlight}>{requiredLoanAmount}</Text>
-                <Ionicons name="chevron-down" size={16} color="#64748b" />
-              </TouchableOpacity>
+                <TextInput style={[styles.dropdownPickerTextHighlight, { flex: 1 }]} value={requiredLoanAmount} onChangeText={setRequiredLoanAmount} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
                 {requiredLoanAmount === 'Custom' && (
                   <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customLoanAmount} onChangeText={(t) => setCustomLoanAmount(t.replace(/\D/g, ''))} placeholder="Enter custom loan amount (₹)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
                 )}
@@ -1114,17 +1100,11 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
             <View style={styles.rowTwoCols}>
               <View style={[styles.fieldGroup, { flex: 1, marginRight: 8 }]}>
                 <Text style={styles.fieldLabel}>Repayment Tenure <Text style={styles.asterisk}>*</Text></Text>
-                <TouchableOpacity
-                  style={styles.dropdownPickerBox}
-                  onPress={() => setShowTenureModal(true)}
-                  activeOpacity={0.8}
-                >
+                <View style={styles.dropdownPickerBox}>
                   <View style={styles.inputIconBox}>
                     <Ionicons name="calendar-outline" size={18} color="#64748b" />
                   </View>
-                  <Text style={styles.dropdownPickerText} numberOfLines={1}>{loanTenure}</Text>
-                  <Ionicons name="chevron-down" size={14} color="#64748b" />
-                </TouchableOpacity>
+                  <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={loanTenure} onChangeText={setLoanTenure} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
                   {loanTenure === 'Custom' && (
                     <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customTenure} onChangeText={(t) => setCustomTenure(t.replace(/\D/g, '').slice(0, 3))} placeholder="Tenure (months)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
                   )}
@@ -1132,11 +1112,7 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
 
               <View style={[styles.fieldGroup, { flex: 1, marginLeft: 8 }]}>
                 <Text style={styles.fieldLabel}>Salary / Main Bank</Text>
-                <TouchableOpacity
-                  style={styles.dropdownPickerBox}
-                  onPress={() => setShowBankModal(true)}
-                  activeOpacity={0.8}
-                >
+                <View style={styles.dropdownPickerBox}>
                   <View style={styles.inputIconBox}>
                     {salaryBank ? (
                       <BankLogo bank={salaryBank} width={20} height={20} />
@@ -1144,9 +1120,7 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
                       <MaterialCommunityIcons name="bank-outline" size={18} color="#64748b" />
                     )}
                   </View>
-                  <Text style={styles.dropdownPickerText} numberOfLines={1}>{salaryBank}</Text>
-                  <Ionicons name="chevron-down" size={14} color="#64748b" />
-                </TouchableOpacity>
+                  <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={salaryBank} onChangeText={setSalaryBank} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
                   {salaryBank === 'Custom' && (
                     <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customBank} onChangeText={setCustomBank} placeholder="Enter bank name" placeholderTextColor="#94a3b8" />
                   )}
@@ -1156,17 +1130,11 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
             {/* CIBIL Score */}
             <View style={styles.fieldGroup}>
               <Text style={styles.fieldLabel}>Estimated CIBIL Score</Text>
-              <TouchableOpacity
-                style={styles.dropdownPickerBox}
-                onPress={() => setShowCibilModal(true)}
-                activeOpacity={0.8}
-              >
+              <View style={styles.dropdownPickerBox}>
                 <View style={styles.inputIconBox}>
                   <MaterialCommunityIcons name="gauge" size={18} color="#64748b" />
                 </View>
-                <Text style={styles.dropdownPickerText}>{cibilScoreRange}</Text>
-                <Ionicons name="chevron-down" size={16} color="#64748b" />
-              </TouchableOpacity>
+                <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={cibilScoreRange} onChangeText={setCibilScoreRange} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
                 {cibilScoreRange === 'Custom' && (
                   <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customCibilScore} onChangeText={(t) => setCustomCibilScore(t.replace(/\D/g, '').slice(0, 3))} placeholder="Score (300-900)" placeholderTextColor="#94a3b8" keyboardType="numeric" maxLength={3} />
                 )}

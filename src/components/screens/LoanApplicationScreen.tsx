@@ -106,6 +106,7 @@ const LOAN_PRODUCT_META: Record<
 interface LoanApplicationScreenProps {
   category: LoanCategory;
   user: UserProfile | null;
+  onUserUpdated?: (updated: UserProfile) => void;
   onCategoryChange?: (category: LoanCategory) => void;
   onNavigateToProfile?: () => void;
   onSuccess: (newApplication: LoanApplication) => void;

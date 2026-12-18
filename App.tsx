@@ -327,6 +327,16 @@ function MainApp() {
   };
 
   useEffect(() => {
+    if (!isAuthenticated) return;
+    authService
+      .fetchLatestProfile()
+      .then((fresh) => {
+        if (fresh) setUser(fresh);
+      })
+      .catch(() => {});
+  }, [isAuthenticated]);
+
+  useEffect(() => {
     if (activeSubScreen === 'loan_apply') {
       authService.fetchLatestProfile().then((fresh) => {
         if (fresh) setUser(fresh);
@@ -550,6 +560,7 @@ function MainApp() {
               selectedCategory.id === 'personal' ? (
                 <PersonalLoanApplyScreen
                   user={user}
+                  onUserUpdated={setUser}
                   onSuccess={(newApp) => {
                     setApplications(loanService.getApplications());
                     setSelectedApplication(newApp);
@@ -560,6 +571,7 @@ function MainApp() {
               ) : selectedCategory.id === 'home' ? (
                 <HomeLoanApplyScreen
                   user={user}
+                  onUserUpdated={setUser}
                   onSuccess={(newApp) => {
                     setApplications(loanService.getApplications());
                     setSelectedApplication(newApp);
@@ -570,6 +582,7 @@ function MainApp() {
               ) : selectedCategory.id === 'business' ? (
                 <BusinessLoanApplyScreen
                   user={user}
+                  onUserUpdated={setUser}
                   onSuccess={(newApp) => {
                     setApplications(loanService.getApplications());
                     setSelectedApplication(newApp);
@@ -580,6 +593,7 @@ function MainApp() {
               ) : selectedCategory.id === 'car' ? (
                 <CarLoanApplyScreen
                   user={user}
+                  onUserUpdated={setUser}
                   onSuccess={(newApp) => {
                     setApplications(loanService.getApplications());
                     setSelectedApplication(newApp);
@@ -590,6 +604,7 @@ function MainApp() {
               ) : selectedCategory.id === 'education' ? (
                 <EducationLoanApplyScreen
                   user={user}
+                  onUserUpdated={setUser}
                   onSuccess={(newApp) => {
                     setApplications(loanService.getApplications());
                     setSelectedApplication(newApp);
@@ -600,6 +615,7 @@ function MainApp() {
               ) : selectedCategory.id === 'agriculture' ? (
                 <AgricultureLoanApplyScreen
                   user={user}
+                  onUserUpdated={setUser}
                   onSuccess={(newApp) => {
                     setApplications(loanService.getApplications());
                     setSelectedApplication(newApp);
@@ -610,6 +626,7 @@ function MainApp() {
               ) : selectedCategory.id === 'mortgage' ? (
                 <MortgageLoanApplyScreen
                   user={user}
+                  onUserUpdated={setUser}
                   onSuccess={(newApp) => {
                     setApplications(loanService.getApplications());
                     setSelectedApplication(newApp);
@@ -620,6 +637,7 @@ function MainApp() {
               ) : selectedCategory.id === 'mudra' ? (
                 <MudraLoanApplyScreen
                   user={user}
+                  onUserUpdated={setUser}
                   onSuccess={(newApp) => {
                     setApplications(loanService.getApplications());
                     setSelectedApplication(newApp);
@@ -631,6 +649,7 @@ function MainApp() {
                 <LoanApplicationScreen
                   category={selectedCategory}
                   user={user}
+                  onUserUpdated={setUser}
                   onCategoryChange={(cat) => setSelectedCategory(cat)}
                   onNavigateToProfile={() => {
                     setActiveSubScreen('profile_settings');

@@ -31,7 +31,7 @@ import { isUserDocUploaded, findUserDocument, getLatestApplicationForType, parse
 import { LoanDocItemRow } from '../common/LoanDocItemRow';
 import { LoanStep1BasicDetails, LoanStep1Data } from '../common/LoanStep1BasicDetails';
 import { ProfileKycStepsContent, ProfileKycFormData } from '../common/ProfileKycStepsContent';
-import { buildUpdatedUserProfile } from '../../utils/profileKycMapper';
+import { buildUpdatedUserProfile, syncStep1ProfileChanges } from '../../utils/profileKycMapper';
 import { OtherDocumentUploadCard } from '../common/OtherDocumentUploadCard';
 import { dbSyncService } from '../../services/dbSyncService';
 import { DocumentViewPreviewModal } from '../common/DocumentViewPreviewModal';
@@ -44,6 +44,7 @@ const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 interface MudraLoanApplyScreenProps {
   user: UserProfile | null;
+  onUserUpdated?: (updated: UserProfile) => void;
   onSuccess: (newApp: LoanApplication) => void;
   onCancel: () => void;
 }
@@ -60,6 +61,7 @@ interface UploadedDocState {
 
 export const MudraLoanApplyScreen: React.FC<MudraLoanApplyScreenProps> = ({
   user,
+  onUserUpdated,
   onSuccess,
   onCancel,
 }) => {
@@ -122,7 +124,7 @@ export const MudraLoanApplyScreen: React.FC<MudraLoanApplyScreenProps> = ({
 
   // ---------------- STEP 3: Govt subsidy Tier & Financing Details ----------------
   const [mudraTier, setMudraTier] = useState<string>(user?.mudraTier || '');
-  const [requiredLoanAmount, setRequiredLoanAmount] = useState<string>('');
+  const [requiredLoanAmount, setRequiredLoanAmount] = useState<string>(user?.requiredLoanAmount || '');
   const [loanTenure, setLoanTenure] = useState<string>('');
   const [loanPurpose, setLoanPurpose] = useState<string>('');
   const [bankPreference, setBankPreference] = useState<string>(user?.salaryBank || '');
@@ -696,6 +698,15 @@ export const MudraLoanApplyScreen: React.FC<MudraLoanApplyScreenProps> = ({
                 setEmailId(data.email);
                 setCity(data.city);
                 setCurrentStep(2);
+              syncStep1ProfileChanges(user, {
+                name: data.fullName,
+                email: data.email,
+                employmentType: data.employmentType,
+                state: data.state,
+                city: data.city,
+                requiredLoanAmount: data.loanAmount,
+              }, onUserUpdated);
+              if (data.loanAmount) setRequiredLoanAmount(data.loanAmount);
               }}
               onApplyAndClose={(newApp) => {
                 onSuccess(newApp);
@@ -712,9 +723,19 @@ export const MudraLoanApplyScreen: React.FC<MudraLoanApplyScreenProps> = ({
                 initialCity={step1SavedData?.city || user?.city || ''}
                 onCancel={() => setCurrentStep(1)}
                 onSaveProfile={async (data: ProfileKycFormData) => {
+                  if (data.businessName) setEnterpriseName(data.businessName);
+                  if (data.businessCategory) setActivitySector(data.businessCategory);
+                  if (data.bizPremises) setBusinessPremises(data.bizPremises);
+                  if (data.hasUdyam) setHasUdyamNumber(data.hasUdyam === 'Yes' ? 'Yes' : 'No');
+                  if (data.udyamNumber) setUdyamRegNumber(data.udyamNumber);
+                  if (data.bankName) setBankPreference(data.bankName);
+                  if (data.panNumber) setPanNumber(data.panNumber);
+                  if (data.aadhaarNumber) setAadhaarNumber(data.aadhaarNumber);
                   if (user) {
                     try {
-                      await dbSyncService.updateUserProfile(buildUpdatedUserProfile(user, data));
+                      const updated = buildUpdatedUserProfile(user, data, { preserveBasicFields: true });
+                      await dbSyncService.updateUserProfile(updated);
+                      onUserUpdated?.({ ...user, ...updated });
                     } catch {
                       // continue
                     }
@@ -761,17 +782,11 @@ export const MudraLoanApplyScreen: React.FC<MudraLoanApplyScreenProps> = ({
               {/* Enterprise Activity */}
               <View style={styles.fieldGroup}>
                 <Text style={styles.fieldLabel}>Activity Category <Text style={styles.asterisk}>*</Text></Text>
-                <TouchableOpacity
-                  style={styles.dropdownPickerBox}
-                  onPress={() => setShowActivityModal(true)}
-                  activeOpacity={0.8}
-                >
+                <View style={styles.dropdownPickerBox}>
                   <View style={styles.inputIconBox}>
                     <MaterialCommunityIcons name="hammer-wrench" size={18} color="#64748b" />
                   </View>
-                  <Text style={styles.dropdownPickerText}>{enterpriseActivity}</Text>
-                  <Ionicons name="chevron-down" size={16} color="#64748b" />
-                </TouchableOpacity>
+                  <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={enterpriseActivity} onChangeText={setEnterpriseActivity} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
                 {enterpriseActivity === 'Custom' && (
                   <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customActivity} onChangeText={setCustomActivity} placeholder="Enter business activity" placeholderTextColor="#94a3b8" />
                 )}
@@ -780,17 +795,11 @@ export const MudraLoanApplyScreen: React.FC<MudraLoanApplyScreenProps> = ({
               {/* Sector / Trade */}
               <View style={styles.fieldGroup}>
                 <Text style={styles.fieldLabel}>Trade Sector</Text>
-                <TouchableOpacity
-                  style={styles.dropdownPickerBox}
-                  onPress={() => setShowSectorModal(true)}
-                  activeOpacity={0.8}
-                >
+                <View style={styles.dropdownPickerBox}>
                   <View style={styles.inputIconBox}>
                     <MaterialCommunityIcons name="tag-outline" size={18} color="#64748b" />
                   </View>
-                  <Text style={styles.dropdownPickerText}>{activitySector}</Text>
-                  <Ionicons name="chevron-down" size={16} color="#64748b" />
-                </TouchableOpacity>
+                  <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={activitySector} onChangeText={setActivitySector} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
                 {activitySector === 'Custom' && (
                   <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customSector} onChangeText={setCustomSector} placeholder="Enter sector" placeholderTextColor="#94a3b8" />
                 )}
@@ -935,17 +944,11 @@ export const MudraLoanApplyScreen: React.FC<MudraLoanApplyScreenProps> = ({
               {/* Govt subsidy Tier */}
               <View style={styles.fieldGroup}>
                 <Text style={styles.fieldLabel}>Govt subsidy Scheme Tier <Text style={styles.asterisk}>*</Text></Text>
-                <TouchableOpacity
-                  style={styles.dropdownPickerBox}
-                  onPress={() => setShowMudraTierModal(true)}
-                  activeOpacity={0.8}
-                >
+                <View style={styles.dropdownPickerBox}>
                   <View style={styles.inputIconBox}>
                     <MaterialCommunityIcons name="medal-outline" size={18} color="#64748b" />
                   </View>
-                  <Text style={styles.dropdownPickerText}>{mudraTier}</Text>
-                  <Ionicons name="chevron-down" size={16} color="#64748b" />
-                </TouchableOpacity>
+                  <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={mudraTier} onChangeText={setMudraTier} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
                 {mudraTier === 'Custom' && (
                   <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customMudraTier} onChangeText={setCustomMudraTier} placeholder="Enter subsidy scheme / tier" placeholderTextColor="#94a3b8" />
                 )}
@@ -956,17 +959,11 @@ export const MudraLoanApplyScreen: React.FC<MudraLoanApplyScreenProps> = ({
                 <Text style={styles.fieldLabel}>
                   Required Govt Subsidy Loan Amount <Text style={styles.asterisk}>*</Text>
                 </Text>
-                <TouchableOpacity
-                  style={styles.dropdownPickerBox}
-                  onPress={() => setShowAmountModal(true)}
-                  activeOpacity={0.8}
-                >
+                <View style={styles.dropdownPickerBox}>
                   <View style={styles.inputIconBox}>
                     <MaterialCommunityIcons name="currency-inr" size={20} color="#64748b" />
                   </View>
-                  <Text style={styles.dropdownPickerTextHighlight}>{requiredLoanAmount}</Text>
-                  <Ionicons name="chevron-down" size={16} color="#64748b" />
-                </TouchableOpacity>
+                  <TextInput style={[styles.dropdownPickerTextHighlight, { flex: 1 }]} value={requiredLoanAmount} onChangeText={setRequiredLoanAmount} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
                 {requiredLoanAmount === 'Custom' && (
                   <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customLoanAmount} onChangeText={(t) => setCustomLoanAmount(t.replace(/\D/g, ''))} placeholder="Enter custom loan amount (₹)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
                 )}
@@ -993,14 +990,8 @@ export const MudraLoanApplyScreen: React.FC<MudraLoanApplyScreenProps> = ({
               <View style={styles.rowTwoCols}>
                 <View style={[styles.fieldGroup, { flex: 1, marginRight: 8 }]}>
                   <Text style={styles.fieldLabel}>Tenure</Text>
-                  <TouchableOpacity
-                    style={styles.dropdownPickerBox}
-                    onPress={() => setShowTenureModal(true)}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={styles.dropdownPickerText} numberOfLines={1}>{loanTenure}</Text>
-                    <Ionicons name="chevron-down" size={14} color="#64748b" />
-                  </TouchableOpacity>
+                  <View style={styles.dropdownPickerBox}>
+                    <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={loanTenure} onChangeText={setLoanTenure} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
                   {loanTenure === 'Custom' && (
                     <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customTenure} onChangeText={(t) => setCustomTenure(t.replace(/\D/g, '').slice(0, 3))} placeholder="Tenure (months)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
                   )}
