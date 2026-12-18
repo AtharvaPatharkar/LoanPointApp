@@ -145,7 +145,7 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
     if (!totalCourseCost && user.totalCourseCost) setTotalCourseCost(user.totalCourseCost);
     if (!coApplicantRelation && user.coApplicantRelation) setCoApplicantRelation(user.coApplicantRelation);
     if (!coApplicantName && user.coApplicantName) setCoApplicantName(user.coApplicantName);
-    if (!coApplicantIncome && user.monthlyIncome && user.monthlyIncome > 0) setCoApplicantIncome(`₹${user.monthlyIncome.toLocaleString('en-IN')}`);
+    if (currentStep <= 2 && user.monthlyIncome && user.monthlyIncome > 0) setCoApplicantIncome(`₹${user.monthlyIncome.toLocaleString('en-IN')}`);
     if (!moratoriumPeriod && user.moratoriumPeriod) setMoratoriumPeriod(user.moratoriumPeriod);
     if (!cibilScoreRange && user.cibilScoreRange) setCibilScoreRange(user.cibilScoreRange);
   }, [user]);
@@ -547,7 +547,7 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
         mobile: cleanMobile,
         requestedAmount: numericAmount,
         tenureMonths: tenureMonths,
-        monthlyIncome: parseInt(coApplicantIncome.replace(/[^0-9]/g, ''), 10) || 95000,
+        monthlyIncome: user?.monthlyIncome && user.monthlyIncome > 0 ? user.monthlyIncome : (() => { throw new Error('Please complete your Monthly Income in Step 2 (User KYC) before submitting.'); })(),
         employmentType: 'Salaried',
         city: city.trim(),
         dob: dob || undefined,
@@ -763,6 +763,9 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
                 if (user) {
                   try {
                     const updated = buildUpdatedUserProfile(user, data, { preserveBasicFields: true });
+                    if (updated.monthlyIncome && updated.monthlyIncome > 0) {
+                      setCoApplicantIncome(`₹${updated.monthlyIncome.toLocaleString('en-IN')}`);
+                    }
                     await dbSyncService.updateUserProfile(updated);
                     onUserUpdated?.({ ...user, ...updated });
                   } catch {

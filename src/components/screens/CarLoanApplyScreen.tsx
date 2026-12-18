@@ -139,7 +139,7 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
     if (!onRoadPrice && user.carOnRoadPrice) setOnRoadPrice(user.carOnRoadPrice);
     if (!fuelType && user.carFuelType) setFuelType(user.carFuelType);
     if (!manufacturingYear && user.carMfgYear) setManufacturingYear(user.carMfgYear);
-    if (!monthlyIncome && user.monthlyIncome && user.monthlyIncome > 0) setMonthlyIncome(getUserIncomeFormatted(user));
+    if (currentStep <= 2 && user.monthlyIncome && user.monthlyIncome > 0) setMonthlyIncome(getUserIncomeFormatted(user));
     if (!downPayment && user.carDownPayment) setDownPayment(user.carDownPayment);
     if (!salaryBank && user.salaryBank) setSalaryBank(user.salaryBank);
     if (!cibilScoreRange && user.cibilScoreRange) setCibilScoreRange(user.cibilScoreRange);
@@ -549,7 +549,7 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
         mobile: cleanMobile,
         requestedAmount: numericAmount,
         tenureMonths: tenureMonths,
-        monthlyIncome: parseInt(monthlyIncome.replace(/[^0-9]/g, ''), 10) || 85000,
+        monthlyIncome: user?.monthlyIncome && user.monthlyIncome > 0 ? user.monthlyIncome : (() => { throw new Error('Please complete your Monthly Income in Step 2 (User KYC) before submitting.'); })(),
         employmentType: employmentType,
         city: city.trim(),
         panNumber: panNumber.trim().toUpperCase() || undefined,
@@ -765,6 +765,9 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
                 if (user) {
                   try {
                     const updated = buildUpdatedUserProfile(user, data, { preserveBasicFields: true });
+                    if (updated.monthlyIncome && updated.monthlyIncome > 0) {
+                      setMonthlyIncome(getUserIncomeFormatted(updated));
+                    }
                     await dbSyncService.updateUserProfile(updated);
                     onUserUpdated?.({ ...user, ...updated });
                   } catch {

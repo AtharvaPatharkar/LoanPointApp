@@ -607,7 +607,11 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
           tenureMonths = parseInt(tenureMatch[1], 10) * 12;
         }
       }
-      const numericIncome = parseInt(monthlyIncome.replace(/[^0-9]/g, ''), 10) || 120000;
+      if (!user?.monthlyIncome || user.monthlyIncome <= 0) {
+        setFormError('Please complete your Monthly Income in Step 2 (User KYC) before submitting.');
+        return;
+      }
+      const numericIncome = user.monthlyIncome;
 
       const app = await loanService.submitEnquiry({
         loanType: 'home',
@@ -836,6 +840,9 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
                 if (user) {
                   try {
                     const updated = buildUpdatedUserProfile(user, data, { preserveBasicFields: true });
+                    if (updated.monthlyIncome && updated.monthlyIncome > 0) {
+                      setMonthlyIncome(getUserIncomeFormatted(updated));
+                    }
                     await dbSyncService.updateUserProfile(updated);
                     onUserUpdated?.({ ...user, ...updated });
                   } catch {

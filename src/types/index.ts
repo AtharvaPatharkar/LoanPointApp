@@ -14,6 +14,8 @@ export type LoanType =
   | 'mudra';
 
 export type ApplicationStatus =
+  | 'In Progress'
+  | 'Hold'
   | 'Application Sent'
   | 'Enquiry Received'
   | 'Documents Pending'

@@ -142,7 +142,7 @@ export const MortgageLoanApplyScreen: React.FC<MortgageLoanApplyScreenProps> = (
     if (!propertyLocation && (user.propertyLocation || user.city)) setPropertyLocation(user.propertyLocation || user.city || '');
     if (!marketValuation && user.marketValuation) setMarketValuation(user.marketValuation);
     if (!propertyOwnership && user.propertyOwnership) setPropertyOwnership(user.propertyOwnership);
-    if (!monthlyIncome && user.monthlyIncome && user.monthlyIncome > 0) setMonthlyIncome(getUserIncomeFormatted(user));
+    if (currentStep <= 2 && user.monthlyIncome && user.monthlyIncome > 0) setMonthlyIncome(getUserIncomeFormatted(user));
     if (!lapPurpose && user.lapPurpose) setLapPurpose(user.lapPurpose);
     if (!bankAccount && user.salaryBank) setBankAccount(user.salaryBank);
     if (!cibilScoreRange && user.cibilScoreRange) setCibilScoreRange(user.cibilScoreRange);
@@ -532,7 +532,7 @@ export const MortgageLoanApplyScreen: React.FC<MortgageLoanApplyScreenProps> = (
         mobile: cleanMobile,
         requestedAmount: numericAmount,
         tenureMonths: tenureMonths,
-        monthlyIncome: parseInt(monthlyIncome.replace(/[^0-9]/g, ''), 10) || 150000,
+        monthlyIncome: user?.monthlyIncome && user.monthlyIncome > 0 ? user.monthlyIncome : (() => { throw new Error('Please complete your Monthly Income in Step 2 (User KYC) before submitting.'); })(),
         employmentType: occupationType === 'Salaried' ? 'Salaried' : 'Self-Employed',
         city: city.trim(),
         panNumber: panNumber.trim().toUpperCase() || undefined,
@@ -748,6 +748,9 @@ export const MortgageLoanApplyScreen: React.FC<MortgageLoanApplyScreenProps> = (
                 if (user) {
                   try {
                     const updated = buildUpdatedUserProfile(user, data, { preserveBasicFields: true });
+                    if (updated.monthlyIncome && updated.monthlyIncome > 0) {
+                      setMonthlyIncome(getUserIncomeFormatted(updated));
+                    }
                     await dbSyncService.updateUserProfile(updated);
                     onUserUpdated?.({ ...user, ...updated });
                   } catch {

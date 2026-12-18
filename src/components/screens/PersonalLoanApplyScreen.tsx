@@ -138,7 +138,10 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
     if (!fullName && user.name && user.name !== 'Valued Customer') setFullName(user.name);
     if (!mobileNumber && user.mobile) setMobileNumber(user.mobile);
     if (!emailId && user.email) setEmailId(user.email);
-    if (!monthlyIncome && user.monthlyIncome && user.monthlyIncome > 0) setMonthlyIncome(getUserIncomeFormatted(user));
+    if (currentStep <= 2 && user.monthlyIncome && user.monthlyIncome > 0) {
+      setMonthlyIncome(getUserIncomeFormatted(user));
+      setMonthlySalaryInHand(String(user.monthlyIncome));
+    }
     if (!city && user.city) setCity(user.city);
     if (!companyName && user.companyName) setCompanyName(user.companyName);
     if (!workExperience && user.workExperience) setWorkExperience(user.workExperience);
@@ -591,25 +594,52 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
   };
 
   // Step 3 Continue Handler -> Opens Step 4 (Documents)
-  const handleStep3Continue = () => {
+  const handleStep3Continue = async () => {
     setFormError(null);
 
-    if (!detailedLoanAmount) {
-      setFormError('Please select required loan amount');
+    if (!detailedLoanAmount.trim()) {
+      setFormError('Please enter required loan amount');
       return;
     }
 
-    if (!detailedTenure) {
-      setFormError('Please select required tenure');
+    if (!detailedTenure.trim()) {
+      setFormError('Please enter preferred loan tenure');
       return;
     }
 
-    if (!loanPurpose) {
-      setFormError('Please select loan purpose');
+    if (!loanPurpose.trim()) {
+      setFormError('Please enter loan purpose');
       return;
     }
 
-    setCurrentStep(3);
+    if (!existingEmi) {
+      setFormError('Please select existing EMIs');
+      return;
+    }
+
+    if (!cibilScoreRange) {
+      setFormError('Please select CIBIL score range');
+      return;
+    }
+
+    if (user) {
+      try {
+        const updatedUser = {
+          ...user,
+          requiredLoanAmount: detailedLoanAmount.trim(),
+          loanPurpose: loanPurpose.trim(),
+          existingEmi,
+          cibilScoreRange,
+          hasCreditCard,
+        };
+        await dbSyncService.updateUserProfile(updatedUser);
+        onUserUpdated?.(updatedUser);
+      } catch {
+        // continue to next step even if background sync fails
+      }
+    }
+
+    setCurrentStep(4);
   };
 
   // Step 4 Continue Handler -> Opens Step 5 (Submit / Review)
@@ -658,7 +688,11 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
       const numericAmount = parseInt(detailedLoanAmount.replace(/[^0-9]/g, ''), 10) || 500000;
       const tenureMatch = detailedTenure.match(/(\d+)\s*Months/);
       const tenureMonths = tenureMatch ? parseInt(tenureMatch[1], 10) : 36;
-      const numericSalary = parseInt(monthlySalaryInHand.replace(/[^0-9]/g, ''), 10) || 120000;
+      if (!user?.monthlyIncome || user.monthlyIncome <= 0) {
+        setFormError('Please complete your Monthly Income in Step 2 (User KYC) before submitting.');
+        return;
+      }
+      const numericSalary = user.monthlyIncome;
 
       const app = await loanService.submitEnquiry({
         loanType: 'personal',
@@ -847,6 +881,9 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                 setEmailId(data.email);
                 setCity(data.city);
                 setLoanAmount(data.loanAmount);
+                if (data.loanAmount) {
+                  setDetailedLoanAmount(data.loanAmount);
+                }
                 setCurrentStep(2);
               }}
               onApplyAndClose={(newApp) => {
@@ -870,7 +907,9 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                     setCompanyName(data.officeName || data.businessName || '');
                   }
                   if (data.salariedMonthlyIncome || data.bizMonthlyIncome) {
-                    setMonthlySalaryInHand(String(data.salariedMonthlyIncome || data.bizMonthlyIncome || ''));
+                    const savedIncome = data.salariedMonthlyIncome || data.bizMonthlyIncome || '';
+                    setMonthlySalaryInHand(String(savedIncome));
+                    setMonthlyIncome(getUserIncomeFormatted(user ? { ...user, monthlyIncome: Number(savedIncome) } : undefined));
                   }
                   if (data.bankName) {
                     setSalaryBankAccount(data.bankName);
@@ -892,6 +931,196 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
             </View>
           )}
 
+
+          {currentStep === 3 && (
+            <>
+              <View style={styles.formCard}>
+                <View style={styles.reqHeaderRow}>
+                  <View style={styles.reqIconWrap}>
+                    <MaterialCommunityIcons name="calculator-variant" size={22} color="#f59e0b" />
+                  </View>
+                  <Text style={styles.reqTitle}>Step 3 – Loan Details</Text>
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <View style={styles.inputIconCol}>
+                    <MaterialCommunityIcons name="cash-multiple" size={24} color="#0f172a" />
+                  </View>
+                  <View style={styles.inputRightCol}>
+                    <Text style={styles.fieldLabel}>
+                      Desired Loan Amount <Text style={styles.requiredStar}>*</Text>
+                    </Text>
+                    <View style={styles.dropdownBox}>
+                      <TextInput
+                        style={[styles.dropdownText, { flex: 1 }]}
+                        value={detailedLoanAmount}
+                        onChangeText={setDetailedLoanAmount}
+                        placeholder="Enter loan amount (₹)"
+                        placeholderTextColor="#94a3b8"
+                        keyboardType="numeric"
+                      />
+                    </View>
+                  </View>
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <View style={styles.inputIconCol}>
+                    <MaterialCommunityIcons name="calendar-clock" size={24} color="#0f172a" />
+                  </View>
+                  <View style={styles.inputRightCol}>
+                    <Text style={styles.fieldLabel}>
+                      Preferred Loan Tenure <Text style={styles.requiredStar}>*</Text>
+                    </Text>
+                    <View style={styles.dropdownBox}>
+                      <TextInput
+                        style={[styles.dropdownText, { flex: 1 }]}
+                        value={detailedTenure}
+                        onChangeText={setDetailedTenure}
+                        placeholder="Enter tenure (e.g., 36 Months)"
+                        placeholderTextColor="#94a3b8"
+                      />
+                    </View>
+                  </View>
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <View style={styles.inputIconCol}>
+                    <MaterialCommunityIcons name="target" size={24} color="#0f172a" />
+                  </View>
+                  <View style={styles.inputRightCol}>
+                    <Text style={styles.fieldLabel}>
+                      Loan Purpose <Text style={styles.requiredStar}>*</Text>
+                    </Text>
+                    <View style={styles.dropdownBox}>
+                      <TextInput
+                        style={[styles.dropdownText, { flex: 1 }]}
+                        value={loanPurpose}
+                        onChangeText={setLoanPurpose}
+                        placeholder="Enter loan purpose"
+                        placeholderTextColor="#94a3b8"
+                      />
+                    </View>
+                  </View>
+                </View>
+
+                <View style={styles.twoColRow}>
+                  <View style={styles.halfColGroup}>
+                    <View style={styles.twoColIconCol}>
+                      <MaterialCommunityIcons name="credit-card-clock-outline" size={24} color="#0f172a" />
+                    </View>
+                    <View style={styles.twoColRight}>
+                      <Text style={styles.fieldLabel} numberOfLines={1}>
+                        Existing EMIs <Text style={styles.requiredStar}>*</Text>
+                      </Text>
+                      <TouchableOpacity
+                        style={styles.dropdownBox}
+                        onPress={() => setShowExistingEmiModal(true)}
+                        activeOpacity={0.75}
+                      >
+                        <Text style={styles.dropdownText} numberOfLines={1}>
+                          {existingEmi || 'Select'}
+                        </Text>
+                        <Ionicons name="chevron-down" size={16} color="#0f172a" />
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+
+                  <View style={styles.halfColGroup}>
+                    <View style={styles.twoColIconCol}>
+                      <MaterialCommunityIcons name="speedometer" size={24} color="#0f172a" />
+                    </View>
+                    <View style={styles.twoColRight}>
+                      <Text style={styles.fieldLabel} numberOfLines={1}>
+                        CIBIL Score <Text style={styles.requiredStar}>*</Text>
+                      </Text>
+                      <TouchableOpacity
+                        style={styles.dropdownBox}
+                        onPress={() => setShowCibilModal(true)}
+                        activeOpacity={0.75}
+                      >
+                        <Text style={styles.dropdownText} numberOfLines={1}>
+                          {cibilScoreRange ? cibilScoreRange.split(' ')[0] : 'Select'}
+                        </Text>
+                        <Ionicons name="chevron-down" size={16} color="#0f172a" />
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                </View>
+
+                <View style={[styles.inputGroup, { marginTop: 14 }]}>
+                  <View style={styles.inputIconCol}>
+                    <MaterialCommunityIcons name="credit-card-outline" size={24} color="#0f172a" />
+                  </View>
+                  <View style={styles.inputRightCol}>
+                    <Text style={styles.fieldLabel}>Do you have an active Credit Card?</Text>
+                    <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
+                      {(['Yes', 'No'] as const).map((opt) => (
+                        <TouchableOpacity
+                          key={opt}
+                          style={[
+                            styles.dropdownBox,
+                            {
+                              flex: 1,
+                              justifyContent: 'center',
+                              backgroundColor: hasCreditCard === opt ? '#eff6ff' : '#f8fafc',
+                              borderColor: hasCreditCard === opt ? '#004aad' : '#e2e8f0',
+                            },
+                          ]}
+                          onPress={() => setHasCreditCard(opt)}
+                          activeOpacity={0.8}
+                        >
+                          <Ionicons
+                            name={hasCreditCard === opt ? 'checkmark-circle' : 'ellipse-outline'}
+                            size={16}
+                            color={hasCreditCard === opt ? '#004aad' : '#64748b'}
+                            style={{ marginRight: 6 }}
+                          />
+                          <Text
+                            style={[
+                              styles.dropdownText,
+                              { color: hasCreditCard === opt ? '#004aad' : '#334155' },
+                            ]}
+                          >
+                            {opt}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  </View>
+                </View>
+              </View>
+
+              {formError ? (
+                <View style={styles.errorBanner}>
+                  <Ionicons name="alert-circle" size={18} color="#ef4444" />
+                  <Text style={styles.errorText}>{formError}</Text>
+                </View>
+              ) : null}
+
+              <View style={styles.step2BtnRow}>
+                <TouchableOpacity
+                  style={styles.step2BackBtn}
+                  onPress={() => {
+                    setFormError(null);
+                    setCurrentStep(2);
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons name="arrow-back" size={18} color="#000000" style={{ marginRight: 6 }} />
+                  <Text style={styles.step2BackBtnText}>Back</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.step2ContinueBtn}
+                  onPress={handleStep3Continue}
+                  activeOpacity={0.88}
+                >
+                  <Text style={styles.step2ContinueBtnText}>Continue to Documents</Text>
+                  <Ionicons name="arrow-forward" size={18} color="#000000" style={{ marginLeft: 6 }} />
+                </TouchableOpacity>
+              </View>
+            </>
+          )}
 
           {false && (
             <View style={styles.formCard}>

@@ -44,14 +44,11 @@ interface AdminScreenProps {
 }
 
 const ALL_STATUSES: ApplicationStatus[] = [
-  'Application Sent',
-  'Enquiry Received',
-  'Documents Pending',
-  'Application Submitted',
-  'Processing',
+  'In Progress',
+  'Hold',
   'Approved',
-  'Disbursed',
   'Rejected',
+  'Disbursed',
 ];
 
 const ALL_INSURANCE_STATUSES: InsuranceStatus[] = [

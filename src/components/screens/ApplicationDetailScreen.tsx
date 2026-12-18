@@ -31,33 +31,27 @@ interface StepMilestone {
 
 const TIMELINE_STEPS: StepMilestone[] = [
   {
-    key: 'sent',
+    key: 'inprogress',
     stepNumber: '1',
-    title: 'Application Sent',
-    description: 'Loan application submitted successfully from mobile app',
+    title: 'In Progress',
+    description: 'Application is currently under review and processing',
   },
   {
-    key: 'received',
+    key: 'hold',
     stepNumber: '2',
-    title: 'Enquiry Received',
-    description: 'Application received and verified by Loan Point executive',
+    title: 'Hold',
+    description: 'Application is temporarily on hold pending verification',
   },
   {
-    key: 'verification',
+    key: 'approve',
     stepNumber: '3',
-    title: 'Document & Assessment',
-    description: 'Underwriting and lender eligibility evaluation in progress',
-  },
-  {
-    key: 'approval',
-    stepNumber: '4',
-    title: 'Bank Approval & Sanction',
-    description: 'Sanction letter issued by partner lending institution',
+    title: 'Approved',
+    description: 'Loan application approved and sanctioned by lender',
   },
   {
     key: 'disbursed',
-    stepNumber: '5',
-    title: 'Loan Disbursed',
+    stepNumber: '4',
+    title: 'Disbursed',
     description: 'Funds successfully credited into applicant bank account',
   },
 ];
@@ -69,12 +63,11 @@ export const ApplicationDetailScreen: React.FC<ApplicationDetailScreenProps> = (
   const [currentApp] = useState<LoanApplication>(application);
 
   const getStageIndex = (status: ApplicationStatus): number => {
-    if (status === 'Disbursed') return 4;
-    if (status === 'Approved') return 3;
-    if (status === 'Processing') return 2;
-    if (status === 'Documents Pending' || status === 'Application Submitted') return 2;
-    if (status === 'Enquiry Received') return 1;
-    return 0; // Sent
+    if (status === 'Disbursed') return 3;
+    if (status === 'Approved') return 2;
+    if (status === 'Hold') return 1;
+    if (status === 'Rejected') return -1;
+    return 0; // In Progress / Application Sent / Processing
   };
 
   const currentStepIndex = getStageIndex(currentApp.status);
