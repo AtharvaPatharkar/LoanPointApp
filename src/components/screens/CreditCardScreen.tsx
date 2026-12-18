@@ -492,6 +492,31 @@ export const CreditCardScreen: React.FC<CreditCardScreenProps> = ({
           />
         </View>
 
+        {/* 2.5 Credit Card Highlights & Benefits Strip */}
+        <View style={{ width: '100%', backgroundColor: '#ffffff', paddingHorizontal: 14, paddingVertical: 14, borderTopWidth: 1, borderBottomWidth: 1, borderColor: '#e2e8f0', marginBottom: 12 }}>
+          <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#0f172a', marginBottom: 10 }}>
+            Why Apply for a Credit Card with Loan Point?
+          </Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 }}>
+            <View style={{ width: '48%', backgroundColor: '#f8fafc', borderRadius: 10, padding: 10, borderWidth: 1, borderColor: '#e2e8f0' }}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: '#004aad' }}>Lifetime Free</Text>
+              <Text style={{ fontSize: 10.5, color: '#64748b', marginTop: 2 }}>Zero annual fee options</Text>
+            </View>
+            <View style={{ width: '48%', backgroundColor: '#f8fafc', borderRadius: 10, padding: 10, borderWidth: 1, borderColor: '#e2e8f0' }}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: '#059669' }}>Up to 5% Cashback</Text>
+              <Text style={{ fontSize: 10.5, color: '#64748b', marginTop: 2 }}>Shopping, dining & travel</Text>
+            </View>
+            <View style={{ width: '48%', backgroundColor: '#f8fafc', borderRadius: 10, padding: 10, borderWidth: 1, borderColor: '#e2e8f0' }}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: '#7c3aed' }}>Lounge Access</Text>
+              <Text style={{ fontSize: 10.5, color: '#64748b', marginTop: 2 }}>Complimentary airport visits</Text>
+            </View>
+            <View style={{ width: '48%', backgroundColor: '#f8fafc', borderRadius: 10, padding: 10, borderWidth: 1, borderColor: '#e2e8f0' }}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: '#b45309' }}>Instant Approval</Text>
+              <Text style={{ fontSize: 10.5, color: '#64748b', marginTop: 2 }}>100% digital paperless KYC</Text>
+            </View>
+          </View>
+        </View>
+
         {/* 3. 5-Step Tracker */}
         {!submittedApp && (
           <View style={styles.stepperContainer}>

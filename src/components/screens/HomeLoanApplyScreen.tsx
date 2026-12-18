@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import {
   StyleSheet,
   View,
@@ -87,8 +87,8 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
         setSalaryBankAccount(past.bankName || parsedPurpose['bank']);
       }
       if (!loanAmount && past.requestedAmount) {
-        setLoanAmount(`₹${past.requestedAmount.toLocaleString('en-IN')}`);
-        setDetailedLoanAmount(`₹${past.requestedAmount.toLocaleString('en-IN')}`);
+        setLoanAmount(`â‚¹${past.requestedAmount.toLocaleString('en-IN')}`);
+        setDetailedLoanAmount(`â‚¹${past.requestedAmount.toLocaleString('en-IN')}`);
       }
       if (!loanTenure && past.tenureMonths) {
         setLoanTenure(`${past.tenureMonths} Months`);
@@ -367,27 +367,27 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
 
   // Dropdown Options
   const incomeRanges = [
-    '₹25,000 - ₹50,000',
-    '₹50,000 - ₹75,000',
-    '₹75,000 - ₹1,00,000',
-    '₹1,20,000',
-    '₹1,00,000 - ₹1,50,000',
-    '₹1,50,000 - ₹2,50,000',
-    '₹2,50,000 - ₹5,00,000',
-    'Above ₹5,00,000',
+    'â‚¹25,000 - â‚¹50,000',
+    'â‚¹50,000 - â‚¹75,000',
+    'â‚¹75,000 - â‚¹1,00,000',
+    'â‚¹1,20,000',
+    'â‚¹1,00,000 - â‚¹1,50,000',
+    'â‚¹1,50,000 - â‚¹2,50,000',
+    'â‚¹2,50,000 - â‚¹5,00,000',
+    'Above â‚¹5,00,000',
   ];
 
   const loanAmountOptions = [
-    '₹15,00,000',
-    '₹25,00,000',
-    '₹35,00,000',
-    '₹50,00,000',
-    '₹65,00,000',
-    '₹75,00,000',
-    '₹1,00,00,000',
-    '₹1,50,00,000',
-    '₹2,00,00,000',
-    'Above ₹2 Crore',
+    'â‚¹15,00,000',
+    'â‚¹25,00,000',
+    'â‚¹35,00,000',
+    'â‚¹50,00,000',
+    'â‚¹65,00,000',
+    'â‚¹75,00,000',
+    'â‚¹1,00,00,000',
+    'â‚¹1,50,00,000',
+    'â‚¹2,00,00,000',
+    'Above â‚¹2 Crore',
     'Custom',
   ];
 
@@ -461,10 +461,10 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
 
   const existingEmiOptions = [
     'No Existing EMI',
-    'Below ₹10,000 / month',
-    '₹10,000 - ₹25,000 / month',
-    '₹25,000 - ₹50,000 / month',
-    'Above ₹50,000 / month',
+    'Below â‚¹10,000 / month',
+    'â‚¹10,000 - â‚¹25,000 / month',
+    'â‚¹25,000 - â‚¹50,000 / month',
+    'Above â‚¹50,000 / month',
     'Custom',
   ];
 
@@ -618,7 +618,7 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
         applicantName: fullName.trim(),
         mobile: cleanMobile,
         requestedAmount: numericAmount,
-        tenureMonths: tenureMonths,
+        tenureMonths: undefined,
         monthlyIncome: numericIncome,
         employmentType: employmentType,
         city: city.trim(),
@@ -668,9 +668,9 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
 
   const stepsList = [
     { num: 1, label: 'Basic Details' },
-          { num: 2, label: 'User KYC' },
-    { num: 3, label: 'Property & Work' },
-    { num: 4, label: 'Loan Details' },
+    { num: 2, label: 'KYC: Basic' },
+    { num: 3, label: 'KYC: Applicant' },
+    { num: 4, label: 'KYC: Address' },
     { num: 5, label: 'Documents' },
     { num: 6, label: 'Submit' },
   ];
@@ -822,7 +822,7 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
           />
         )}
 
-        {currentStep === 2 && (
+        {(currentStep === 2 || currentStep === 3 || currentStep === 4) && (
           <View style={styles.formCard}>
             <ProfileKycStepsContent
               user={user}
@@ -830,6 +830,8 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
               hideBasicFields={true}
               initialState={step1SavedData?.state || user?.state || user?.kycDetails?.state || ''}
               initialCity={step1SavedData?.city || user?.city || ''}
+              controlledSubStep={currentStep === 2 ? 1 : currentStep === 3 ? 2 : 3}
+              onSubStepChange={(sub) => setCurrentStep((sub + 1) as 2 | 3 | 4)}
               onCancel={() => setCurrentStep(1)}
               onSaveProfile={async (data: ProfileKycFormData) => {
                 setEmploymentType(data.employmentType === 'Self Employed' ? 'Self-Employed' : 'Salaried');
@@ -849,396 +851,12 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
                     // continue
                   }
                 }
-                setCurrentStep(3);
+                setCurrentStep(5);
               }}
             />
           </View>
         )}
 
-        {currentStep === 3 && (
-          <>
-            <View style={styles.formCard}>
-              <View style={styles.reqHeaderRow}>
-                <View style={styles.reqIconWrap}>
-                  <FontAwesome5 name="home" size={18} color="#f59e0b" />
-                </View>
-                <Text style={styles.reqTitle}>Property Details</Text>
-              </View>
-
-              <View style={styles.inputGroup}>
-                <View style={styles.inputIconCol}>
-                  <MaterialCommunityIcons name="home-city-outline" size={24} color="#0f172a" />
-                </View>
-                <View style={styles.inputRightCol}>
-                  <Text style={styles.fieldLabel}>
-                    Property Type <Text style={styles.requiredStar}>*</Text>
-                  </Text>
-                  <View style={styles.dropdownBox}>
-                    <TextInput
-                      style={[styles.dropdownText, { flex: 1 }]}
-                      value={propertyType}
-                      onChangeText={setPropertyType}
-                      placeholder="Enter property type"
-                      placeholderTextColor="#94a3b8"
-                    />
-                  </View>
-                  {propertyType === 'Custom' && (
-                    <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customPropertyType} onChangeText={setCustomPropertyType} placeholder="Enter custom property type" placeholderTextColor="#94a3b8" />
-                  )}
-                </View>
-              </View>
-
-              <View style={styles.twoColRow}>
-                <View style={styles.halfColGroup}>
-                  <View style={styles.twoColIconCol}>
-                    <Ionicons name="location-outline" size={24} color="#0f172a" />
-                  </View>
-                  <View style={styles.twoColRight}>
-                    <Text style={styles.fieldLabel} numberOfLines={1}>
-                      Property Location <Text style={styles.requiredStar}>*</Text>
-                    </Text>
-                    <View style={styles.inputBox}>
-                      <TextInput
-                        style={styles.textInput}
-                        placeholder="e.g. City Name"
-                        placeholderTextColor="#94a3b8"
-                        value={propertyLocation}
-                        onChangeText={setPropertyLocation}
-                      />
-                    </View>
-                  </View>
-                </View>
-
-                <View style={styles.halfColGroup}>
-                  <View style={styles.twoColIconCol}>
-                    <MaterialCommunityIcons name="currency-inr" size={24} color="#0f172a" />
-                  </View>
-                  <View style={styles.twoColRight}>
-                    <Text style={styles.fieldLabel} numberOfLines={1}>
-                      Est. Property Cost <Text style={styles.requiredStar}>*</Text>
-                    </Text>
-                    <View style={styles.inputBox}>
-                      <TextInput
-                        style={styles.textInput}
-                        placeholder="e.g. ₹65,00,000"
-                        placeholderTextColor="#94a3b8"
-                        value={propertyValue}
-                        onChangeText={setPropertyValue}
-                      />
-                    </View>
-                  </View>
-                </View>
-              </View>
-            </View>
-
-            {/* Employment Details Section */}
-            <View style={styles.formCard}>
-              <View style={styles.inputGroup}>
-                <View style={styles.inputIconCol}>
-                  <MaterialCommunityIcons name="office-building" size={24} color="#0f172a" />
-                </View>
-                <View style={styles.inputRightCol}>
-                  <Text style={styles.fieldLabel}>
-                    Company / Business Name <Text style={styles.requiredStar}>*</Text>
-                  </Text>
-                  <View style={styles.inputBox}>
-                    <TextInput
-                      style={styles.textInput}
-                      placeholder="Enter company or firm name"
-                      placeholderTextColor="#94a3b8"
-                      value={companyName}
-                      onChangeText={setCompanyName}
-                    />
-                  </View>
-                </View>
-              </View>
-
-              <View style={styles.twoColRow}>
-                <View style={styles.halfColGroup}>
-                  <View style={styles.twoColIconCol}>
-                    <MaterialCommunityIcons name="account-cog-outline" size={24} color="#0f172a" />
-                  </View>
-                  <View style={styles.twoColRight}>
-                    <Text style={styles.fieldLabel} numberOfLines={1}>
-                      Experience / Vintage <Text style={styles.requiredStar}>*</Text>
-                    </Text>
-                    <TouchableOpacity
-                      style={styles.dropdownBox}
-                      onPress={() => setShowExpModal(true)}
-                      activeOpacity={0.75}
-                    >
-                      <Text style={styles.dropdownText} numberOfLines={1}>
-                        {workExperience || 'Select Vintage'}
-                      </Text>
-                      <Ionicons name="chevron-down" size={16} color="#0f172a" />
-                    </TouchableOpacity>
-                      {workExperience === 'Custom' && (
-                        <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customExperience} onChangeText={setCustomExperience} placeholder="Enter experience" placeholderTextColor="#94a3b8" />
-                      )}
-                  </View>
-                </View>
-
-                <View style={styles.halfColGroup}>
-                  <View style={styles.twoColIconCol}>
-                    <MaterialCommunityIcons name="domain" size={24} color="#0f172a" />
-                  </View>
-                  <View style={styles.twoColRight}>
-                    <Text style={styles.fieldLabel} numberOfLines={1}>
-                      Entity Type <Text style={styles.requiredStar}>*</Text>
-                    </Text>
-                    <TouchableOpacity
-                      style={styles.dropdownBox}
-                      onPress={() => setShowCompanyTypeModal(true)}
-                      activeOpacity={0.75}
-                    >
-                      <Text style={styles.dropdownText} numberOfLines={1}>
-                        {companyType || 'Select Type'}
-                      </Text>
-                      <Ionicons name="chevron-down" size={16} color="#0f172a" />
-                    </TouchableOpacity>
-                      {companyType === 'Custom' && (
-                        <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customCompanyType} onChangeText={setCustomCompanyType} placeholder="Enter company type" placeholderTextColor="#94a3b8" />
-                      )}
-                  </View>
-                </View>
-              </View>
-
-              <View style={[styles.inputGroup, { marginTop: 14 }]}>
-                <View style={styles.inputIconCol}>
-                  <MaterialCommunityIcons name="bank-outline" size={24} color="#0f172a" />
-                </View>
-                <View style={styles.inputRightCol}>
-                  <Text style={styles.fieldLabel}>
-                    Primary Salary / Operating Bank <Text style={styles.requiredStar}>*</Text>
-                  </Text>
-                  <TouchableOpacity
-                    style={styles.dropdownBox}
-                    onPress={() => setShowBankModal(true)}
-                    activeOpacity={0.75}
-                  >
-                    <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, gap: 8 }}>
-                      {salaryBankAccount ? (
-                        <BankLogo bank={salaryBankAccount} width={22} height={22} />
-                      ) : null}
-                      <Text style={styles.dropdownText} numberOfLines={1}>
-                        {salaryBankAccount || 'Select Bank'}
-                      </Text>
-                    </View>
-                    <Ionicons name="chevron-down" size={16} color="#0f172a" />
-                  </TouchableOpacity>
-                    {salaryBankAccount === 'Custom' && (
-                      <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customBank} onChangeText={setCustomBank} placeholder="Enter bank name" placeholderTextColor="#94a3b8" />
-                    )}
-                </View>
-              </View>
-            </View>
-
-            {formError ? (
-              <View style={styles.errorBanner}>
-                <Ionicons name="alert-circle" size={18} color="#ef4444" />
-                <Text style={styles.errorText}>{formError}</Text>
-              </View>
-            ) : null}
-
-            <View style={styles.step2BtnRow}>
-              <TouchableOpacity
-                style={styles.step2BackBtn}
-                onPress={() => {
-                  setFormError(null);
-                  setCurrentStep(1);
-                }}
-                activeOpacity={0.8}
-              >
-                <Ionicons name="arrow-back" size={18} color="#000000" style={{ marginRight: 6 }} />
-                <Text style={styles.step2BackBtnText}>Back</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.step2ContinueBtn}
-                onPress={handleStep2Continue}
-                activeOpacity={0.88}
-              >
-                <Text style={styles.step2ContinueBtnText}>Continue to Loan Details</Text>
-                <Ionicons name="arrow-forward" size={18} color="#000000" style={{ marginLeft: 6 }} />
-              </TouchableOpacity>
-            </View>
-          </>
-        )}
-
-        {/* ================= STEP 3 VIEW: Loan Details ================= */}
-        {currentStep === 4 && (
-          <>
-            <View style={styles.formCard}>
-              <View style={styles.reqHeaderRow}>
-                <View style={styles.reqIconWrap}>
-                  <MaterialCommunityIcons name="calculator-variant" size={22} color="#f59e0b" />
-                </View>
-                <Text style={styles.reqTitle}>Customize Home Loan</Text>
-              </View>
-
-              <View style={styles.inputGroup}>
-                <View style={styles.inputIconCol}>
-                  <MaterialCommunityIcons name="calendar-clock" size={24} color="#0f172a" />
-                </View>
-                <View style={styles.inputRightCol}>
-                  <Text style={styles.fieldLabel}>
-                    Preferred Loan Tenure <Text style={styles.requiredStar}>*</Text>
-                  </Text>
-                  <View style={styles.dropdownBox}>
-                    <TextInput style={[styles.dropdownText, { flex: 1 }]} value={detailedTenure} onChangeText={setDetailedTenure} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
-                    {detailedTenure === 'Custom' && (
-                      <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customTenure} onChangeText={(t) => setCustomTenure(t.replace(/\D/g, '').slice(0, 3))} placeholder="Enter tenure in months" placeholderTextColor="#94a3b8" keyboardType="numeric" />
-                    )}
-                </View>
-              </View>
-
-              <View style={styles.inputGroup}>
-                <View style={styles.inputIconCol}>
-                  <MaterialCommunityIcons name="target" size={24} color="#0f172a" />
-                </View>
-                <View style={styles.inputRightCol}>
-                  <Text style={styles.fieldLabel}>
-                    Loan Purpose <Text style={styles.requiredStar}>*</Text>
-                  </Text>
-                  <View style={styles.dropdownBox}>
-                    <TextInput style={[styles.dropdownText, { flex: 1 }]} value={loanPurpose} onChangeText={setLoanPurpose} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
-                    {loanPurpose === 'Custom' && (
-                      <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customPurpose} onChangeText={setCustomPurpose} placeholder="Enter custom purpose" placeholderTextColor="#94a3b8" />
-                    )}
-                </View>
-              </View>
-
-              <View style={styles.twoColRow}>
-                <View style={styles.halfColGroup}>
-                  <View style={styles.twoColIconCol}>
-                    <MaterialCommunityIcons name="credit-card-clock-outline" size={24} color="#0f172a" />
-                  </View>
-                  <View style={styles.twoColRight}>
-                    <Text style={styles.fieldLabel} numberOfLines={1}>
-                      Existing EMIs <Text style={styles.requiredStar}>*</Text>
-                    </Text>
-                    <TouchableOpacity
-                      style={styles.dropdownBox}
-                      onPress={() => setShowExistingEmiModal(true)}
-                      activeOpacity={0.75}
-                    >
-                      <Text style={styles.dropdownText} numberOfLines={1}>
-                        {existingEmi}
-                      </Text>
-                      <Ionicons name="chevron-down" size={16} color="#0f172a" />
-                    </TouchableOpacity>
-                      {existingEmi === 'Custom' && (
-                        <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customExistingEmi} onChangeText={(t) => setCustomExistingEmi(t.replace(/\D/g, ''))} placeholder="Monthly EMI (₹)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
-                      )}
-                  </View>
-                </View>
-
-                <View style={styles.halfColGroup}>
-                  <View style={styles.twoColIconCol}>
-                    <MaterialCommunityIcons name="speedometer" size={24} color="#0f172a" />
-                  </View>
-                  <View style={styles.twoColRight}>
-                    <Text style={styles.fieldLabel} numberOfLines={1}>
-                      CIBIL Score <Text style={styles.requiredStar}>*</Text>
-                    </Text>
-                    <TouchableOpacity
-                      style={styles.dropdownBox}
-                      onPress={() => setShowCibilModal(true)}
-                      activeOpacity={0.75}
-                    >
-                      <Text style={styles.dropdownText} numberOfLines={1}>
-                        {cibilScoreRange.split(' ')[0]}
-                      </Text>
-                      <Ionicons name="chevron-down" size={16} color="#0f172a" />
-                    </TouchableOpacity>
-                      {cibilScoreRange === 'Custom' && (
-                        <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customCibilScore} onChangeText={(t) => setCustomCibilScore(t.replace(/\D/g, '').slice(0, 3))} placeholder="Score (300-900)" placeholderTextColor="#94a3b8" keyboardType="numeric" maxLength={3} />
-                      )}
-                  </View>
-                </View>
-              </View>
-
-              {/* Co-Applicant Row */}
-              <View style={[styles.inputGroup, { marginTop: 14 }]}>
-                <View style={styles.inputIconCol}>
-                  <MaterialCommunityIcons name="account-multiple-outline" size={24} color="#0f172a" />
-                </View>
-                <View style={styles.inputRightCol}>
-                  <Text style={styles.fieldLabel}>Adding Co-Applicant (Spouse / Parent)?</Text>
-                  <View style={styles.coApplicantRow}>
-                    <TouchableOpacity
-                      style={[
-                        styles.coAppChip,
-                        hasCoApplicant === 'Yes' && styles.coAppChipActive,
-                      ]}
-                      onPress={() => setHasCoApplicant('Yes')}
-                      activeOpacity={0.8}
-                    >
-                      <Ionicons
-                        name={hasCoApplicant === 'Yes' ? 'checkmark-circle' : 'ellipse-outline'}
-                        size={16}
-                        color={hasCoApplicant === 'Yes' ? '#004aad' : '#64748b'}
-                      />
-                      <Text style={[styles.coAppChipText, hasCoApplicant === 'Yes' && styles.coAppChipTextActive]}>
-                        Yes (Increases Eligibility)
-                      </Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      style={[
-                        styles.coAppChip,
-                        hasCoApplicant === 'No' && styles.coAppChipActive,
-                      ]}
-                      onPress={() => setHasCoApplicant('No')}
-                      activeOpacity={0.8}
-                    >
-                      <Ionicons
-                        name={hasCoApplicant === 'No' ? 'checkmark-circle' : 'ellipse-outline'}
-                        size={16}
-                        color={hasCoApplicant === 'No' ? '#004aad' : '#64748b'}
-                      />
-                      <Text style={[styles.coAppChipText, hasCoApplicant === 'No' && styles.coAppChipTextActive]}>
-                        No
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              </View>
-            </View>
-
-            {formError ? (
-              <View style={styles.errorBanner}>
-                <Ionicons name="alert-circle" size={18} color="#ef4444" />
-                <Text style={styles.errorText}>{formError}</Text>
-              </View>
-            ) : null}
-
-            <View style={styles.step2BtnRow}>
-              <TouchableOpacity
-                style={styles.step2BackBtn}
-                onPress={() => {
-                  setFormError(null);
-                  setCurrentStep(3);
-                }}
-                activeOpacity={0.8}
-              >
-                <Ionicons name="arrow-back" size={18} color="#000000" style={{ marginRight: 6 }} />
-                <Text style={styles.step2BackBtnText}>Back</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.step2ContinueBtn}
-                onPress={handleStep3Continue}
-                activeOpacity={0.88}
-              >
-                <Text style={styles.step2ContinueBtnText}>Continue to Documents</Text>
-                <Ionicons name="arrow-forward" size={18} color="#000000" style={{ marginLeft: 6 }} />
-              </TouchableOpacity>
-            </View>
-          </>
-        )}
-
-        {/* ================= STEP 4 VIEW (Exact Reference Upload Layout) ================= */}
         {currentStep === 5 && (
           <View style={styles.formCard}>
             <View style={styles.step4BannerHeader}>
@@ -1246,7 +864,7 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
                 <Feather name="upload" size={26} color="#000000" />
               </View>
               <View style={styles.step4BannerTextCol}>
-                <Text style={styles.step4BannerTitle}>Step 5 – Upload Documents</Text>
+                <Text style={styles.step4BannerTitle}>Step 5 â€“ Upload Documents</Text>
                 <Text style={styles.step4BannerSubtitle}>
                   Upload clear and authentic documents for faster Home Loan sanction
                 </Text>
@@ -1415,7 +1033,7 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
                 onPress={handleStep4Continue}
                 activeOpacity={0.88}
               >
-                <Text style={styles.step2ContinueBtnText}>Submit Application</Text>
+                <Text style={styles.step2ContinueBtnText}>Continue to Submit</Text>
                 <Ionicons name="arrow-forward" size={18} color="#000000" style={{ marginLeft: 6 }} />
               </TouchableOpacity>
             </View>
@@ -1432,7 +1050,7 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
                     <MaterialCommunityIcons name="file-document-check" size={26} color="#000000" />
                   </View>
                   <View style={styles.step5TitleTextCol}>
-                    <Text style={styles.step5MainHeading}>Step 5 – Submit Application</Text>
+                    <Text style={styles.step5MainHeading}>Step 5 â€“ Submit Application</Text>
                     <Text style={styles.step5SubHeading}>
                       Please review your details and submit your Home Loan application.
                     </Text>
@@ -1523,7 +1141,7 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
                         <Text style={styles.summaryLabel}>Employment</Text>
                       </View>
                       <Text style={styles.summaryColon}>:</Text>
-                      <Text style={styles.summaryValue}>{employmentType} · {companyName}</Text>
+                      <Text style={styles.summaryValue}>{employmentType} Â· {companyName}</Text>
                     </View>
 
                     <View style={styles.summaryRow}>
@@ -1707,7 +1325,7 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
                       <ActivityIndicator size="small" color="#000000" />
                     ) : (
                       <>
-                        <Text style={styles.step2ContinueBtnText}>Submit Application</Text>
+                        <Text style={styles.step2ContinueBtnText}>Continue to Submit</Text>
                         <Ionicons name="arrow-forward" size={18} color="#000000" style={{ marginLeft: 6 }} />
                       </>
                     )}
@@ -1863,7 +1481,7 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
                   <View style={{ flex: 1 }}>
                     <Text style={styles.whatsNextTitle}>What's Next?</Text>
                     <Text style={styles.whatsNextDesc}>
-                      Our Home Loan specialist will review your property & income records to provide custom low-rate sanction offers from top banks within 24–48 hours.
+                      Our Home Loan specialist will review your property & income records to provide custom low-rate sanction offers from top banks within 24â€“48 hours.
                     </Text>
                   </View>
                 </View>

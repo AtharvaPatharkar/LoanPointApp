@@ -281,6 +281,10 @@ function MainApp() {
   };
 
   const handleSelectCategory = (id: LoanType) => {
+    if ((id as string) === 'credit_card' || (id as string) === 'credit-card') {
+      goToSubScreen('credit_card');
+      return;
+    }
     const cat = loanService.getCategoryById(id);
     if (cat) {
       setSelectedCategory(cat);

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import {
   StyleSheet,
   View,
@@ -78,7 +78,7 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
       setExistingPastApp(past);
       const parsedPurpose = parseApplicationPurposeData(past.remarks || (past as any).purpose);
       if (!requiredLoanAmount && past.requestedAmount) {
-        setRequiredLoanAmount(`₹${past.requestedAmount.toLocaleString('en-IN')}`);
+        setRequiredLoanAmount(`â‚¹${past.requestedAmount.toLocaleString('en-IN')}`);
       }
       if (!loanTenure && past.tenureMonths) {
         setLoanTenure(`${past.tenureMonths / 12} Years`);
@@ -399,14 +399,14 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
   ];
 
   const amountOptions = [
-    '₹1,00,000',
-    '₹2,00,000',
-    '₹3,00,000 (Subsidized Interest Limit)',
-    '₹5,00,000',
-    '₹7,50,000',
-    '₹10,00,000',
-    '₹15,00,000',
-    '₹25,00,000',
+    'â‚¹1,00,000',
+    'â‚¹2,00,000',
+    'â‚¹3,00,000 (Subsidized Interest Limit)',
+    'â‚¹5,00,000',
+    'â‚¹7,50,000',
+    'â‚¹10,00,000',
+    'â‚¹15,00,000',
+    'â‚¹25,00,000',
     'Custom',
   ];
 
@@ -537,7 +537,7 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
         applicantName: fullName.trim(),
         mobile: cleanMobile,
         requestedAmount: numericAmount,
-        tenureMonths: tenureMonths,
+        tenureMonths: undefined,
         monthlyIncome: user?.monthlyIncome && user.monthlyIncome > 0 ? user.monthlyIncome : (() => { throw new Error('Please complete your Monthly Income in Step 2 (User KYC) before submitting.'); })(),
         employmentType: 'Self-Employed',
         city: city.trim(),
@@ -584,9 +584,9 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
 
   const stepsList = [
     { num: 1, label: 'Basic Details' },
-          { num: 2, label: 'User KYC' },
-    { num: 3, label: 'Agri Details' },
-    { num: 4, label: 'Loan Details' },
+    { num: 2, label: 'KYC: Basic' },
+    { num: 3, label: 'KYC: Applicant' },
+    { num: 4, label: 'KYC: Address' },
     { num: 5, label: 'Documents' },
     { num: 6, label: 'Submit' },
   ];
@@ -738,7 +738,7 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
             }}
           />
         )}
-        {currentStep === 2 && !submittedApp && (
+        {(currentStep === 2 || currentStep === 3 || currentStep === 4) && !submittedApp && (
           <View style={styles.cardContainer}>
             <ProfileKycStepsContent
               user={user}
@@ -746,6 +746,8 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
               hideBasicFields={true}
               initialState={step1SavedData?.state || user?.state || user?.kycDetails?.state || ''}
               initialCity={step1SavedData?.city || user?.city || ''}
+              controlledSubStep={currentStep === 2 ? 1 : currentStep === 3 ? 2 : 3}
+              onSubStepChange={(sub) => setCurrentStep((sub + 1) as 2 | 3 | 4)}
               onCancel={() => setCurrentStep(1)}
               onSaveProfile={async (data: ProfileKycFormData) => {
                 if (data.bankName) setPrimaryAgriBank(data.bankName);
@@ -760,7 +762,7 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
                     // continue
                   }
                 }
-                setCurrentStep(3);
+                setCurrentStep(5);
               }}
             />
           </View>
@@ -768,292 +770,15 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
 
 
 
-        {currentStep === 3 && !submittedApp && (
-          <View style={styles.cardContainer}>
-            <View style={styles.stepHeaderRow}>
-              <View style={styles.stepHeaderIconBox}>
-                <MaterialCommunityIcons name="image-filter-hdr" size={22} color="#002e75" />
-              </View>
-              <View style={styles.stepHeaderTextCol}>
-                <Text style={styles.stepHeaderTitle}>Step 3 – Land & Crop Details</Text>
-                <Text style={styles.stepHeaderSubtitle}>Land holding, location, Gat No. & irrigation</Text>
-              </View>
-            </View>
-
-            {/* Land Holding */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Total Agricultural Land Holding <Text style={styles.asterisk}>*</Text></Text>
-              <View style={styles.dropdownPickerBox}>
-                <View style={styles.inputIconBox}>
-                  <MaterialCommunityIcons name="terrain" size={18} color="#64748b" />
-                </View>
-                <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={landHoldingAcres} onChangeText={setLandHoldingAcres} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
-                {landHoldingAcres === 'Custom' && (
-                  <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customLandArea} onChangeText={setCustomLandArea} placeholder="Enter land area (acres)" placeholderTextColor="#94a3b8" />
-                )}
-            </View>
-
-            {/* Village & Taluka */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>
-                Village & Taluka Location <Text style={styles.asterisk}>*</Text>
-              </Text>
-              <View style={styles.inputWrapper}>
-                <View style={styles.inputIconBox}>
-                  <Ionicons name="map-outline" size={20} color="#64748b" />
-                </View>
-                <TextInput
-                  style={styles.textInput}
-                  placeholder="e.g. Village, Taluka / Block"
-                  placeholderTextColor="#94a3b8"
-                  value={talukaVillage}
-                  onChangeText={setTalukaVillage}
-                />
-              </View>
-            </View>
-
-            {/* Gat No. & Survey Number */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Gat Number / Survey Number</Text>
-              <View style={styles.inputWrapper}>
-                <View style={styles.inputIconBox}>
-                  <MaterialCommunityIcons name="numeric" size={20} color="#64748b" />
-                </View>
-                <TextInput
-                  style={styles.textInput}
-                  placeholder="e.g. Gat No. 142/A & 143"
-                  placeholderTextColor="#94a3b8"
-                  value={gatNumber}
-                  onChangeText={setGatNumber}
-                />
-              </View>
-            </View>
-
-            {/* Irrigation & Farming Activity Row */}
-            <View style={styles.rowTwoCols}>
-              <View style={[styles.fieldGroup, { flex: 1, marginRight: 8 }]}>
-                <Text style={styles.fieldLabel}>Irrigation Source</Text>
-                <View style={styles.dropdownPickerBox}>
-                  <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={irrigationSource} onChangeText={setIrrigationSource} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
-                  {irrigationSource === 'Custom' && (
-                    <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customIrrigation} onChangeText={setCustomIrrigation} placeholder="Enter irrigation source" placeholderTextColor="#94a3b8" />
-                  )}
-              </View>
-
-              <View style={[styles.fieldGroup, { flex: 1, marginLeft: 8 }]}>
-                <Text style={styles.fieldLabel}>Farming Activity</Text>
-                <View style={styles.dropdownPickerBox}>
-                  <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={farmingType} onChangeText={setFarmingType} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
-                  {farmingType === 'Custom' && (
-                    <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customFarmingType} onChangeText={setCustomFarmingType} placeholder="Enter farming type" placeholderTextColor="#94a3b8" />
-                  )}
-              </View>
-            </View>
-
-            {/* Major Crops */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Major Cultivated Crops</Text>
-              <View style={styles.inputWrapper}>
-                <View style={styles.inputIconBox}>
-                  <MaterialCommunityIcons name="barley" size={20} color="#64748b" />
-                </View>
-                <TextInput
-                  style={styles.textInput}
-                  placeholder="e.g. Soybean, Cotton, Tur, Sugarcane"
-                  placeholderTextColor="#94a3b8"
-                  value={primaryCrops}
-                  onChangeText={setPrimaryCrops}
-                />
-              </View>
-            </View>
-
-            {/* Existing KCC Card */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Do you hold an active Kisan Credit Card (KCC)?</Text>
-              <View style={styles.segmentRow}>
-                <TouchableOpacity
-                  style={[
-                    styles.segmentButton,
-                    hasKccCard === 'Yes' && styles.segmentButtonActive,
-                  ]}
-                  onPress={() => setHasKccCard('Yes')}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons
-                    name={hasKccCard === 'Yes' ? 'radio-button-on' : 'radio-button-off'}
-                    size={16}
-                    color={hasKccCard === 'Yes' ? '#004aad' : '#94a3b8'}
-                  />
-                  <Text
-                    style={[
-                      styles.segmentButtonText,
-                      hasKccCard === 'Yes' && styles.segmentButtonTextActive,
-                    ]}
-                  >
-                    Yes (Existing KCC)
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[
-                    styles.segmentButton,
-                    hasKccCard === 'No' && styles.segmentButtonActive,
-                  ]}
-                  onPress={() => setHasKccCard('No')}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons
-                    name={hasKccCard === 'No' ? 'radio-button-on' : 'radio-button-off'}
-                    size={16}
-                    color={hasKccCard === 'No' ? '#004aad' : '#94a3b8'}
-                  />
-                  <Text
-                    style={[
-                      styles.segmentButtonText,
-                      hasKccCard === 'No' && styles.segmentButtonTextActive,
-                    ]}
-                  >
-                    No (New Application)
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            {/* Action Buttons */}
-            <View style={styles.dualButtonRow}>
-              <TouchableOpacity
-                style={styles.backStepButton}
-                onPress={() => setCurrentStep(1)}
-                activeOpacity={0.8}
-              >
-                <Ionicons name="arrow-back" size={18} color="#002e75" />
-                <Text style={styles.backStepButtonText}>Back</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.primaryActionButton}
-                onPress={handleStep2Continue}
-                activeOpacity={0.85}
-              >
-                <Text style={styles.primaryActionButtonText}>Continue to Loan Details</Text>
-                <Ionicons name="arrow-forward" size={18} color="#002e75" />
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
-
-        {/* ---------------- STEP 3: Loan Purpose & Credit Details ---------------- */}
-        {currentStep === 4 && !submittedApp && (
-          <View style={styles.cardContainer}>
-            <View style={styles.stepHeaderRow}>
-              <View style={styles.stepHeaderIconBox}>
-                <MaterialCommunityIcons name="cash-multiple" size={22} color="#002e75" />
-              </View>
-              <View style={styles.stepHeaderTextCol}>
-                <Text style={styles.stepHeaderTitle}>Step 4 – Agriculture Credit Scheme</Text>
-                <Text style={styles.stepHeaderSubtitle}>Select credit scheme, loan quantum & bank</Text>
-              </View>
-            </View>
-
-            {/* Agri Scheme Type */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Agricultural Loan Scheme <Text style={styles.asterisk}>*</Text></Text>
-              <View style={styles.dropdownPickerBox}>
-                <View style={styles.inputIconBox}>
-                  <MaterialCommunityIcons name="seed-outline" size={18} color="#64748b" />
-                </View>
-                <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={agriLoanType} onChangeText={setAgriLoanType} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
-                {agriLoanType === 'Custom' && (
-                  <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customAgriLoanType} onChangeText={setCustomAgriLoanType} placeholder="Enter agri loan type" placeholderTextColor="#94a3b8" />
-                )}
-            </View>
-
-            {/* Required Loan Amount */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>
-                Required Loan Amount <Text style={styles.asterisk}>*</Text>
-              </Text>
-              <View style={styles.dropdownPickerBox}>
-                <View style={styles.inputIconBox}>
-                  <MaterialCommunityIcons name="currency-inr" size={20} color="#64748b" />
-                </View>
-                <TextInput style={[styles.dropdownPickerTextHighlight, { flex: 1 }]} value={requiredLoanAmount} onChangeText={setRequiredLoanAmount} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
-                {requiredLoanAmount === 'Custom' && (
-                  <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customLoanAmount} onChangeText={(t) => setCustomLoanAmount(t.replace(/\D/g, ''))} placeholder="Enter custom loan amount (₹)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
-                )}
-            </View>
-
-            {/* Tenure & Repayment Row */}
-            <View style={styles.rowTwoCols}>
-              <View style={[styles.fieldGroup, { flex: 1, marginRight: 8 }]}>
-                <Text style={styles.fieldLabel}>Loan Tenure</Text>
-                <View style={styles.dropdownPickerBox}>
-                  <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={loanTenure} onChangeText={setLoanTenure} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
-                  {loanTenure === 'Custom' && (
-                    <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customTenure} onChangeText={(t) => setCustomTenure(t.replace(/\D/g, '').slice(0, 3))} placeholder="Tenure (months)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
-                  )}
-              </View>
-
-              <View style={[styles.fieldGroup, { flex: 1, marginLeft: 8 }]}>
-                <Text style={styles.fieldLabel}>Repayment Pattern</Text>
-                <View style={styles.dropdownPickerBox}>
-                  <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={repaymentPattern} onChangeText={setRepaymentPattern} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
-                  {repaymentPattern === 'Custom' && (
-                    <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customRepayment} onChangeText={setCustomRepayment} placeholder="Enter repayment mode" placeholderTextColor="#94a3b8" />
-                  )}
-              </View>
-            </View>
-
-            {/* Preferred Bank */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Preferred Agricultural Bank</Text>
-              <View style={styles.dropdownPickerBox}>
-                <View style={styles.inputIconBox}>
-                  {primaryAgriBank ? (
-                    <BankLogo bank={primaryAgriBank} width={22} height={22} />
-                  ) : (
-                    <MaterialCommunityIcons name="bank" size={18} color="#64748b" />
-                  )}
-                </View>
-                <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={primaryAgriBank} onChangeText={setPrimaryAgriBank} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
-                {primaryAgriBank === 'Custom' && (
-                  <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customBank} onChangeText={setCustomBank} placeholder="Enter bank name" placeholderTextColor="#94a3b8" />
-                )}
-            </View>
-
-            {/* Action Buttons */}
-            <View style={styles.dualButtonRow}>
-              <TouchableOpacity
-                style={styles.backStepButton}
-                onPress={() => setCurrentStep(3)}
-                activeOpacity={0.8}
-              >
-                <Ionicons name="arrow-back" size={18} color="#002e75" />
-                <Text style={styles.backStepButtonText}>Back</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.primaryActionButton}
-                onPress={handleStep3Continue}
-                activeOpacity={0.85}
-              >
-                <Text style={styles.primaryActionButtonText}>Continue to Documents</Text>
-                <Ionicons name="arrow-forward" size={18} color="#002e75" />
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
-
-        {/* ---------------- STEP 4: Documents Section (Exact Reference Layout) ---------------- */}
         {currentStep === 5 && !submittedApp && (
           <View style={styles.cardContainer}>
-            {/* Header: Step 5 – Upload Documents */}
+            {/* Header: Step 5 â€“ Upload Documents */}
             <View style={styles.step4BannerHeader}>
               <View style={styles.step4UploadIconBox}>
                 <Feather name="upload" size={26} color="#000000" />
               </View>
               <View style={styles.step4BannerTextCol}>
-                <Text style={styles.step4BannerTitle}>Step 5 – Upload Documents</Text>
+                <Text style={styles.step4BannerTitle}>Step 5 â€“ Upload Documents</Text>
                 <Text style={styles.step4BannerSubtitle}>
                   Upload clear and valid land ownership records for faster loan approval
                 </Text>
@@ -1216,7 +941,7 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
                 onPress={handleStep4Continue}
                 activeOpacity={0.85}
               >
-                <Text style={styles.primaryActionButtonText}>Submit Application</Text>
+                <Text style={styles.primaryActionButtonText}>Continue to Submit</Text>
                 <Ionicons name="arrow-forward" size={18} color="#000000" />
               </TouchableOpacity>
             </View>
@@ -1231,7 +956,7 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
                 <MaterialCommunityIcons name="file-document-edit-outline" size={24} color="#002e75" />
               </View>
               <View style={styles.stepHeaderTextCol}>
-                <Text style={styles.stepHeaderTitle}>Step 5 – Submit Application</Text>
+                <Text style={styles.stepHeaderTitle}>Step 5 â€“ Submit Application</Text>
                 <Text style={styles.stepHeaderSubtitle}>
                   Please review your land details and submit your agriculture loan application.
                 </Text>
@@ -1475,7 +1200,7 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
                   <ActivityIndicator size="small" color="#002e75" />
                 ) : (
                   <>
-                    <Text style={styles.submitBigButtonText}>Submit Application</Text>
+                    <Text style={styles.submitBigButtonText}>Continue to Submit</Text>
                     <Ionicons name="arrow-forward" size={18} color="#002e75" />
                   </>
                 )}

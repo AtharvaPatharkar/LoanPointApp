@@ -138,6 +138,8 @@ interface ProfileKycStepsContentProps {
   hideBasicFields?: boolean;
   initialState?: string;
   initialCity?: string;
+  controlledSubStep?: 1 | 2 | 3;
+  onSubStepChange?: (subStep: 1 | 2 | 3) => void;
 }
 
 export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
@@ -148,8 +150,15 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
   hideBasicFields = false,
   initialState = '',
   initialCity = '',
+  controlledSubStep,
+  onSubStepChange,
 }) => {
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [internalStep, setInternalStep] = useState<1 | 2 | 3>(controlledSubStep ?? 1);
+  const step = controlledSubStep ?? internalStep;
+  const setStep = (next: 1 | 2 | 3) => {
+    setInternalStep(next);
+    onSubStepChange?.(next);
+  };
   const parseKycDetails = (raw: unknown): Record<string, any> => {
     if (!raw) return {};
     if (typeof raw === 'string') {

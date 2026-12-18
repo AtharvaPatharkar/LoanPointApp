@@ -170,7 +170,7 @@ Contact Support: +91 95455 55999
             <Text style={[styles.gridValue, { flexShrink: 1, textAlign: 'right' }]}>
               {currentApp.tenureYears
                 ? currentApp.tenureYears
-                : currentApp.tenureMonths
+                : currentApp.tenureMonths && currentApp.tenureMonths > 0
                 ? `${Math.round(currentApp.tenureMonths / 12)} Years`
                 : '—'}
             </Text>

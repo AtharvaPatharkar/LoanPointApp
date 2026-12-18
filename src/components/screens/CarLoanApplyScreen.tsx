@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import {
   StyleSheet,
   View,
@@ -78,7 +78,7 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
       setExistingPastApp(past);
       const parsedPurpose = parseApplicationPurposeData(past.remarks || (past as any).purpose);
       if (!requiredLoanAmount && past.requestedAmount) {
-        setRequiredLoanAmount(`₹${past.requestedAmount.toLocaleString('en-IN')}`);
+        setRequiredLoanAmount(`â‚¹${past.requestedAmount.toLocaleString('en-IN')}`);
       }
       if (!loanTenure && past.tenureMonths) {
         setLoanTenure(`${past.tenureMonths} Months`);
@@ -375,45 +375,45 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
   ];
 
   const carPrices = [
-    '₹5,00,000 - ₹8,00,000',
-    '₹8,00,000 - ₹12,00,000',
-    '₹12,00,000 - ₹18,00,000',
-    '₹18,00,000 - ₹25,00,000',
-    '₹25,00,000 - ₹40,00,000',
-    'Above ₹40,00,000',
+    'â‚¹5,00,000 - â‚¹8,00,000',
+    'â‚¹8,00,000 - â‚¹12,00,000',
+    'â‚¹12,00,000 - â‚¹18,00,000',
+    'â‚¹18,00,000 - â‚¹25,00,000',
+    'â‚¹25,00,000 - â‚¹40,00,000',
+    'Above â‚¹40,00,000',
   ];
 
   const incomeRanges = [
-    '₹25,000 - ₹40,000',
-    '₹40,000 - ₹60,000',
-    '₹60,000 - ₹1,00,000',
-    '₹1,00,000 - ₹1,50,000',
-    'Above ₹1,50,000',
+    'â‚¹25,000 - â‚¹40,000',
+    'â‚¹40,000 - â‚¹60,000',
+    'â‚¹60,000 - â‚¹1,00,000',
+    'â‚¹1,00,000 - â‚¹1,50,000',
+    'Above â‚¹1,50,000',
     'Custom',
   ];
 
   const downPaymentOptions = [
-    '₹50,000',
-    '₹1,00,000',
-    '₹2,00,000',
-    '₹3,00,000',
-    '₹5,00,000',
+    'â‚¹50,000',
+    'â‚¹1,00,000',
+    'â‚¹2,00,000',
+    'â‚¹3,00,000',
+    'â‚¹5,00,000',
     '10% Down Payment',
     '20% Down Payment',
     'Custom',
   ];
 
   const amountOptions = [
-    '₹3,00,000',
-    '₹5,00,000',
-    '₹7,50,000',
-    '₹10,00,000',
-    '₹13,00,000',
-    '₹15,00,000',
-    '₹20,00,000',
-    '₹25,00,000',
-    '₹35,00,000',
-    '₹50,00,000',
+    'â‚¹3,00,000',
+    'â‚¹5,00,000',
+    'â‚¹7,50,000',
+    'â‚¹10,00,000',
+    'â‚¹13,00,000',
+    'â‚¹15,00,000',
+    'â‚¹20,00,000',
+    'â‚¹25,00,000',
+    'â‚¹35,00,000',
+    'â‚¹50,00,000',
     'Custom',
   ];
 
@@ -548,7 +548,7 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
         applicantName: fullName.trim(),
         mobile: cleanMobile,
         requestedAmount: numericAmount,
-        tenureMonths: tenureMonths,
+        tenureMonths: undefined,
         monthlyIncome: user?.monthlyIncome && user.monthlyIncome > 0 ? user.monthlyIncome : (() => { throw new Error('Please complete your Monthly Income in Step 2 (User KYC) before submitting.'); })(),
         employmentType: employmentType,
         city: city.trim(),
@@ -594,9 +594,9 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
 
   const stepsList = [
     { num: 1, label: 'Basic Details' },
-    { num: 2, label: 'User KYC' },
-    { num: 3, label: 'Car Details' },
-    { num: 4, label: 'Financials' },
+    { num: 2, label: 'KYC: Basic' },
+    { num: 3, label: 'KYC: Applicant' },
+    { num: 4, label: 'KYC: Address' },
     { num: 5, label: 'Documents' },
     { num: 6, label: 'Submit' },
   ];
@@ -748,7 +748,7 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
             }}
           />
         )}
-        {currentStep === 2 && !submittedApp && (
+        {(currentStep === 2 || currentStep === 3 || currentStep === 4) && !submittedApp && (
           <View style={styles.formCard}>
             <ProfileKycStepsContent
               user={user}
@@ -756,6 +756,8 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
               hideBasicFields={true}
               initialState={step1SavedData?.state || user?.state || user?.kycDetails?.state || ''}
               initialCity={step1SavedData?.city || user?.city || ''}
+              controlledSubStep={currentStep === 2 ? 1 : currentStep === 3 ? 2 : 3}
+              onSubStepChange={(sub) => setCurrentStep((sub + 1) as 2 | 3 | 4)}
               onCancel={() => setCurrentStep(1)}
               onSaveProfile={async (data: ProfileKycFormData) => {
                 setEmploymentType(data.employmentType === 'Self Employed' ? 'Self-Employed' : 'Salaried');
@@ -774,7 +776,7 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
                     // continue
                   }
                 }
-                setCurrentStep(3);
+                setCurrentStep(5);
               }}
             />
           </View>
@@ -782,387 +784,15 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
 
 
 
-        {currentStep === 3 && !submittedApp && (
-          <View style={styles.cardContainer}>
-            <View style={styles.stepHeaderRow}>
-              <View style={styles.stepHeaderIconBox}>
-                <Ionicons name="car-sport" size={22} color="#002e75" />
-              </View>
-              <View style={styles.stepHeaderTextCol}>
-                <Text style={styles.stepHeaderTitle}>Step 3 – Car Details</Text>
-                <Text style={styles.stepHeaderSubtitle}>Vehicle specifications & dealer quotation</Text>
-              </View>
-            </View>
-
-            {/* Car Condition: New vs Used */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Car Purchase Type <Text style={styles.asterisk}>*</Text></Text>
-              <View style={styles.segmentRow}>
-                <TouchableOpacity
-                  style={[
-                    styles.segmentButton,
-                    carCondition === 'New' && styles.segmentButtonActive,
-                  ]}
-                  onPress={() => setCarCondition('New')}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons
-                    name={carCondition === 'New' ? 'radio-button-on' : 'radio-button-off'}
-                    size={16}
-                    color={carCondition === 'New' ? '#004aad' : '#94a3b8'}
-                  />
-                  <Text
-                    style={[
-                      styles.segmentButtonText,
-                      carCondition === 'New' && styles.segmentButtonTextActive,
-                    ]}
-                  >
-                    Brand New Car
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[
-                    styles.segmentButton,
-                    carCondition === 'Used / Pre-Owned' && styles.segmentButtonActive,
-                  ]}
-                  onPress={() => setCarCondition('Used / Pre-Owned')}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons
-                    name={carCondition === 'Used / Pre-Owned' ? 'radio-button-on' : 'radio-button-off'}
-                    size={16}
-                    color={carCondition === 'Used / Pre-Owned' ? '#004aad' : '#94a3b8'}
-                  />
-                  <Text
-                    style={[
-                      styles.segmentButtonText,
-                      carCondition === 'Used / Pre-Owned' && styles.segmentButtonTextActive,
-                    ]}
-                  >
-                    Used / Pre-Owned
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            {/* Car Make & Model */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>
-                Car Make, Model & Variant <Text style={styles.asterisk}>*</Text>
-              </Text>
-
-              {/* Popular Car Model Frames */}
-              <View style={styles.carModelChipsRow}>
-                {popularCarModels.map((model) => {
-                  const isSelected =
-                    model === 'Other'
-                      ? carMakeModel !== '' && !popularCarModels.filter((m) => m !== 'Other').includes(carMakeModel)
-                      : carMakeModel === model;
-
-                  return (
-                    <TouchableOpacity
-                      key={model}
-                      style={[styles.carModelChip, isSelected && styles.carModelChipActive]}
-                      onPress={() => {
-                        if (model === 'Other') {
-                          if (popularCarModels.includes(carMakeModel)) {
-                            setCarMakeModel('');
-                          }
-                        } else {
-                          setCarMakeModel(model);
-                        }
-                      }}
-                      activeOpacity={0.75}
-                    >
-                      <Text
-                        style={[styles.carModelChipText, isSelected && styles.carModelChipTextActive]}
-                        numberOfLines={1}
-                      >
-                        {model}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-
-              <View style={styles.inputWrapper}>
-                <View style={styles.inputIconBox}>
-                  <MaterialCommunityIcons name="car-info" size={20} color="#64748b" />
-                </View>
-                <TextInput
-                  style={styles.textInput}
-                  placeholder={carMakeModel ? carMakeModel : "e.g. Maruti Suzuki Brezza ZXi / Hyundai Creta SX"}
-                  placeholderTextColor="#94a3b8"
-                  value={carMakeModel}
-                  onChangeText={setCarMakeModel}
-                />
-              </View>
-            </View>
-
-            {/* Fuel Type & Year */}
-            <View style={styles.rowTwoCols}>
-              <View style={[styles.fieldGroup, { flex: 1, marginRight: 8 }]}>
-                <Text style={styles.fieldLabel}>Fuel Type <Text style={styles.asterisk}>*</Text></Text>
-                <View style={styles.dropdownPickerBox}>
-                  <View style={styles.inputIconBox}>
-                    <MaterialCommunityIcons name="gas-station-outline" size={18} color="#64748b" />
-                  </View>
-                  <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={fuelType} onChangeText={setFuelType} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
-                  {fuelType === 'Custom' && (
-                    <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customFuel} onChangeText={setCustomFuel} placeholder="Enter fuel type" placeholderTextColor="#94a3b8" />
-                  )}
-              </View>
-
-              <View style={[styles.fieldGroup, { flex: 1, marginLeft: 8 }]}>
-                <Text style={styles.fieldLabel}>Year of Make</Text>
-                <View style={styles.inputWrapper}>
-                  <View style={styles.inputIconBox}>
-                    <Ionicons name="calendar-outline" size={18} color="#64748b" />
-                  </View>
-                  <TextInput
-                    style={styles.textInput}
-                    placeholder="2026"
-                    placeholderTextColor="#94a3b8"
-                    keyboardType="numeric"
-                    maxLength={4}
-                    value={manufacturingYear}
-                    onChangeText={setManufacturingYear}
-                  />
-                </View>
-              </View>
-            </View>
-
-            {/* Estimated On-Road Price */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>
-                Estimated On-Road Price / Valuation <Text style={styles.asterisk}>*</Text>
-              </Text>
-              <View style={styles.inputWrapper}>
-                <View style={styles.inputIconBox}>
-                  <MaterialCommunityIcons name="tag-outline" size={20} color="#64748b" />
-                </View>
-                <TextInput
-                  style={styles.textInput}
-                  placeholder="e.g. ₹15,50,000"
-                  placeholderTextColor="#94a3b8"
-                  value={onRoadPrice}
-                  onChangeText={setOnRoadPrice}
-                />
-              </View>
-            </View>
-
-            {/* Authorized Dealer / Seller */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Dealership / Showroom / Seller Name</Text>
-              <View style={styles.inputWrapper}>
-                <View style={styles.inputIconBox}>
-                  <MaterialCommunityIcons name="store-marker-outline" size={20} color="#64748b" />
-                </View>
-                <TextInput
-                  style={styles.textInput}
-                  placeholder="Enter car dealership name"
-                  placeholderTextColor="#94a3b8"
-                  value={carDealerOrSeller}
-                  onChangeText={setCarDealerOrSeller}
-                />
-              </View>
-            </View>
-
-            {/* Action Buttons */}
-            <View style={styles.dualButtonRow}>
-              <TouchableOpacity
-                style={styles.backStepButton}
-                onPress={() => setCurrentStep(1)}
-                activeOpacity={0.8}
-              >
-                <Ionicons name="arrow-back" size={18} color="#002e75" />
-                <Text style={styles.backStepButtonText}>Back</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.primaryActionButton}
-                onPress={handleStep2Continue}
-                activeOpacity={0.85}
-              >
-                <Text style={styles.primaryActionButtonText}>Continue to Financials</Text>
-                <Ionicons name="arrow-forward" size={18} color="#002e75" />
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
-
-        {/* ---------------- STEP 4: Financial & Financing Details ---------------- */}
-        {currentStep === 4 && !submittedApp && (
-          <View style={styles.cardContainer}>
-            <View style={styles.stepHeaderRow}>
-              <View style={styles.stepHeaderIconBox}>
-                <MaterialCommunityIcons name="calculator-variant" size={22} color="#002e75" />
-              </View>
-              <View style={styles.stepHeaderTextCol}>
-                <Text style={styles.stepHeaderTitle}>Step 4 – Income & Loan Details</Text>
-                <Text style={styles.stepHeaderSubtitle}>Set down payment, required loan & tenure</Text>
-              </View>
-            </View>
-
-            {/* Employment Type */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Employment Type <Text style={styles.asterisk}>*</Text></Text>
-              <View style={styles.segmentRow}>
-                <TouchableOpacity
-                  style={[
-                    styles.segmentButton,
-                    employmentType === 'Salaried' && styles.segmentButtonActive,
-                  ]}
-                  onPress={() => setEmploymentType('Salaried')}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons
-                    name={employmentType === 'Salaried' ? 'radio-button-on' : 'radio-button-off'}
-                    size={16}
-                    color={employmentType === 'Salaried' ? '#004aad' : '#94a3b8'}
-                  />
-                  <Text
-                    style={[
-                      styles.segmentButtonText,
-                      employmentType === 'Salaried' && styles.segmentButtonTextActive,
-                    ]}
-                  >
-                    Salaried Employee
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[
-                    styles.segmentButton,
-                    employmentType === 'Self-Employed' && styles.segmentButtonActive,
-                  ]}
-                  onPress={() => setEmploymentType('Self-Employed')}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons
-                    name={employmentType === 'Self-Employed' ? 'radio-button-on' : 'radio-button-off'}
-                    size={16}
-                    color={employmentType === 'Self-Employed' ? '#004aad' : '#94a3b8'}
-                  />
-                  <Text
-                    style={[
-                      styles.segmentButtonText,
-                      employmentType === 'Self-Employed' && styles.segmentButtonTextActive,
-                    ]}
-                  >
-                    Self-Employed / Business
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            {/* Down Payment */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Down Payment <Text style={styles.asterisk}>*</Text></Text>
-              <View style={styles.dropdownPickerBox}>
-                <View style={styles.inputIconBox}>
-                  <MaterialCommunityIcons name="cash-fast" size={18} color="#64748b" />
-                </View>
-                <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={downPayment} onChangeText={setDownPayment} placeholder="Enter value" placeholderTextColor="#94a3b8" />
-              </View>
-              {downPayment === 'Custom' && (
-                <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customDownPayment} onChangeText={(t) => setCustomDownPayment(t.replace(/\D/g, ''))} placeholder="Down payment (₹)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
-              )}
-            </View>
-
-            {/* Required Loan Amount */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>
-                Required Car Loan Amount <Text style={styles.asterisk}>*</Text>
-              </Text>
-              <View style={styles.dropdownPickerBox}>
-                <View style={styles.inputIconBox}>
-                  <MaterialCommunityIcons name="currency-inr" size={20} color="#64748b" />
-                </View>
-                <TextInput style={[styles.dropdownPickerTextHighlight, { flex: 1 }]} value={requiredLoanAmount} onChangeText={setRequiredLoanAmount} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
-                {requiredLoanAmount === 'Custom' && (
-                  <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customLoanAmount} onChangeText={(t) => setCustomLoanAmount(t.replace(/\D/g, ''))} placeholder="Enter custom loan amount (₹)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
-                )}
-            </View>
-
-            {/* Tenure & Salary Bank Row */}
-            <View style={styles.rowTwoCols}>
-              <View style={[styles.fieldGroup, { flex: 1, marginRight: 8 }]}>
-                <Text style={styles.fieldLabel}>Repayment Tenure <Text style={styles.asterisk}>*</Text></Text>
-                <View style={styles.dropdownPickerBox}>
-                  <View style={styles.inputIconBox}>
-                    <Ionicons name="calendar-outline" size={18} color="#64748b" />
-                  </View>
-                  <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={loanTenure} onChangeText={setLoanTenure} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
-                  {loanTenure === 'Custom' && (
-                    <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customTenure} onChangeText={(t) => setCustomTenure(t.replace(/\D/g, '').slice(0, 3))} placeholder="Tenure (months)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
-                  )}
-              </View>
-
-              <View style={[styles.fieldGroup, { flex: 1, marginLeft: 8 }]}>
-                <Text style={styles.fieldLabel}>Salary / Main Bank</Text>
-                <View style={styles.dropdownPickerBox}>
-                  <View style={styles.inputIconBox}>
-                    {salaryBank ? (
-                      <BankLogo bank={salaryBank} width={20} height={20} />
-                    ) : (
-                      <MaterialCommunityIcons name="bank-outline" size={18} color="#64748b" />
-                    )}
-                  </View>
-                  <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={salaryBank} onChangeText={setSalaryBank} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
-                  {salaryBank === 'Custom' && (
-                    <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customBank} onChangeText={setCustomBank} placeholder="Enter bank name" placeholderTextColor="#94a3b8" />
-                  )}
-              </View>
-            </View>
-
-            {/* CIBIL Score */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Estimated CIBIL Score</Text>
-              <View style={styles.dropdownPickerBox}>
-                <View style={styles.inputIconBox}>
-                  <MaterialCommunityIcons name="gauge" size={18} color="#64748b" />
-                </View>
-                <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={cibilScoreRange} onChangeText={setCibilScoreRange} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
-                {cibilScoreRange === 'Custom' && (
-                  <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customCibilScore} onChangeText={(t) => setCustomCibilScore(t.replace(/\D/g, '').slice(0, 3))} placeholder="Score (300-900)" placeholderTextColor="#94a3b8" keyboardType="numeric" maxLength={3} />
-                )}
-            </View>
-
-            {/* Action Buttons */}
-            <View style={styles.dualButtonRow}>
-              <TouchableOpacity
-                style={styles.backStepButton}
-                onPress={() => setCurrentStep(3)}
-                activeOpacity={0.8}
-              >
-                <Ionicons name="arrow-back" size={18} color="#002e75" />
-                <Text style={styles.backStepButtonText}>Back</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.primaryActionButton}
-                onPress={handleStep3Continue}
-                activeOpacity={0.85}
-              >
-                <Text style={styles.primaryActionButtonText}>Continue to Documents</Text>
-                <Ionicons name="arrow-forward" size={18} color="#002e75" />
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
-
-        {/* ---------------- STEP 5: Documents Section (Exact Reference Layout) ---------------- */}
         {currentStep === 5 && !submittedApp && (
           <View style={styles.cardContainer}>
-            {/* Header: Step 4 – Upload Documents */}
+            {/* Header: Step 4 â€“ Upload Documents */}
             <View style={styles.step4BannerHeader}>
               <View style={styles.step4UploadIconBox}>
                 <Feather name="upload" size={26} color="#000000" />
               </View>
               <View style={styles.step4BannerTextCol}>
-                <Text style={styles.step4BannerTitle}>Step 5 – Upload Documents</Text>
+                <Text style={styles.step4BannerTitle}>Step 5 â€“ Upload Documents</Text>
                 <Text style={styles.step4BannerSubtitle}>
                   Upload clear and valid car loan documents for faster loan approval
                 </Text>
@@ -1323,7 +953,7 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
                 onPress={handleStep4Continue}
                 activeOpacity={0.85}
               >
-                <Text style={styles.primaryActionButtonText}>Submit Application</Text>
+                <Text style={styles.primaryActionButtonText}>Continue to Submit</Text>
                 <Ionicons name="arrow-forward" size={18} color="#000000" />
               </TouchableOpacity>
             </View>
@@ -1338,7 +968,7 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
                 <MaterialCommunityIcons name="file-document-edit-outline" size={24} color="#002e75" />
               </View>
               <View style={styles.stepHeaderTextCol}>
-                <Text style={styles.stepHeaderTitle}>Step 6 – Submit Application</Text>
+                <Text style={styles.stepHeaderTitle}>Step 6 â€“ Submit Application</Text>
                 <Text style={styles.stepHeaderSubtitle}>
                   Please review your details and submit your car loan application.
                 </Text>
@@ -1582,7 +1212,7 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
                   <ActivityIndicator size="small" color="#002e75" />
                 ) : (
                   <>
-                    <Text style={styles.submitBigButtonText}>Submit Application</Text>
+                    <Text style={styles.submitBigButtonText}>Continue to Submit</Text>
                     <Ionicons name="arrow-forward" size={18} color="#002e75" />
                   </>
                 )}

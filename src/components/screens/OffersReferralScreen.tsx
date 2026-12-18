@@ -1340,6 +1340,30 @@ export const OffersReferralScreen: React.FC<OffersReferralScreenProps> = ({
           />
         </View>
 
+        {/* Referral & Earnings Summary Strip below Banner */}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', width: '100%', marginBottom: 12, backgroundColor: '#ffffff', paddingHorizontal: 14, paddingVertical: 14, borderTopWidth: 1, borderBottomWidth: 1, borderColor: '#e2e8f0', gap: 8 }}>
+          <View style={{ minWidth: '18%', alignItems: 'center', flex: 1 }}>
+            <Text style={{ fontSize: 16, fontWeight: '800', color: '#0f172a' }}>{statsTotalReferrals}</Text>
+            <Text style={{ fontSize: 10, color: '#64748b', textAlign: 'center', marginTop: 2 }}>Total Referrals</Text>
+          </View>
+          <View style={{ minWidth: '18%', alignItems: 'center', flex: 1 }}>
+            <Text style={{ fontSize: 16, fontWeight: '800', color: '#0284c7' }}>{statsApplicationsLogin}</Text>
+            <Text style={{ fontSize: 10, color: '#64748b', textAlign: 'center', marginTop: 2 }}>Apps Login</Text>
+          </View>
+          <View style={{ minWidth: '18%', alignItems: 'center', flex: 1 }}>
+            <Text style={{ fontSize: 16, fontWeight: '800', color: '#7c3aed' }}>{statsLoansApproved}</Text>
+            <Text style={{ fontSize: 10, color: '#64748b', textAlign: 'center', marginTop: 2 }}>Loans Approved</Text>
+          </View>
+          <View style={{ minWidth: '18%', alignItems: 'center', flex: 1 }}>
+            <Text style={{ fontSize: 16, fontWeight: '800', color: '#059669' }}>{statsLoansDisbursed}</Text>
+            <Text style={{ fontSize: 10, color: '#64748b', textAlign: 'center', marginTop: 2 }}>Loans Disbursed</Text>
+          </View>
+          <View style={{ minWidth: '22%', alignItems: 'center', flex: 1 }}>
+            <Text style={{ fontSize: 16, fontWeight: '800', color: '#b45309' }}>{statsTotalEarnings}</Text>
+            <Text style={{ fontSize: 10, color: '#64748b', textAlign: 'center', marginTop: 2 }}>Total Earnings</Text>
+          </View>
+        </View>
+
         {/* Recurring Income Highlight Badge */}
         <View style={styles.recurringBanner}>
           <View style={styles.recurringPulseIcon}>

@@ -66,7 +66,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
   onCancel,
 }) => {
   // Current step state: 1: Basic Details, 2: Employment, 3: Loan Details, 4: Documents, 5: Submit
-  const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5>(1);
+  const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5 | 6>(1);
   const [step1SavedData, setStep1SavedData] = useState<LoanStep1Data | null>(null);
 
   // Check previous application for this loan type
@@ -86,8 +86,8 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
         setSalaryBankAccount(past.bankName || parsedPurpose['bank']);
       }
       if (!loanAmount && past.requestedAmount) {
-        setLoanAmount(`₹${past.requestedAmount.toLocaleString('en-IN')}`);
-        setDetailedLoanAmount(`₹${past.requestedAmount.toLocaleString('en-IN')}`);
+        setLoanAmount(`â‚¹${past.requestedAmount.toLocaleString('en-IN')}`);
+        setDetailedLoanAmount(`â‚¹${past.requestedAmount.toLocaleString('en-IN')}`);
       }
       if (!loanTenure && past.tenureMonths) {
         setLoanTenure(`${past.tenureMonths} Months`);
@@ -369,29 +369,29 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
 
   // Options for Dropdowns
   const incomeRanges = [
-    '₹15,000 - ₹25,000',
-    '₹25,000 - ₹50,000',
-    '₹50,000 - ₹75,000',
-    '₹75,000 - ₹1,00,000',
-    '₹1,20,000',
-    '₹1,00,000 - ₹1,50,000',
-    'Above ₹1,50,000',
+    'â‚¹15,000 - â‚¹25,000',
+    'â‚¹25,000 - â‚¹50,000',
+    'â‚¹50,000 - â‚¹75,000',
+    'â‚¹75,000 - â‚¹1,00,000',
+    'â‚¹1,20,000',
+    'â‚¹1,00,000 - â‚¹1,50,000',
+    'Above â‚¹1,50,000',
   ];
 
   const amountOptions = [
-    '₹50,000',
-    '₹1,00,000',
-    '₹2,00,000',
-    '₹3,00,000',
-    '₹5,00,000',
-    '₹7,50,000',
-    '₹10,00,000',
-    '₹15,00,000',
-    '₹20,00,000',
-    '₹25,00,000',
-    '₹30,00,000',
-    '₹40,00,000',
-    '₹50,00,000',
+    'â‚¹50,000',
+    'â‚¹1,00,000',
+    'â‚¹2,00,000',
+    'â‚¹3,00,000',
+    'â‚¹5,00,000',
+    'â‚¹7,50,000',
+    'â‚¹10,00,000',
+    'â‚¹15,00,000',
+    'â‚¹20,00,000',
+    'â‚¹25,00,000',
+    'â‚¹30,00,000',
+    'â‚¹40,00,000',
+    'â‚¹50,00,000',
     'Custom',
   ];
 
@@ -459,11 +459,11 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
 
   const existingEmiOptions = [
     'No Existing EMI',
-    'Below ₹5,000 / month',
-    '₹5,000 - ₹10,000 / month',
-    '₹10,000 - ₹20,000 / month',
-    '₹20,000 - ₹50,000 / month',
-    'Above ₹50,000 / month',
+    'Below â‚¹5,000 / month',
+    'â‚¹5,000 - â‚¹10,000 / month',
+    'â‚¹10,000 - â‚¹20,000 / month',
+    'â‚¹20,000 - â‚¹50,000 / month',
+    'Above â‚¹50,000 / month',
     'Custom',
   ];
 
@@ -664,7 +664,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
       photograph: isUserDocUploaded(user, 'passport_photo', ['photo', 'passport']),
     });
 
-    setCurrentStep(3);
+    setCurrentStep(6);
   };
 
   // Step 5 Final Submit Handler
@@ -694,7 +694,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
         applicantName: fullName.trim(),
         mobile: cleanMobile,
         requestedAmount: numericAmount,
-        tenureMonths: tenureMonths,
+        tenureMonths: undefined,
         monthlyIncome: numericSalary,
         employmentType: employmentType,
         city: city.trim(),
@@ -744,10 +744,11 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
 
   const stepsList = [
     { num: 1, label: 'Basic Details' },
-    { num: 2, label: 'User KYC' },
-    { num: 3, label: 'Loan Details' },
-    { num: 4, label: 'Documents' },
-    { num: 5, label: 'Submit' },
+    { num: 2, label: 'KYC: Basic' },
+    { num: 3, label: 'KYC: Applicant' },
+    { num: 4, label: 'KYC: Address' },
+    { num: 5, label: 'Documents' },
+    { num: 6, label: 'Submit' },
   ];
 
   return (
@@ -761,7 +762,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
               onCancel();
             } else if (currentStep > 1) {
               setFormError(null);
-              setCurrentStep((prev) => (prev - 1) as 1 | 2 | 3 | 4 | 5);
+              setCurrentStep((prev) => (prev - 1) as 1 | 2 | 3 | 4 | 5 | 6);
             } else {
               onCancel();
             }
@@ -887,7 +888,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
             />
           )}
 
-          {currentStep === 2 && (
+          {(currentStep === 2 || currentStep === 3 || currentStep === 4) && (
             <View style={styles.formCard}>
               <ProfileKycStepsContent
                 user={user}
@@ -895,6 +896,8 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                 hideBasicFields={true}
                 initialState={step1SavedData?.state || user?.kycDetails?.state || ''}
                 initialCity={step1SavedData?.city || city || ''}
+                controlledSubStep={currentStep === 2 ? 1 : currentStep === 3 ? 2 : 3}
+                onSubStepChange={(sub) => setCurrentStep((sub + 1) as 2 | 3 | 4)}
                 onCancel={() => setCurrentStep(1)}
                 onSaveProfile={async (data: ProfileKycFormData) => {
                   setEmploymentType(data.employmentType === 'Self Employed' ? 'Self-Employed' : 'Salaried');
@@ -920,191 +923,22 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                       // continue
                     }
                   }
-                  setCurrentStep(3);
+                  setCurrentStep(5);
                 }}
               />
             </View>
           )}
 
 
-          {currentStep === 3 && (
-            <>
-              <View style={styles.formCard}>
-                <View style={styles.reqHeaderRow}>
-                  <View style={styles.reqIconWrap}>
-                    <MaterialCommunityIcons name="calculator-variant" size={22} color="#f59e0b" />
-                  </View>
-                  <Text style={styles.reqTitle}>Step 3 – Loan Details</Text>
-                </View>
-
-                <View style={styles.inputGroup}>
-                  <View style={styles.inputIconCol}>
-                    <MaterialCommunityIcons name="calendar-clock" size={24} color="#0f172a" />
-                  </View>
-                  <View style={styles.inputRightCol}>
-                    <Text style={styles.fieldLabel}>
-                      Preferred Loan Tenure <Text style={styles.requiredStar}>*</Text>
-                    </Text>
-                    <View style={styles.dropdownBox}>
-                      <TextInput
-                        style={[styles.dropdownText, { flex: 1 }]}
-                        value={detailedTenure}
-                        onChangeText={setDetailedTenure}
-                        placeholder="Enter tenure (e.g., 36 Months)"
-                        placeholderTextColor="#94a3b8"
-                      />
-                    </View>
-                  </View>
-                </View>
-
-                <View style={styles.inputGroup}>
-                  <View style={styles.inputIconCol}>
-                    <MaterialCommunityIcons name="target" size={24} color="#0f172a" />
-                  </View>
-                  <View style={styles.inputRightCol}>
-                    <Text style={styles.fieldLabel}>
-                      Loan Purpose <Text style={styles.requiredStar}>*</Text>
-                    </Text>
-                    <View style={styles.dropdownBox}>
-                      <TextInput
-                        style={[styles.dropdownText, { flex: 1 }]}
-                        value={loanPurpose}
-                        onChangeText={setLoanPurpose}
-                        placeholder="Enter loan purpose"
-                        placeholderTextColor="#94a3b8"
-                      />
-                    </View>
-                  </View>
-                </View>
-
-                <View style={styles.twoColRow}>
-                  <View style={styles.halfColGroup}>
-                    <View style={styles.twoColIconCol}>
-                      <MaterialCommunityIcons name="credit-card-clock-outline" size={24} color="#0f172a" />
-                    </View>
-                    <View style={styles.twoColRight}>
-                      <Text style={styles.fieldLabel} numberOfLines={1}>
-                        Existing EMIs <Text style={styles.requiredStar}>*</Text>
-                      </Text>
-                      <TouchableOpacity
-                        style={styles.dropdownBox}
-                        onPress={() => setShowExistingEmiModal(true)}
-                        activeOpacity={0.75}
-                      >
-                        <Text style={styles.dropdownText} numberOfLines={1}>
-                          {existingEmi || 'Select'}
-                        </Text>
-                        <Ionicons name="chevron-down" size={16} color="#0f172a" />
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-
-                  <View style={styles.halfColGroup}>
-                    <View style={styles.twoColIconCol}>
-                      <MaterialCommunityIcons name="speedometer" size={24} color="#0f172a" />
-                    </View>
-                    <View style={styles.twoColRight}>
-                      <Text style={styles.fieldLabel} numberOfLines={1}>
-                        CIBIL Score <Text style={styles.requiredStar}>*</Text>
-                      </Text>
-                      <TouchableOpacity
-                        style={styles.dropdownBox}
-                        onPress={() => setShowCibilModal(true)}
-                        activeOpacity={0.75}
-                      >
-                        <Text style={styles.dropdownText} numberOfLines={1}>
-                          {cibilScoreRange ? cibilScoreRange.split(' ')[0] : 'Select'}
-                        </Text>
-                        <Ionicons name="chevron-down" size={16} color="#0f172a" />
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                </View>
-
-                <View style={[styles.inputGroup, { marginTop: 14 }]}>
-                  <View style={styles.inputIconCol}>
-                    <MaterialCommunityIcons name="credit-card-outline" size={24} color="#0f172a" />
-                  </View>
-                  <View style={styles.inputRightCol}>
-                    <Text style={styles.fieldLabel}>Do you have an active Credit Card?</Text>
-                    <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
-                      {(['Yes', 'No'] as const).map((opt) => (
-                        <TouchableOpacity
-                          key={opt}
-                          style={[
-                            styles.dropdownBox,
-                            {
-                              flex: 1,
-                              justifyContent: 'center',
-                              backgroundColor: hasCreditCard === opt ? '#eff6ff' : '#f8fafc',
-                              borderColor: hasCreditCard === opt ? '#004aad' : '#e2e8f0',
-                            },
-                          ]}
-                          onPress={() => setHasCreditCard(opt)}
-                          activeOpacity={0.8}
-                        >
-                          <Ionicons
-                            name={hasCreditCard === opt ? 'checkmark-circle' : 'ellipse-outline'}
-                            size={16}
-                            color={hasCreditCard === opt ? '#004aad' : '#64748b'}
-                            style={{ marginRight: 6 }}
-                          />
-                          <Text
-                            style={[
-                              styles.dropdownText,
-                              { color: hasCreditCard === opt ? '#004aad' : '#334155' },
-                            ]}
-                          >
-                            {opt}
-                          </Text>
-                        </TouchableOpacity>
-                      ))}
-                    </View>
-                  </View>
-                </View>
-              </View>
-
-              {formError ? (
-                <View style={styles.errorBanner}>
-                  <Ionicons name="alert-circle" size={18} color="#ef4444" />
-                  <Text style={styles.errorText}>{formError}</Text>
-                </View>
-              ) : null}
-
-              <View style={styles.step2BtnRow}>
-                <TouchableOpacity
-                  style={styles.step2BackBtn}
-                  onPress={() => {
-                    setFormError(null);
-                    setCurrentStep(2);
-                  }}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons name="arrow-back" size={18} color="#000000" style={{ marginRight: 6 }} />
-                  <Text style={styles.step2BackBtnText}>Back</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={styles.step2ContinueBtn}
-                  onPress={handleStep3Continue}
-                  activeOpacity={0.88}
-                >
-                  <Text style={styles.step2ContinueBtnText}>Continue to Documents</Text>
-                  <Ionicons name="arrow-forward" size={18} color="#000000" style={{ marginLeft: 6 }} />
-                </TouchableOpacity>
-              </View>
-            </>
-          )}
-
-          {currentStep === 4 && (
+          {currentStep === 5 && (
             <View style={styles.formCard}>
-              {/* Header: Step 5 – Upload Documents */}
+              {/* Header: Step 5 â€“ Upload Documents */}
               <View style={styles.step4BannerHeader}>
                 <View style={styles.step4UploadIconBox}>
                   <Feather name="upload" size={26} color="#000000" />
                 </View>
                 <View style={styles.step4BannerTextCol}>
-                  <Text style={styles.step4BannerTitle}>Step 4 – Upload Documents</Text>
+                  <Text style={styles.step4BannerTitle}>Step 4 â€“ Upload Documents</Text>
                   <Text style={styles.step4BannerSubtitle}>
                     Upload clear and valid documents for faster loan approval
                   </Text>
@@ -1261,7 +1095,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                   style={styles.step2BackBtn}
                   onPress={() => {
                     setFormError(null);
-                    setCurrentStep(3);
+                    setCurrentStep(4);
                   }}
                   activeOpacity={0.8}
                 >
@@ -1274,14 +1108,14 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                   onPress={handleStep4Continue}
                   activeOpacity={0.88}
                 >
-                  <Text style={styles.step2ContinueBtnText}>Submit Application</Text>
+                  <Text style={styles.step2ContinueBtnText}>Continue to Submit</Text>
                   <Ionicons name="arrow-forward" size={18} color="#000000" style={{ marginLeft: 6 }} />
                 </TouchableOpacity>
               </View>
             </View>
           )}
 
-          {currentStep === 5 && (
+          {currentStep === 6 && (
             <>
               {!submittedApp ? (
                 <>
@@ -1291,7 +1125,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                       <MaterialCommunityIcons name="file-document-check" size={26} color="#000000" />
                     </View>
                     <View style={styles.step5TitleTextCol}>
-                      <Text style={styles.step5MainHeading}>Step 6 – Submit Application</Text>
+                      <Text style={styles.step5MainHeading}>Step 6 â€“ Submit Application</Text>
                       <Text style={styles.step5SubHeading}>
                         Please review your details and submit your loan application.
                       </Text>
@@ -1555,7 +1389,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                         <ActivityIndicator size="small" color="#000000" />
                       ) : (
                         <>
-                          <Text style={styles.step2ContinueBtnText}>Submit Application</Text>
+                          <Text style={styles.step2ContinueBtnText}>Continue to Submit</Text>
                           <Ionicons name="arrow-forward" size={18} color="#000000" style={{ marginLeft: 6 }} />
                         </>
                       )}
@@ -1721,7 +1555,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                     <View style={{ flex: 1 }}>
                       <Text style={styles.whatsNextTitle}>What's Next?</Text>
                       <Text style={styles.whatsNextDesc}>
-                        Our team will verify your details and share the best Personal Loan offers from our banking partners within 24–48 hours.
+                        Our team will verify your details and share the best Personal Loan offers from our banking partners within 24â€“48 hours.
                       </Text>
                     </View>
                   </View>

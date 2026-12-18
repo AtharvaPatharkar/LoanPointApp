@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import {
   StyleSheet,
   View,
@@ -79,7 +79,7 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
       setExistingPastApp(past);
       const parsedPurpose = parseApplicationPurposeData(past.remarks || (past as any).purpose);
       if (!requiredLoanAmount && past.requestedAmount) {
-        setRequiredLoanAmount(`₹${past.requestedAmount.toLocaleString('en-IN')}`);
+        setRequiredLoanAmount(`â‚¹${past.requestedAmount.toLocaleString('en-IN')}`);
       }
       if (!loanTenure && past.tenureMonths) {
         setLoanTenure(`${past.tenureMonths} Months`);
@@ -401,25 +401,25 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
   ];
 
   const turnoverRanges = [
-    '₹15 Lakhs - ₹30 Lakhs',
-    '₹30 Lakhs - ₹50 Lakhs',
-    '₹50 Lakhs - ₹1 Crore',
-    '₹1 Crore - ₹3 Crores',
-    '₹3 Crores - ₹5 Crores',
-    'Above ₹5 Crores',
+    'â‚¹15 Lakhs - â‚¹30 Lakhs',
+    'â‚¹30 Lakhs - â‚¹50 Lakhs',
+    'â‚¹50 Lakhs - â‚¹1 Crore',
+    'â‚¹1 Crore - â‚¹3 Crores',
+    'â‚¹3 Crores - â‚¹5 Crores',
+    'Above â‚¹5 Crores',
     'Custom',
   ];
 
   const amountOptions = [
-    '₹2,00,000',
-    '₹5,00,000',
-    '₹10,00,000',
-    '₹15,00,000',
-    '₹20,00,000',
-    '₹30,00,000',
-    '₹50,00,000',
-    '₹75,00,000',
-    '₹1,00,00,000',
+    'â‚¹2,00,000',
+    'â‚¹5,00,000',
+    'â‚¹10,00,000',
+    'â‚¹15,00,000',
+    'â‚¹20,00,000',
+    'â‚¹30,00,000',
+    'â‚¹50,00,000',
+    'â‚¹75,00,000',
+    'â‚¹1,00,00,000',
     'Custom',
   ];
 
@@ -457,11 +457,11 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
 
   const existingEmiOptions = [
     'No Existing EMI',
-    'Below ₹10,000',
-    '₹10,000 - ₹25,000',
-    '₹25,000 - ₹50,000',
-    '₹50,000 - ₹1,00,000',
-    'Above ₹1,00,000',
+    'Below â‚¹10,000',
+    'â‚¹10,000 - â‚¹25,000',
+    'â‚¹25,000 - â‚¹50,000',
+    'â‚¹50,000 - â‚¹1,00,000',
+    'Above â‚¹1,00,000',
     'Custom',
   ];
 
@@ -587,7 +587,7 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
         applicantName: fullName.trim(),
         mobile: cleanMobile,
         requestedAmount: numericAmount,
-        tenureMonths: tenureMonths,
+        tenureMonths: undefined,
         monthlyIncome: user?.monthlyIncome && user.monthlyIncome > 0 ? user.monthlyIncome : (() => { throw new Error('Please complete your Monthly Income in Step 2 (User KYC) before submitting.'); })(),
         employmentType: 'Self-Employed',
         city: city.trim(),
@@ -639,9 +639,9 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
 
   const stepsList = [
     { num: 1, label: 'Basic Details' },
-          { num: 2, label: 'User KYC' },
-    { num: 3, label: 'Business Details' },
-    { num: 4, label: 'Financials' },
+    { num: 2, label: 'KYC: Basic' },
+    { num: 3, label: 'KYC: Applicant' },
+    { num: 4, label: 'KYC: Address' },
     { num: 5, label: 'Documents' },
     { num: 6, label: 'Submit' },
   ];
@@ -793,7 +793,7 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
             }}
           />
         )}
-        {currentStep === 2 && !submittedApp && (
+        {(currentStep === 2 || currentStep === 3 || currentStep === 4) && !submittedApp && (
           <View style={styles.formCard}>
             <ProfileKycStepsContent
               user={user}
@@ -801,6 +801,8 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
               hideBasicFields={true}
               initialState={step1SavedData?.state || user?.state || user?.kycDetails?.state || ''}
               initialCity={step1SavedData?.city || user?.city || ''}
+              controlledSubStep={currentStep === 2 ? 1 : currentStep === 3 ? 2 : 3}
+              onSubStepChange={(sub) => setCurrentStep((sub + 1) as 2 | 3 | 4)}
               onCancel={() => setCurrentStep(1)}
               onSaveProfile={async (data: ProfileKycFormData) => {
                 if (data.businessName) setBusinessName(data.businessName);
@@ -820,7 +822,7 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
                     // continue
                   }
                 }
-                setCurrentStep(3);
+                setCurrentStep(5);
               }}
             />
           </View>
@@ -828,348 +830,15 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
 
 
 
-        {currentStep === 3 && !submittedApp && (
-          <View style={styles.cardContainer}>
-            <View style={styles.stepHeaderRow}>
-              <View style={styles.stepHeaderIconBox}>
-                <MaterialCommunityIcons name="office-building" size={22} color="#002e75" />
-              </View>
-              <View style={styles.stepHeaderTextCol}>
-                <Text style={styles.stepHeaderTitle}>Step 3 – Business Details</Text>
-                <Text style={styles.stepHeaderSubtitle}>Enterprise structure, vintage & industry</Text>
-              </View>
-            </View>
-
-            {/* Business / Firm Name */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>
-                Business / Enterprise Name <Text style={styles.asterisk}>*</Text>
-              </Text>
-              <View style={styles.inputWrapper}>
-                <View style={styles.inputIconBox}>
-                  <MaterialCommunityIcons name="domain" size={20} color="#64748b" />
-                </View>
-                <TextInput
-                  style={styles.textInput}
-                  placeholder="Enter registered business name"
-                  placeholderTextColor="#94a3b8"
-                  value={businessName}
-                  onChangeText={setBusinessName}
-                />
-              </View>
-            </View>
-
-            {/* Constitution / Business Type */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>
-                Business Constitution <Text style={styles.asterisk}>*</Text>
-              </Text>
-              <View style={styles.dropdownPickerBox}>
-                <View style={styles.inputIconBox}>
-                  <MaterialCommunityIcons name="briefcase-outline" size={18} color="#64748b" />
-                </View>
-                <TextInput
-                  style={[styles.dropdownPickerText, { flex: 1 }]}
-                  value={businessType}
-                  onChangeText={setBusinessType}
-                  placeholder="Enter business constitution"
-                  placeholderTextColor="#94a3b8"
-                />
-              </View>
-                {businessType === 'Custom' && (
-                  <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customBusinessType} onChangeText={setCustomBusinessType} placeholder="Enter custom entity type" placeholderTextColor="#94a3b8" />
-                )}
-            </View>
-
-            {/* Business Vintage & Industry Sector */}
-            <View style={styles.rowTwoCols}>
-              <View style={[styles.fieldGroup, { flex: 1, marginRight: 8 }]}>
-                <Text style={styles.fieldLabel}>Business Vintage <Text style={styles.asterisk}>*</Text></Text>
-                <View style={styles.dropdownPickerBox}>
-                  <View style={styles.inputIconBox}>
-                    <MaterialCommunityIcons name="calendar-clock" size={18} color="#64748b" />
-                  </View>
-                  <TextInput
-                    style={[styles.dropdownPickerText, { flex: 1 }]}
-                    value={businessVintage}
-                    onChangeText={setBusinessVintage}
-                    placeholder="Years in business"
-                    placeholderTextColor="#94a3b8"
-                  />
-                </View>
-                  {businessVintage === 'Custom' && (
-                    <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customVintage} onChangeText={setCustomVintage} placeholder="Years in business" placeholderTextColor="#94a3b8" />
-                  )}
-              </View>
-
-              <View style={[styles.fieldGroup, { flex: 1, marginLeft: 8 }]}>
-                <Text style={styles.fieldLabel}>Industry Sector <Text style={styles.asterisk}>*</Text></Text>
-                <View style={styles.dropdownPickerBox}>
-                  <View style={styles.inputIconBox}>
-                    <MaterialCommunityIcons name="shape-outline" size={18} color="#64748b" />
-                  </View>
-                  <TextInput
-                    style={[styles.dropdownPickerText, { flex: 1 }]}
-                    value={industryType}
-                    onChangeText={setIndustryType}
-                    placeholder="Enter industry sector"
-                    placeholderTextColor="#94a3b8"
-                  />
-                </View>
-                  {industryType === 'Custom' && (
-                    <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customIndustry} onChangeText={setCustomIndustry} placeholder="Enter industry" placeholderTextColor="#94a3b8" />
-                  )}
-              </View>
-            </View>
-
-            {/* Annual Turnover */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>
-                Annual Turnover (Last Financial Year) <Text style={styles.asterisk}>*</Text>
-              </Text>
-              <View style={styles.dropdownPickerBox}>
-                <View style={styles.inputIconBox}>
-                  <MaterialCommunityIcons name="chart-line" size={18} color="#64748b" />
-                </View>
-                <TextInput
-                  style={[styles.dropdownPickerText, { flex: 1 }]}
-                  value={annualTurnover}
-                  onChangeText={setAnnualTurnover}
-                  placeholder="Enter annual turnover"
-                  placeholderTextColor="#94a3b8"
-                />
-              </View>
-                {annualTurnover === 'Custom' && (
-                  <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customTurnover} onChangeText={(t) => setCustomTurnover(t.replace(/\D/g, ''))} placeholder="Enter annual turnover (₹)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
-                )}
-            </View>
-
-            {/* GST Registration Question */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Do you have GST Registration?</Text>
-              <View style={styles.segmentRow}>
-                <TouchableOpacity
-                  style={[
-                    styles.segmentButton,
-                    hasGstRegistration === 'Yes' && styles.segmentButtonActive,
-                  ]}
-                  onPress={() => setHasGstRegistration('Yes')}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons
-                    name={hasGstRegistration === 'Yes' ? 'radio-button-on' : 'radio-button-off'}
-                    size={16}
-                    color={hasGstRegistration === 'Yes' ? '#004aad' : '#94a3b8'}
-                  />
-                  <Text
-                    style={[
-                      styles.segmentButtonText,
-                      hasGstRegistration === 'Yes' && styles.segmentButtonTextActive,
-                    ]}
-                  >
-                    Yes (Registered)
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[
-                    styles.segmentButton,
-                    hasGstRegistration === 'No' && styles.segmentButtonActive,
-                  ]}
-                  onPress={() => setHasGstRegistration('No')}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons
-                    name={hasGstRegistration === 'No' ? 'radio-button-on' : 'radio-button-off'}
-                    size={16}
-                    color={hasGstRegistration === 'No' ? '#004aad' : '#94a3b8'}
-                  />
-                  <Text
-                    style={[
-                      styles.segmentButtonText,
-                      hasGstRegistration === 'No' && styles.segmentButtonTextActive,
-                    ]}
-                  >
-                    No (Unregistered / Non-GST)
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            {/* GSTIN Input if Yes */}
-            {hasGstRegistration === 'Yes' && (
-              <View style={styles.fieldGroup}>
-                <Text style={styles.fieldLabel}>GSTIN (GST Identification Number)</Text>
-                <View style={styles.inputWrapper}>
-                  <View style={styles.inputIconBox}>
-                    <MaterialCommunityIcons name="file-certificate-outline" size={20} color="#64748b" />
-                  </View>
-                  <TextInput
-                    style={[styles.textInput, { textTransform: 'uppercase' }]}
-                    placeholder="e.g. 27AAAAA0000A1Z5"
-                    placeholderTextColor="#94a3b8"
-                    autoCapitalize="characters"
-                    maxLength={15}
-                    value={gstNumber}
-                    onChangeText={setGstNumber}
-                  />
-                </View>
-              </View>
-            )}
-
-            {/* Action Buttons */}
-            <View style={styles.dualButtonRow}>
-              <TouchableOpacity
-                style={styles.backStepButton}
-                onPress={() => setCurrentStep(1)}
-                activeOpacity={0.8}
-              >
-                <Ionicons name="arrow-back" size={18} color="#002e75" />
-                <Text style={styles.backStepButtonText}>Back</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.primaryActionButton}
-                onPress={handleStep2Continue}
-                activeOpacity={0.85}
-              >
-                <Text style={styles.primaryActionButtonText}>Continue to Financials</Text>
-                <Ionicons name="arrow-forward" size={18} color="#002e75" />
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
-
-        {/* ---------------- STEP 4: Financial & Loan Requirements ---------------- */}
-        {currentStep === 4 && !submittedApp && (
-          <View style={styles.cardContainer}>
-            <View style={styles.stepHeaderRow}>
-              <View style={styles.stepHeaderIconBox}>
-                <MaterialCommunityIcons name="cash-multiple" size={22} color="#002e75" />
-              </View>
-              <View style={styles.stepHeaderTextCol}>
-                <Text style={styles.stepHeaderTitle}>Step 4 – Financial & Loan Requirements</Text>
-                <Text style={styles.stepHeaderSubtitle}>Set your funding goal, banking & repayment terms</Text>
-              </View>
-            </View>
-
-            {/* Tenure & Purpose Row */}
-            <View style={styles.rowTwoCols}>
-              <View style={[styles.fieldGroup, { flex: 1, marginRight: 8 }]}>
-                <Text style={styles.fieldLabel}>Preferred Tenure <Text style={styles.asterisk}>*</Text></Text>
-                <View style={styles.dropdownPickerBox}>
-                  <View style={styles.inputIconBox}>
-                    <Ionicons name="calendar-outline" size={18} color="#64748b" />
-                  </View>
-                  <TextInput
-                    style={[styles.dropdownPickerText, { flex: 1 }]}
-                    value={loanTenure}
-                    onChangeText={setLoanTenure}
-                    placeholder="Tenure (months)"
-                    placeholderTextColor="#94a3b8"
-                    keyboardType="numeric"
-                  />
-                </View>
-                  {loanTenure === 'Custom' && (
-                    <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customTenure} onChangeText={(t) => setCustomTenure(t.replace(/\D/g, '').slice(0, 3))} placeholder="Tenure (months)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
-                  )}
-              </View>
-
-              <View style={[styles.fieldGroup, { flex: 1, marginLeft: 8 }]}>
-                <Text style={styles.fieldLabel}>Loan Purpose <Text style={styles.asterisk}>*</Text></Text>
-                <View style={styles.dropdownPickerBox}>
-                  <View style={styles.inputIconBox}>
-                    <MaterialCommunityIcons name="target" size={18} color="#64748b" />
-                  </View>
-                  <TextInput
-                    style={[styles.dropdownPickerText, { flex: 1 }]}
-                    value={loanPurpose}
-                    onChangeText={setLoanPurpose}
-                    placeholder="Enter loan purpose"
-                    placeholderTextColor="#94a3b8"
-                  />
-                </View>
-                  {loanPurpose === 'Custom' && (
-                    <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customPurpose} onChangeText={setCustomPurpose} placeholder="Enter purpose" placeholderTextColor="#94a3b8" />
-                  )}
-              </View>
-            </View>
-
-            {/* Existing Monthly EMIs & CIBIL */}
-            <View style={styles.rowTwoCols}>
-              <View style={[styles.fieldGroup, { flex: 1, marginRight: 8 }]}>
-                <Text style={styles.fieldLabel}>Existing Monthly EMI</Text>
-                <View style={styles.dropdownPickerBox}>
-                  <View style={styles.inputIconBox}>
-                    <MaterialCommunityIcons name="credit-card-clock" size={18} color="#64748b" />
-                  </View>
-                  <TextInput
-                    style={[styles.dropdownPickerText, { flex: 1 }]}
-                    value={existingMonthlyEmi}
-                    onChangeText={setExistingMonthlyEmi}
-                    placeholder="Monthly EMI (₹)"
-                    placeholderTextColor="#94a3b8"
-                    keyboardType="numeric"
-                  />
-                </View>
-                  {existingMonthlyEmi === 'Custom' && (
-                    <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customExistingEmi} onChangeText={(t) => setCustomExistingEmi(t.replace(/\D/g, ''))} placeholder="Monthly EMI (₹)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
-                  )}
-              </View>
-
-              <View style={[styles.fieldGroup, { flex: 1, marginLeft: 8 }]}>
-                <Text style={styles.fieldLabel}>Estimated CIBIL</Text>
-                <View style={styles.dropdownPickerBox}>
-                  <View style={styles.inputIconBox}>
-                    <MaterialCommunityIcons name="gauge" size={18} color="#64748b" />
-                  </View>
-                  <TextInput
-                    style={[styles.dropdownPickerText, { flex: 1 }]}
-                    value={cibilScoreRange}
-                    onChangeText={setCibilScoreRange}
-                    placeholder="Estimated CIBIL"
-                    placeholderTextColor="#94a3b8"
-                  />
-                </View>
-                  {cibilScoreRange === 'Custom' && (
-                    <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customCibilScore} onChangeText={(t) => setCustomCibilScore(t.replace(/\D/g, '').slice(0, 3))} placeholder="Score (300-900)" placeholderTextColor="#94a3b8" keyboardType="numeric" maxLength={3} />
-                  )}
-              </View>
-            </View>
-
-            {/* Action Buttons */}
-            <View style={styles.dualButtonRow}>
-              <TouchableOpacity
-                style={styles.backStepButton}
-                onPress={() => setCurrentStep(3)}
-                activeOpacity={0.8}
-              >
-                <Ionicons name="arrow-back" size={18} color="#002e75" />
-                <Text style={styles.backStepButtonText}>Back</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.primaryActionButton}
-                onPress={handleStep3Continue}
-                activeOpacity={0.85}
-              >
-                <Text style={styles.primaryActionButtonText}>Continue to Documents</Text>
-                <Ionicons name="arrow-forward" size={18} color="#002e75" />
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
-
-        {/* ---------------- STEP 4: Documents Section (Exact Reference Layout) ---------------- */}
         {currentStep === 5 && !submittedApp && (
           <View style={styles.cardContainer}>
-            {/* Header: Step 4 – Upload Documents */}
+            {/* Header: Step 4 â€“ Upload Documents */}
             <View style={styles.step4BannerHeader}>
               <View style={styles.step4UploadIconBox}>
                 <Feather name="upload" size={26} color="#000000" />
               </View>
               <View style={styles.step4BannerTextCol}>
-                <Text style={styles.step4BannerTitle}>Step 5 – Upload Documents</Text>
+                <Text style={styles.step4BannerTitle}>Step 5 â€“ Upload Documents</Text>
                 <Text style={styles.step4BannerSubtitle}>
                   Upload clear and valid business documents for faster loan approval
                 </Text>
@@ -1330,7 +999,7 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
                 onPress={handleStep4Continue}
                 activeOpacity={0.85}
               >
-                <Text style={styles.primaryActionButtonText}>Submit Application</Text>
+                <Text style={styles.primaryActionButtonText}>Continue to Submit</Text>
                 <Ionicons name="arrow-forward" size={18} color="#000000" />
               </TouchableOpacity>
             </View>
@@ -1346,7 +1015,7 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
                 <MaterialCommunityIcons name="file-document-edit-outline" size={24} color="#002e75" />
               </View>
               <View style={styles.stepHeaderTextCol}>
-                <Text style={styles.stepHeaderTitle}>Step 6 – Submit Application</Text>
+                <Text style={styles.stepHeaderTitle}>Step 6 â€“ Submit Application</Text>
                 <Text style={styles.stepHeaderSubtitle}>
                   Please review your details and submit your business loan application.
                 </Text>
@@ -1590,7 +1259,7 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
                   <ActivityIndicator size="small" color="#002e75" />
                 ) : (
                   <>
-                    <Text style={styles.submitBigButtonText}>Submit Application</Text>
+                    <Text style={styles.submitBigButtonText}>Continue to Submit</Text>
                     <Ionicons name="arrow-forward" size={18} color="#002e75" />
                   </>
                 )}
@@ -1730,7 +1399,7 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
                 <View style={styles.whatsNextTextWrap}>
                   <Text style={styles.whatsNextTitle}>What's Next?</Text>
                   <Text style={styles.whatsNextDesc}>
-                    Our MSME banking team will verify your business details and provide tailored Business Loan offers within 24–48 hours.
+                    Our MSME banking team will verify your business details and provide tailored Business Loan offers within 24â€“48 hours.
                   </Text>
                 </View>
               </View>

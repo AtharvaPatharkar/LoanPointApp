@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import {
   StyleSheet,
   View,
@@ -76,7 +76,7 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
       setExistingPastApp(past);
       const parsedPurpose = parseApplicationPurposeData(past.remarks || (past as any).purpose);
       if (!requiredLoanAmount && past.requestedAmount) {
-        setRequiredLoanAmount(`₹${past.requestedAmount.toLocaleString('en-IN')}`);
+        setRequiredLoanAmount(`â‚¹${past.requestedAmount.toLocaleString('en-IN')}`);
       }
       if (!loanTenure && past.tenureMonths) {
         setLoanTenure(`${past.tenureMonths} Months`);
@@ -125,7 +125,7 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
   const [coApplicantRelation, setCoApplicantRelation] = useState<string>(user?.coApplicantRelation || '');
   const [coApplicantName, setCoApplicantName] = useState<string>(user?.coApplicantName || '');
   const [coApplicantIncome, setCoApplicantIncome] = useState<string>(
-    user?.monthlyIncome && user.monthlyIncome > 0 ? `₹${user.monthlyIncome.toLocaleString('en-IN')}` : ''
+    user?.monthlyIncome && user.monthlyIncome > 0 ? `â‚¹${user.monthlyIncome.toLocaleString('en-IN')}` : ''
   );
   const [requiredLoanAmount, setRequiredLoanAmount] = useState<string>(user?.requiredLoanAmount || '');
   const [loanTenure, setLoanTenure] = useState<string>('');
@@ -145,7 +145,7 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
     if (!totalCourseCost && user.totalCourseCost) setTotalCourseCost(user.totalCourseCost);
     if (!coApplicantRelation && user.coApplicantRelation) setCoApplicantRelation(user.coApplicantRelation);
     if (!coApplicantName && user.coApplicantName) setCoApplicantName(user.coApplicantName);
-    if (currentStep <= 2 && user.monthlyIncome && user.monthlyIncome > 0) setCoApplicantIncome(`₹${user.monthlyIncome.toLocaleString('en-IN')}`);
+    if (currentStep <= 2 && user.monthlyIncome && user.monthlyIncome > 0) setCoApplicantIncome(`â‚¹${user.monthlyIncome.toLocaleString('en-IN')}`);
     if (!moratoriumPeriod && user.moratoriumPeriod) setMoratoriumPeriod(user.moratoriumPeriod);
     if (!cibilScoreRange && user.cibilScoreRange) setCibilScoreRange(user.cibilScoreRange);
   }, [user]);
@@ -400,15 +400,15 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
   ];
 
   const amountOptions = [
-    '₹3,00,000',
-    '₹5,00,000',
-    '₹7,50,000 (Collateral Free Tier)',
-    '₹10,00,000',
-    '₹15,00,000',
-    '₹20,00,000',
-    '₹30,00,000',
-    '₹50,00,000',
-    'Above ₹50,00,000 (Overseas)',
+    'â‚¹3,00,000',
+    'â‚¹5,00,000',
+    'â‚¹7,50,000 (Collateral Free Tier)',
+    'â‚¹10,00,000',
+    'â‚¹15,00,000',
+    'â‚¹20,00,000',
+    'â‚¹30,00,000',
+    'â‚¹50,00,000',
+    'Above â‚¹50,00,000 (Overseas)',
     'Custom',
   ];
 
@@ -546,7 +546,7 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
         applicantName: fullName.trim(),
         mobile: cleanMobile,
         requestedAmount: numericAmount,
-        tenureMonths: tenureMonths,
+        tenureMonths: undefined,
         monthlyIncome: user?.monthlyIncome && user.monthlyIncome > 0 ? user.monthlyIncome : (() => { throw new Error('Please complete your Monthly Income in Step 2 (User KYC) before submitting.'); })(),
         employmentType: 'Salaried',
         city: city.trim(),
@@ -594,9 +594,9 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
 
   const stepsList = [
     { num: 1, label: 'Basic Details' },
-          { num: 2, label: 'User KYC' },
-    { num: 3, label: 'Course Details' },
-    { num: 4, label: 'Co-Applicant' },
+    { num: 2, label: 'KYC: Basic' },
+    { num: 3, label: 'KYC: Applicant' },
+    { num: 4, label: 'KYC: Address' },
     { num: 5, label: 'Documents' },
     { num: 6, label: 'Submit' },
   ];
@@ -748,7 +748,7 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
             }}
           />
         )}
-        {currentStep === 2 && !submittedApp && (
+        {(currentStep === 2 || currentStep === 3 || currentStep === 4) && !submittedApp && (
           <View style={styles.formCard}>
             <ProfileKycStepsContent
               user={user}
@@ -756,6 +756,8 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
               hideBasicFields={true}
               initialState={step1SavedData?.state || user?.state || user?.kycDetails?.state || ''}
               initialCity={step1SavedData?.city || user?.city || ''}
+              controlledSubStep={currentStep === 2 ? 1 : currentStep === 3 ? 2 : 3}
+              onSubStepChange={(sub) => setCurrentStep((sub + 1) as 2 | 3 | 4)}
               onCancel={() => setCurrentStep(1)}
               onSaveProfile={async (data: ProfileKycFormData) => {
                 if (data.panNumber) setPanNumber(data.panNumber);
@@ -764,7 +766,7 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
                   try {
                     const updated = buildUpdatedUserProfile(user, data, { preserveBasicFields: true });
                     if (updated.monthlyIncome && updated.monthlyIncome > 0) {
-                      setCoApplicantIncome(`₹${updated.monthlyIncome.toLocaleString('en-IN')}`);
+                      setCoApplicantIncome(`â‚¹${updated.monthlyIncome.toLocaleString('en-IN')}`);
                     }
                     await dbSyncService.updateUserProfile(updated);
                     onUserUpdated?.({ ...user, ...updated });
@@ -772,7 +774,7 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
                     // continue
                   }
                 }
-                setCurrentStep(3);
+                setCurrentStep(5);
               }}
             />
           </View>
@@ -780,326 +782,15 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
 
 
 
-        {currentStep === 3 && !submittedApp && (
-          <View style={styles.cardContainer}>
-            <View style={styles.stepHeaderRow}>
-              <View style={styles.stepHeaderIconBox}>
-                <MaterialCommunityIcons name="school-outline" size={22} color="#002e75" />
-              </View>
-              <View style={styles.stepHeaderTextCol}>
-                <Text style={styles.stepHeaderTitle}>Step 3 – Course & Institute Details</Text>
-                <Text style={styles.stepHeaderSubtitle}>University, destination & admission status</Text>
-              </View>
-            </View>
-
-            {/* Study Destination: India vs Abroad */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Study Destination <Text style={styles.asterisk}>*</Text></Text>
-              <View style={styles.segmentRow}>
-                <TouchableOpacity
-                  style={[
-                    styles.segmentButton,
-                    studyDestination === 'India' && styles.segmentButtonActive,
-                  ]}
-                  onPress={() => setStudyDestination('India')}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons
-                    name={studyDestination === 'India' ? 'radio-button-on' : 'radio-button-off'}
-                    size={16}
-                    color={studyDestination === 'India' ? '#004aad' : '#94a3b8'}
-                  />
-                  <Text
-                    style={[
-                      styles.segmentButtonText,
-                      studyDestination === 'India' && styles.segmentButtonTextActive,
-                    ]}
-                  >
-                    Studies in India
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[
-                    styles.segmentButton,
-                    studyDestination === 'Abroad / Overseas' && styles.segmentButtonActive,
-                  ]}
-                  onPress={() => setStudyDestination('Abroad / Overseas')}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons
-                    name={studyDestination === 'Abroad / Overseas' ? 'radio-button-on' : 'radio-button-off'}
-                    size={16}
-                    color={studyDestination === 'Abroad / Overseas' ? '#004aad' : '#94a3b8'}
-                  />
-                  <Text
-                    style={[
-                      styles.segmentButtonText,
-                      studyDestination === 'Abroad / Overseas' && styles.segmentButtonTextActive,
-                    ]}
-                  >
-                    Studies Abroad / Overseas
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            {/* University / Institute Name */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>
-                College / University Name <Text style={styles.asterisk}>*</Text>
-              </Text>
-              <View style={styles.inputWrapper}>
-                <View style={styles.inputIconBox}>
-                  <MaterialCommunityIcons name="town-hall" size={20} color="#64748b" />
-                </View>
-                <TextInput
-                  style={styles.textInput}
-                  placeholder="e.g. IIT, IIM, Symbiosis, University of Texas"
-                  placeholderTextColor="#94a3b8"
-                  value={instituteName}
-                  onChangeText={setInstituteName}
-                />
-              </View>
-            </View>
-
-            {/* Course Name & Degree Level */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Course / Program Title <Text style={styles.asterisk}>*</Text></Text>
-              <View style={styles.inputWrapper}>
-                <View style={styles.inputIconBox}>
-                  <MaterialCommunityIcons name="book-education-outline" size={20} color="#64748b" />
-                </View>
-                <TextInput
-                  style={styles.textInput}
-                  placeholder="e.g. Master of Science in Data Science"
-                  placeholderTextColor="#94a3b8"
-                  value={courseName}
-                  onChangeText={setCourseName}
-                />
-              </View>
-            </View>
-
-            {/* Course Level & Duration Row */}
-            <View style={styles.rowTwoCols}>
-              <View style={[styles.fieldGroup, { flex: 1.2, marginRight: 8 }]}>
-                <Text style={styles.fieldLabel}>Program Level <Text style={styles.asterisk}>*</Text></Text>
-                <View style={styles.dropdownPickerBox}>
-                  <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={courseLevel} onChangeText={setCourseLevel} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
-                  {courseLevel === 'Custom' && (
-                    <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customCourseLevel} onChangeText={setCustomCourseLevel} placeholder="Enter course level" placeholderTextColor="#94a3b8" />
-                  )}
-              </View>
-
-              <View style={[styles.fieldGroup, { flex: 0.8, marginLeft: 8 }]}>
-                <Text style={styles.fieldLabel}>Duration</Text>
-                <View style={styles.dropdownPickerBox}>
-                  <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={courseDuration} onChangeText={setCourseDuration} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
-                  {courseDuration === 'Custom' && (
-                    <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customDuration} onChangeText={setCustomDuration} placeholder="Enter duration" placeholderTextColor="#94a3b8" />
-                  )}
-              </View>
-            </View>
-
-            {/* Total Estimated Cost */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>
-                Total Course Fee (Tuition + Living Expenses) <Text style={styles.asterisk}>*</Text>
-              </Text>
-              <View style={styles.inputWrapper}>
-                <View style={styles.inputIconBox}>
-                  <MaterialCommunityIcons name="currency-inr" size={20} color="#64748b" />
-                </View>
-                <TextInput
-                  style={styles.textInput}
-                  placeholder="e.g. ₹18,00,000"
-                  placeholderTextColor="#94a3b8"
-                  value={totalCourseCost}
-                  onChangeText={setTotalCourseCost}
-                />
-              </View>
-            </View>
-
-            {/* Admission Status */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Admission Status</Text>
-              <View style={styles.dropdownPickerBox}>
-                <View style={styles.inputIconBox}>
-                  <Ionicons name="checkmark-done-circle-outline" size={18} color="#64748b" />
-                </View>
-                <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={admissionStatus} onChangeText={setAdmissionStatus} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
-                {admissionStatus === 'Custom' && (
-                  <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customAdmission} onChangeText={setCustomAdmission} placeholder="Enter admission status" placeholderTextColor="#94a3b8" />
-                )}
-            </View>
-
-            {/* Action Buttons */}
-            <View style={styles.dualButtonRow}>
-              <TouchableOpacity
-                style={styles.backStepButton}
-                onPress={() => setCurrentStep(1)}
-                activeOpacity={0.8}
-              >
-                <Ionicons name="arrow-back" size={18} color="#002e75" />
-                <Text style={styles.backStepButtonText}>Back</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.primaryActionButton}
-                onPress={handleStep2Continue}
-                activeOpacity={0.85}
-              >
-                <Text style={styles.primaryActionButtonText}>Continue to Co-Applicant</Text>
-                <Ionicons name="arrow-forward" size={18} color="#002e75" />
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
-
-        {/* ---------------- STEP 4: Co-Applicant & Loan Details ---------------- */}
-        {currentStep === 4 && !submittedApp && (
-          <View style={styles.cardContainer}>
-            <View style={styles.stepHeaderRow}>
-              <View style={styles.stepHeaderIconBox}>
-                <MaterialCommunityIcons name="account-multiple-outline" size={22} color="#002e75" />
-              </View>
-              <View style={styles.stepHeaderTextCol}>
-                <Text style={styles.stepHeaderTitle}>Step 4 – Co-Applicant & Financials</Text>
-                <Text style={styles.stepHeaderSubtitle}>Financial guarantor, loan amount & moratorium</Text>
-              </View>
-            </View>
-
-            {/* Co-Applicant Relationship */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Co-Applicant Relationship <Text style={styles.asterisk}>*</Text></Text>
-              <View style={styles.dropdownPickerBox}>
-                <View style={styles.inputIconBox}>
-                  <Ionicons name="people-outline" size={18} color="#64748b" />
-                </View>
-                <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={coApplicantRelation} onChangeText={setCoApplicantRelation} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
-                {coApplicantRelation === 'Custom' && (
-                  <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customCoAppRel} onChangeText={setCustomCoAppRel} placeholder="Enter relation" placeholderTextColor="#94a3b8" />
-                )}
-            </View>
-
-            {/* Co-Applicant Full Name */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>
-                Co-Applicant Full Name <Text style={styles.asterisk}>*</Text>
-              </Text>
-              <View style={styles.inputWrapper}>
-                <View style={styles.inputIconBox}>
-                  <Ionicons name="person-outline" size={20} color="#64748b" />
-                </View>
-                <TextInput
-                  style={styles.textInput}
-                  placeholder="Enter parent / co-applicant name"
-                  placeholderTextColor="#94a3b8"
-                  value={coApplicantName}
-                  onChangeText={setCoApplicantName}
-                />
-              </View>
-            </View>
-
-            {/* Co-Applicant Monthly Income */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Co-Applicant Monthly Income / Salary</Text>
-              <View style={styles.inputWrapper}>
-                <View style={styles.inputIconBox}>
-                  <MaterialCommunityIcons name="wallet-outline" size={20} color="#64748b" />
-                </View>
-                <TextInput
-                  style={styles.textInput}
-                  placeholder="e.g. ₹95,000 / month"
-                  placeholderTextColor="#94a3b8"
-                  value={coApplicantIncome}
-                  onChangeText={setCoApplicantIncome}
-                />
-              </View>
-            </View>
-
-            {/* Required Loan Amount */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>
-                Required Education Loan Amount <Text style={styles.asterisk}>*</Text>
-              </Text>
-              <View style={styles.dropdownPickerBox}>
-                <View style={styles.inputIconBox}>
-                  <MaterialCommunityIcons name="currency-inr" size={20} color="#64748b" />
-                </View>
-                <TextInput style={[styles.dropdownPickerTextHighlight, { flex: 1 }]} value={requiredLoanAmount} onChangeText={setRequiredLoanAmount} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
-                {requiredLoanAmount === 'Custom' && (
-                  <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customLoanAmount} onChangeText={(t) => setCustomLoanAmount(t.replace(/\D/g, ''))} placeholder="Enter custom loan amount (₹)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
-                )}
-            </View>
-
-            {/* Moratorium & Tenure Row */}
-            <View style={styles.rowTwoCols}>
-              <View style={[styles.fieldGroup, { flex: 1, marginRight: 8 }]}>
-                <Text style={styles.fieldLabel}>Moratorium Period</Text>
-                <View style={styles.dropdownPickerBox}>
-                  <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={moratoriumPeriod} onChangeText={setMoratoriumPeriod} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
-                  {moratoriumPeriod === 'Custom' && (
-                    <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customMoratorium} onChangeText={setCustomMoratorium} placeholder="Enter moratorium" placeholderTextColor="#94a3b8" />
-                  )}
-              </View>
-
-              <View style={[styles.fieldGroup, { flex: 1, marginLeft: 8 }]}>
-                <Text style={styles.fieldLabel}>Repayment Tenure</Text>
-                <View style={styles.dropdownPickerBox}>
-                  <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={loanTenure} onChangeText={setLoanTenure} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
-                  {loanTenure === 'Custom' && (
-                    <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customTenure} onChangeText={(t) => setCustomTenure(t.replace(/\D/g, '').slice(0, 3))} placeholder="Tenure (months)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
-                  )}
-              </View>
-            </View>
-
-            {/* Co-applicant CIBIL */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Co-Applicant CIBIL Score</Text>
-              <View style={styles.dropdownPickerBox}>
-                <View style={styles.inputIconBox}>
-                  <MaterialCommunityIcons name="gauge" size={18} color="#64748b" />
-                </View>
-                <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={cibilScoreRange} onChangeText={setCibilScoreRange} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
-                {cibilScoreRange === 'Custom' && (
-                  <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customCibilScore} onChangeText={(t) => setCustomCibilScore(t.replace(/\D/g, '').slice(0, 3))} placeholder="Score (300-900)" placeholderTextColor="#94a3b8" keyboardType="numeric" maxLength={3} />
-                )}
-            </View>
-
-            {/* Action Buttons */}
-            <View style={styles.dualButtonRow}>
-              <TouchableOpacity
-                style={styles.backStepButton}
-                onPress={() => setCurrentStep(3)}
-                activeOpacity={0.8}
-              >
-                <Ionicons name="arrow-back" size={18} color="#002e75" />
-                <Text style={styles.backStepButtonText}>Back</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.primaryActionButton}
-                onPress={handleStep3Continue}
-                activeOpacity={0.85}
-              >
-                <Text style={styles.primaryActionButtonText}>Continue to Documents</Text>
-                <Ionicons name="arrow-forward" size={18} color="#002e75" />
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
-
-        {/* ---------------- STEP 5: Documents Section (Exact Reference Layout) ---------------- */}
         {currentStep === 5 && !submittedApp && (
           <View style={styles.cardContainer}>
-            {/* Header: Step 5 – Upload Documents */}
+            {/* Header: Step 5 â€“ Upload Documents */}
             <View style={styles.step4BannerHeader}>
               <View style={styles.step4UploadIconBox}>
                 <Feather name="upload" size={26} color="#000000" />
               </View>
               <View style={styles.step4BannerTextCol}>
-                <Text style={styles.step4BannerTitle}>Step 5& – Upload Documents</Text>
+                <Text style={styles.step4BannerTitle}>Step 5& â€“ Upload Documents</Text>
                 <Text style={styles.step4BannerSubtitle}>
                   Upload clear and valid education loan documents for faster approval
                 </Text>
@@ -1261,7 +952,7 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
                 onPress={handleStep4Continue}
                 activeOpacity={0.85}
               >
-                <Text style={styles.primaryActionButtonText}>Submit Application</Text>
+                <Text style={styles.primaryActionButtonText}>Continue to Submit</Text>
                 <Ionicons name="arrow-forward" size={18} color="#000000" />
               </TouchableOpacity>
             </View>
@@ -1276,7 +967,7 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
                 <MaterialCommunityIcons name="file-document-edit-outline" size={24} color="#002e75" />
               </View>
               <View style={styles.stepHeaderTextCol}>
-                <Text style={styles.stepHeaderTitle}>Step 6 – Submit Application</Text>
+                <Text style={styles.stepHeaderTitle}>Step 6 â€“ Submit Application</Text>
                 <Text style={styles.stepHeaderSubtitle}>
                   Please review your details and submit your education loan application.
                 </Text>
@@ -1506,7 +1197,7 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
                   <ActivityIndicator size="small" color="#002e75" />
                 ) : (
                   <>
-                    <Text style={styles.submitBigButtonText}>Submit Application</Text>
+                    <Text style={styles.submitBigButtonText}>Continue to Submit</Text>
                     <Ionicons name="arrow-forward" size={18} color="#002e75" />
                   </>
                 )}

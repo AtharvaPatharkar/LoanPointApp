@@ -42,7 +42,7 @@ class LoanService {
   public async submitEnquiry(params: {
     loanType: LoanType;
     requestedAmount: number;
-    tenureMonths: number;
+    tenureMonths?: number;
     applicantName: string;
     mobile: string;
     monthlyIncome: number;

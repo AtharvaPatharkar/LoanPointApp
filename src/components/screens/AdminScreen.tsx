@@ -3083,9 +3083,9 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
                           </Text>
                         </View>
                         <View style={styles.detailGridField}>
-                          <Text style={styles.detailGridFieldLabel}>Existing Total EMIs</Text>
+                          <Text style={styles.detailGridFieldLabel}>CIBIL Score Range</Text>
                           <Text style={styles.detailGridFieldValue}>
-                            {viewingLoanDetail.applicantProfile?.existingEmi ? `₹${viewingLoanDetail.applicantProfile.existingEmi}` : 'None reported'}
+                            {viewingLoanDetail.applicantProfile?.cibilScoreRange || '—'}
                           </Text>
                         </View>
                       </View>

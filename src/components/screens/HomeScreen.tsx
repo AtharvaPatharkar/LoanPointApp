@@ -15,7 +15,6 @@ import {
 } from '@expo/vector-icons';
 import { UserProfile, LoanCategory, LoanType } from '../../types';
 import { googleReviewsService, GooglePlaceReviewData } from '../../services/googleReviewsService';
-import { dbSyncService } from '../../services/dbSyncService';
 import { LoanIcon } from '../common/LoanIcon';
 
 interface HomeScreenProps {
@@ -29,41 +28,10 @@ interface HomeScreenProps {
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
-  user,
   categories,
   onSelectCategory,
   onNavigate,
 }) => {
-  const [dbReferrals, setDbReferrals] = useState<any[]>([]);
-
-  useEffect(() => {
-    let active = true;
-    if (!user?.mobile) {
-      setDbReferrals([]);
-      return;
-    }
-    dbSyncService
-      .getReferralLeadsByReferrer(user.mobile)
-      .then((records) => {
-        if (active && Array.isArray(records)) {
-          setDbReferrals(records);
-        }
-      })
-      .catch(() => {
-        // keep current state on network error
-      });
-    return () => {
-      active = false;
-    };
-  }, [user?.mobile]);
-
-  const totalReferrals = dbReferrals.length;
-  const disbursedReferrals = dbReferrals.filter((r) => r.status === 'Disbursed').length;
-  const pendingReferrals = dbReferrals.filter((r) => r.status !== 'Disbursed' && r.status !== 'Rejected').length;
-  const totalEarnings = dbReferrals.reduce((sum, r) => {
-    const payout = Number(r.payoutAmount ?? r.rewardAmount ?? r.reward ?? 0) || 0;
-    return sum + payout;
-  }, 0);
   const [reviewData, setReviewData] = useState<GooglePlaceReviewData>(
     googleReviewsService.getVerifiedData()
   );
@@ -276,51 +244,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </View>
         </View>
 
-      </View>
-
-      {/* Referral & Earnings Summary Section */}
-      <View style={styles.referralSectionCard}>
-        <View style={styles.referralHeaderRow}>
-          <View style={styles.referralTitleWrap}>
-            <Ionicons name="gift-outline" size={18} color="#004aad" />
-            <Text style={styles.referralSectionTitle}>Refer & Earn Summary</Text>
-          </View>
-          <TouchableOpacity onPress={() => onNavigate('refer')} activeOpacity={0.75}>
-            <Text style={styles.referralViewAllText}>View All →</Text>
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.referralStatsRow}>
-          <View style={styles.referralStatBox}>
-            <Text style={styles.referralStatValue}>{totalReferrals}</Text>
-            <Text style={styles.referralStatLabel}>Total Referrals</Text>
-          </View>
-          <View style={styles.referralStatDivider} />
-          <View style={styles.referralStatBox}>
-            <Text style={[styles.referralStatValue, { color: '#15803d' }]}>
-              ₹{totalEarnings.toLocaleString('en-IN')}
-            </Text>
-            <Text style={styles.referralStatLabel}>Total Earnings</Text>
-          </View>
-          <View style={styles.referralStatDivider} />
-          <View style={styles.referralStatBox}>
-            <Text style={[styles.referralStatValue, { color: '#0284c7' }]}>{disbursedReferrals}</Text>
-            <Text style={styles.referralStatLabel}>Disbursed</Text>
-          </View>
-        </View>
-
-        <View style={styles.referralFooterRow}>
-          <Text style={styles.referralFooterText}>
-            In Progress: <Text style={styles.referralFooterBold}>{pendingReferrals}</Text>
-          </Text>
-          <TouchableOpacity
-            style={styles.referNowBtn}
-            onPress={() => onNavigate('refer')}
-            activeOpacity={0.85}
-          >
-            <Text style={styles.referNowBtnText}>Refer Now</Text>
-          </TouchableOpacity>
-        </View>
       </View>
 
     </ScrollView>

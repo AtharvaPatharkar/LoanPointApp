@@ -46,7 +46,7 @@ export interface LoanApplication {
   loanType: LoanType;
   loanTypeName: string;
   requestedAmount: number;
-  tenureMonths: number;
+  tenureMonths?: number;
   submissionDate: string;
   status: ApplicationStatus;
   statusUpdatedDate: string;
