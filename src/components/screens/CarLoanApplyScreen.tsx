@@ -1057,31 +1057,18 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
               </View>
             </View>
 
-            {/* Monthly Income & Down Payment Row */}
-            <View style={styles.rowTwoCols}>
-              <View style={[styles.fieldGroup, { flex: 1, marginRight: 8 }]}>
-                <Text style={styles.fieldLabel}>Monthly Income <Text style={styles.asterisk}>*</Text></Text>
-                <View style={styles.dropdownPickerBox}>
-                  <View style={styles.inputIconBox}>
-                    <MaterialCommunityIcons name="wallet-outline" size={18} color="#64748b" />
-                  </View>
-                  <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={monthlyIncome} onChangeText={setMonthlyIncome} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
-                  {monthlyIncome === 'Custom' && (
-                    <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customIncome} onChangeText={(t) => setCustomIncome(t.replace(/\D/g, ''))} placeholder="Enter monthly income (₹)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
-                  )}
+            {/* Down Payment */}
+            <View style={styles.fieldGroup}>
+              <Text style={styles.fieldLabel}>Down Payment <Text style={styles.asterisk}>*</Text></Text>
+              <View style={styles.dropdownPickerBox}>
+                <View style={styles.inputIconBox}>
+                  <MaterialCommunityIcons name="cash-fast" size={18} color="#64748b" />
+                </View>
+                <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={downPayment} onChangeText={setDownPayment} placeholder="Enter value" placeholderTextColor="#94a3b8" />
               </View>
-
-              <View style={[styles.fieldGroup, { flex: 1, marginLeft: 8 }]}>
-                <Text style={styles.fieldLabel}>Down Payment <Text style={styles.asterisk}>*</Text></Text>
-                <View style={styles.dropdownPickerBox}>
-                  <View style={styles.inputIconBox}>
-                    <MaterialCommunityIcons name="cash-fast" size={18} color="#64748b" />
-                  </View>
-                  <TextInput style={[styles.dropdownPickerText, { flex: 1 }]} value={downPayment} onChangeText={setDownPayment} placeholder="Enter value" placeholderTextColor="#94a3b8" /></View>
-                  {downPayment === 'Custom' && (
-                    <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customDownPayment} onChangeText={(t) => setCustomDownPayment(t.replace(/\D/g, ''))} placeholder="Down payment (₹)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
-                  )}
-              </View>
+              {downPayment === 'Custom' && (
+                <TextInput style={[styles.dropdownPickerBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customDownPayment} onChangeText={(t) => setCustomDownPayment(t.replace(/\D/g, ''))} placeholder="Down payment (₹)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
+              )}
             </View>
 
             {/* Required Loan Amount */}

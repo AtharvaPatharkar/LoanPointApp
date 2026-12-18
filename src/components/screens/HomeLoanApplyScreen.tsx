@@ -933,65 +933,6 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
 
             {/* Employment Details Section */}
             <View style={styles.formCard}>
-              <View style={styles.reqHeaderRow}>
-                <View style={styles.reqIconWrap}>
-                  <MaterialCommunityIcons name="briefcase-variant" size={22} color="#f59e0b" />
-                </View>
-                <Text style={styles.reqTitle}>Applicant Employment</Text>
-              </View>
-
-              <Text style={styles.fieldLabel}>
-                Employment Type <Text style={styles.requiredStar}>*</Text>
-              </Text>
-
-              <View style={styles.empTypeRow}>
-                <TouchableOpacity
-                  style={[
-                    styles.empTypeCard,
-                    employmentType === 'Salaried' && styles.empTypeCardActive,
-                  ]}
-                  onPress={() => setEmploymentType('Salaried')}
-                  activeOpacity={0.8}
-                >
-                  <View style={styles.empCardTopRow}>
-                    <MaterialCommunityIcons name="briefcase-outline" size={28} color="#0284c7" />
-                    <View
-                      style={[
-                        styles.empRadioOuter,
-                        employmentType === 'Salaried' && styles.empRadioOuterActive,
-                      ]}
-                    >
-                      {employmentType === 'Salaried' && <View style={styles.empRadioInner} />}
-                    </View>
-                  </View>
-                  <Text style={styles.empCardTitle}>Salaried</Text>
-                  <Text style={styles.empCardSub}>MNC / Govt / Pvt Ltd</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[
-                    styles.empTypeCard,
-                    employmentType === 'Self-Employed' && styles.empTypeCardActive,
-                  ]}
-                  onPress={() => setEmploymentType('Self-Employed')}
-                  activeOpacity={0.8}
-                >
-                  <View style={styles.empCardTopRow}>
-                    <MaterialCommunityIcons name="storefront-outline" size={28} color="#f59e0b" />
-                    <View
-                      style={[
-                        styles.empRadioOuter,
-                        employmentType === 'Self-Employed' && styles.empRadioOuterActive,
-                      ]}
-                    >
-                      {employmentType === 'Self-Employed' && <View style={styles.empRadioInner} />}
-                    </View>
-                  </View>
-                  <Text style={styles.empCardTitle}>Self-Employed</Text>
-                  <Text style={styles.empCardSub}>Business / Professional</Text>
-                </TouchableOpacity>
-              </View>
-
               <View style={styles.inputGroup}>
                 <View style={styles.inputIconCol}>
                   <MaterialCommunityIcons name="office-building" size={24} color="#0f172a" />
@@ -1133,23 +1074,6 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
                   <MaterialCommunityIcons name="calculator-variant" size={22} color="#f59e0b" />
                 </View>
                 <Text style={styles.reqTitle}>Customize Home Loan</Text>
-              </View>
-
-              <View style={styles.inputGroup}>
-                <View style={styles.inputIconCol}>
-                  <MaterialCommunityIcons name="cash-multiple" size={24} color="#0f172a" />
-                </View>
-                <View style={styles.inputRightCol}>
-                  <Text style={styles.fieldLabel}>
-                    Desired Loan Amount <Text style={styles.requiredStar}>*</Text>
-                  </Text>
-                  <View style={styles.dropdownBox}>
-                    <TextInput style={[styles.dropdownText, { flex: 1 }]} value={detailedLoanAmount} onChangeText={setDetailedLoanAmount} placeholder="Enter value" placeholderTextColor="#94a3b8" keyboardType="numeric" />
-                  </View>
-                    {detailedLoanAmount === 'Custom' && (
-                      <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customLoanAmount} onChangeText={(t) => setCustomLoanAmount(t.replace(/\D/g, ''))} placeholder="Enter custom loan amount (₹)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
-                    )}
-                </View>
               </View>
 
               <View style={styles.inputGroup}>

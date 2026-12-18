@@ -597,11 +597,6 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
   const handleStep3Continue = async () => {
     setFormError(null);
 
-    if (!detailedLoanAmount.trim()) {
-      setFormError('Please enter required loan amount');
-      return;
-    }
-
     if (!detailedTenure.trim()) {
       setFormError('Please enter preferred loan tenure');
       return;
@@ -626,7 +621,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
       try {
         const updatedUser = {
           ...user,
-          requiredLoanAmount: detailedLoanAmount.trim(),
+          requiredLoanAmount: (detailedLoanAmount || loanAmount || user.requiredLoanAmount || '').trim(),
           loanPurpose: loanPurpose.trim(),
           existingEmi,
           cibilScoreRange,
@@ -944,27 +939,6 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
 
                 <View style={styles.inputGroup}>
                   <View style={styles.inputIconCol}>
-                    <MaterialCommunityIcons name="cash-multiple" size={24} color="#0f172a" />
-                  </View>
-                  <View style={styles.inputRightCol}>
-                    <Text style={styles.fieldLabel}>
-                      Desired Loan Amount <Text style={styles.requiredStar}>*</Text>
-                    </Text>
-                    <View style={styles.dropdownBox}>
-                      <TextInput
-                        style={[styles.dropdownText, { flex: 1 }]}
-                        value={detailedLoanAmount}
-                        onChangeText={setDetailedLoanAmount}
-                        placeholder="Enter loan amount (₹)"
-                        placeholderTextColor="#94a3b8"
-                        keyboardType="numeric"
-                      />
-                    </View>
-                  </View>
-                </View>
-
-                <View style={styles.inputGroup}>
-                  <View style={styles.inputIconCol}>
                     <MaterialCommunityIcons name="calendar-clock" size={24} color="#0f172a" />
                   </View>
                   <View style={styles.inputRightCol}>
@@ -1122,7 +1096,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
             </>
           )}
 
-          {false && (
+          {currentStep === 4 && (
             <View style={styles.formCard}>
               {/* Header: Step 5 – Upload Documents */}
               <View style={styles.step4BannerHeader}>
@@ -1130,7 +1104,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                   <Feather name="upload" size={26} color="#000000" />
                 </View>
                 <View style={styles.step4BannerTextCol}>
-                  <Text style={styles.step4BannerTitle}>Step 5 – Upload Documents</Text>
+                  <Text style={styles.step4BannerTitle}>Step 4 – Upload Documents</Text>
                   <Text style={styles.step4BannerSubtitle}>
                     Upload clear and valid documents for faster loan approval
                   </Text>

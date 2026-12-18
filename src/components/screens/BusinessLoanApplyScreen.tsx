@@ -1053,29 +1053,6 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
               </View>
             </View>
 
-            {/* Required Loan Amount */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>
-                Required Business Loan Amount <Text style={styles.asterisk}>*</Text>
-              </Text>
-              <View style={styles.dropdownPickerBox}>
-                <View style={styles.inputIconBox}>
-                  <MaterialCommunityIcons name="currency-inr" size={20} color="#64748b" />
-                </View>
-                <TextInput
-                  style={[styles.dropdownPickerTextHighlight, { flex: 1 }]}
-                  value={requiredLoanAmount}
-                  onChangeText={setRequiredLoanAmount}
-                  placeholder="Enter loan amount (₹)"
-                  placeholderTextColor="#94a3b8"
-                  keyboardType="numeric"
-                />
-              </View>
-                {requiredLoanAmount === 'Custom' && (
-                  <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customLoanAmount} onChangeText={(t) => setCustomLoanAmount(t.replace(/\D/g, ''))} placeholder="Enter custom loan amount (₹)" placeholderTextColor="#94a3b8" keyboardType="numeric" />
-                )}
-            </View>
-
             {/* Tenure & Purpose Row */}
             <View style={styles.rowTwoCols}>
               <View style={[styles.fieldGroup, { flex: 1, marginRight: 8 }]}>
@@ -1116,32 +1093,6 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
                     <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: '600' }]} value={customPurpose} onChangeText={setCustomPurpose} placeholder="Enter purpose" placeholderTextColor="#94a3b8" />
                   )}
               </View>
-            </View>
-
-            {/* Primary Business Bank */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>
-                Primary Operating Bank Account <Text style={styles.asterisk}>*</Text>
-              </Text>
-              <View style={styles.dropdownPickerBox}>
-                <View style={styles.inputIconBox}>
-                  {primaryBank ? (
-                    <BankLogo bank={primaryBank} width={22} height={22} />
-                  ) : (
-                    <MaterialCommunityIcons name="bank" size={20} color="#64748b" />
-                  )}
-                </View>
-                <TextInput
-                  style={[styles.dropdownPickerText, { flex: 1 }]}
-                  value={primaryBank}
-                  onChangeText={setPrimaryBank}
-                  placeholder="Enter primary bank"
-                  placeholderTextColor="#94a3b8"
-                />
-              </View>
-                {primaryBank === 'Custom' && (
-                  <TextInput style={[styles.dropdownBox, { marginTop: 8, color: '#0f172a', fontSize: 13.5, fontWeight: '600' }]} value={customBank} onChangeText={setCustomBank} placeholder="Enter bank name" placeholderTextColor="#94a3b8" />
-                )}
             </View>
 
             {/* Existing Monthly EMIs & CIBIL */}
