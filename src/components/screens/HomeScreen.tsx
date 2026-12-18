@@ -15,6 +15,7 @@ import {
 } from '@expo/vector-icons';
 import { UserProfile, LoanCategory, LoanType } from '../../types';
 import { googleReviewsService, GooglePlaceReviewData } from '../../services/googleReviewsService';
+import { dbSyncService } from '../../services/dbSyncService';
 import { LoanIcon } from '../common/LoanIcon';
 
 interface HomeScreenProps {
@@ -28,10 +29,41 @@ interface HomeScreenProps {
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
+  user,
   categories,
   onSelectCategory,
   onNavigate,
 }) => {
+  const [dbReferrals, setDbReferrals] = useState<any[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    if (!user?.mobile) {
+      setDbReferrals([]);
+      return;
+    }
+    dbSyncService
+      .getReferralLeadsByReferrer(user.mobile)
+      .then((records) => {
+        if (active && Array.isArray(records)) {
+          setDbReferrals(records);
+        }
+      })
+      .catch(() => {
+        // keep current state on network error
+      });
+    return () => {
+      active = false;
+    };
+  }, [user?.mobile]);
+
+  const totalReferrals = dbReferrals.length;
+  const disbursedReferrals = dbReferrals.filter((r) => r.status === 'Disbursed').length;
+  const pendingReferrals = dbReferrals.filter((r) => r.status !== 'Disbursed' && r.status !== 'Rejected').length;
+  const totalEarnings = dbReferrals.reduce((sum, r) => {
+    const payout = Number(r.payoutAmount ?? r.rewardAmount ?? r.reward ?? 0) || 0;
+    return sum + payout;
+  }, 0);
   const [reviewData, setReviewData] = useState<GooglePlaceReviewData>(
     googleReviewsService.getVerifiedData()
   );
@@ -244,6 +276,51 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </View>
         </View>
 
+      </View>
+
+      {/* Referral & Earnings Summary Section */}
+      <View style={styles.referralSectionCard}>
+        <View style={styles.referralHeaderRow}>
+          <View style={styles.referralTitleWrap}>
+            <Ionicons name="gift-outline" size={18} color="#004aad" />
+            <Text style={styles.referralSectionTitle}>Refer & Earn Summary</Text>
+          </View>
+          <TouchableOpacity onPress={() => onNavigate('refer')} activeOpacity={0.75}>
+            <Text style={styles.referralViewAllText}>View All →</Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.referralStatsRow}>
+          <View style={styles.referralStatBox}>
+            <Text style={styles.referralStatValue}>{totalReferrals}</Text>
+            <Text style={styles.referralStatLabel}>Total Referrals</Text>
+          </View>
+          <View style={styles.referralStatDivider} />
+          <View style={styles.referralStatBox}>
+            <Text style={[styles.referralStatValue, { color: '#15803d' }]}>
+              ₹{totalEarnings.toLocaleString('en-IN')}
+            </Text>
+            <Text style={styles.referralStatLabel}>Total Earnings</Text>
+          </View>
+          <View style={styles.referralStatDivider} />
+          <View style={styles.referralStatBox}>
+            <Text style={[styles.referralStatValue, { color: '#0284c7' }]}>{disbursedReferrals}</Text>
+            <Text style={styles.referralStatLabel}>Disbursed</Text>
+          </View>
+        </View>
+
+        <View style={styles.referralFooterRow}>
+          <Text style={styles.referralFooterText}>
+            In Progress: <Text style={styles.referralFooterBold}>{pendingReferrals}</Text>
+          </Text>
+          <TouchableOpacity
+            style={styles.referNowBtn}
+            onPress={() => onNavigate('refer')}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.referNowBtnText}>Refer Now</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
     </ScrollView>
@@ -668,5 +745,91 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     fontWeight: '800',
     color: '#000000',
+  },
+  referralSectionCard: {
+    marginHorizontal: 0,
+    marginTop: 14,
+    marginBottom: 24,
+    backgroundColor: '#ffffff',
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  referralHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  referralTitleWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  referralSectionTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#0f172a',
+  },
+  referralViewAllText: {
+    fontSize: 12.5,
+    fontWeight: '600',
+    color: '#004aad',
+  },
+  referralStatsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#f8fafc',
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 8,
+  },
+  referralStatBox: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  referralStatValue: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: '#0f172a',
+  },
+  referralStatLabel: {
+    fontSize: 11,
+    color: '#64748b',
+    marginTop: 2,
+    fontWeight: '500',
+  },
+  referralStatDivider: {
+    width: 1,
+    height: 28,
+    backgroundColor: '#e2e8f0',
+  },
+  referralFooterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 12,
+  },
+  referralFooterText: {
+    fontSize: 12,
+    color: '#475569',
+  },
+  referralFooterBold: {
+    fontWeight: '700',
+    color: '#0f172a',
+  },
+  referNowBtn: {
+    backgroundColor: '#004aad',
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 8,
+  },
+  referNowBtnText: {
+    color: '#ffffff',
+    fontSize: 12,
+    fontWeight: '700',
   },
 });

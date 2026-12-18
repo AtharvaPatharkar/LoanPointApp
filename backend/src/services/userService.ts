@@ -512,7 +512,7 @@ export class UserService {
       existingEmi: row.existing_emi || '',
       loanPurpose: row.loan_purpose || '',
       requiredLoanAmount: row.required_loan_amount || '',
-      cibilEstimateScore: 740,
+      cibilEstimateScore: undefined,
       memberSince: new Date(row.created_at).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }),
       referralCode: row.referral_code,
       referredBy: row.referred_by || undefined,

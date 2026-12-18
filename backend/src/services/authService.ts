@@ -434,7 +434,7 @@ export class AuthService {
           // Personal Loan extras
           existingEmi: row.existing_emi || '',
           loanPurpose: row.loan_purpose || '',
-          cibilEstimateScore: 740,
+          cibilEstimateScore: undefined,
           memberSince: new Date(row.created_at).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }),
           referralCode: row.referral_code,
           referredBy: row.referred_by || undefined,
