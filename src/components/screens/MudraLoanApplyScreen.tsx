@@ -714,7 +714,7 @@ export const MudraLoanApplyScreen: React.FC<MudraLoanApplyScreenProps> = ({
             />
           )}
           {currentStep === 2 && !submittedApp && (
-            <View style={styles.rmCard}>
+            <View style={styles.cardContainer}>
               <ProfileKycStepsContent
                 user={user}
                 isSaving={false}

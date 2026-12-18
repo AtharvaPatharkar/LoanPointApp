@@ -732,7 +732,7 @@ export const MortgageLoanApplyScreen: React.FC<MortgageLoanApplyScreenProps> = (
             />
           )}
         {currentStep === 2 && !submittedApp && (
-          <View style={styles.rmCard}>
+          <View style={styles.cardContainer}>
             <ProfileKycStepsContent
               user={user}
               isSaving={false}

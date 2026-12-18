@@ -739,7 +739,7 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
           />
         )}
         {currentStep === 2 && !submittedApp && (
-          <View style={styles.rmCard}>
+          <View style={styles.cardContainer}>
             <ProfileKycStepsContent
               user={user}
               isSaving={false}
