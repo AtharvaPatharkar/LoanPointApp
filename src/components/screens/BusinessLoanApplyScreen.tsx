@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect , useRef } from 'react';
 import {
   StyleSheet,
   View,
@@ -22,6 +22,7 @@ import {
   FontAwesome5,
 } from '@expo/vector-icons';
 import { UserProfile, LoanApplication } from '../../types';
+import { useLoanStepBackHandler } from '../../hooks/useLoanStepBackHandler';
 import { loanService } from '../../services/loanService';
 import { cityLocationService, CityResultItem } from '../../services/cityLocationService';
 import { BankLogo } from '../common/BankLogo';
@@ -67,6 +68,9 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
   onCancel,
 }) => {
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5 | 6>(1);
+  useLoanStepBackHandler(currentStep, () => { setFormError(null); setCurrentStep((prev) => (prev - 1) as 1 | 2 | 3 | 4 | 5 | 6); });
+  const scrollViewRef = useRef<any>(null);
+  useEffect(() => { scrollViewRef.current?.scrollTo({ y: 0, animated: false }); }, [currentStep]);
   const [step1SavedData, setStep1SavedData] = useState<LoanStep1Data | null>(null);
 
   // Check previous application for this loan type
@@ -679,7 +683,7 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
       </View>
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 48}>
-      <ScrollView
+      <ScrollView ref={scrollViewRef}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -832,7 +836,7 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
 
         {currentStep === 5 && !submittedApp && (
           <View style={styles.cardContainer}>
-            {/* Header: Step 4 â€“ Upload Documents */}
+            {/* Header: Step 4  Upload Documents */}
             <View style={styles.step4BannerHeader}>
               <View style={styles.step4UploadIconBox}>
                 <Feather name="upload" size={26} color="#000000" />
@@ -1091,7 +1095,7 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
                     {primaryBank ? <BankLogo bank={primaryBank} width={18} height={18} /> : null}
                     <Text style={styles.summaryValue} numberOfLines={1} ellipsizeMode="tail">
-                      {primaryBank || 'Primary Bank'}
+                      {primaryBank || '—'}
                     </Text>
                   </View>
                 </View>

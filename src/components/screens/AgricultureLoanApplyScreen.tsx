@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect , useRef } from 'react';
 import {
   StyleSheet,
   View,
@@ -22,6 +22,7 @@ import {
   FontAwesome5,
 } from '@expo/vector-icons';
 import { UserProfile, LoanApplication } from '../../types';
+import { useLoanStepBackHandler } from '../../hooks/useLoanStepBackHandler';
 import { loanService } from '../../services/loanService';
 import { cityLocationService, CityResultItem } from '../../services/cityLocationService';
 import { BankLogo } from '../common/BankLogo';
@@ -66,6 +67,9 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
   onCancel,
 }) => {
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5 | 6>(1);
+  useLoanStepBackHandler(currentStep, () => { setFormError(null); setCurrentStep((prev) => (prev - 1) as 1 | 2 | 3 | 4 | 5 | 6); });
+  const scrollViewRef = useRef<any>(null);
+  useEffect(() => { scrollViewRef.current?.scrollTo({ y: 0, animated: false }); }, [currentStep]);
   const [step1SavedData, setStep1SavedData] = useState<LoanStep1Data | null>(null);
 
   // Check previous application for this loan type
@@ -624,7 +628,7 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
       </View>
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 48}>
-      <ScrollView
+      <ScrollView ref={scrollViewRef}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -772,13 +776,13 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
 
         {currentStep === 5 && !submittedApp && (
           <View style={styles.cardContainer}>
-            {/* Header: Step 5 â€“ Upload Documents */}
+            {/* Header: Step 5  Upload Documents */}
             <View style={styles.step4BannerHeader}>
               <View style={styles.step4UploadIconBox}>
                 <Feather name="upload" size={26} color="#000000" />
               </View>
               <View style={styles.step4BannerTextCol}>
-                <Text style={styles.step4BannerTitle}>Step 5 â€“ Upload Documents</Text>
+                <Text style={styles.step4BannerTitle}>Step 5  Upload Documents</Text>
                 <Text style={styles.step4BannerSubtitle}>
                   Upload clear and valid land ownership records for faster loan approval
                 </Text>
@@ -956,7 +960,7 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
                 <MaterialCommunityIcons name="file-document-edit-outline" size={24} color="#002e75" />
               </View>
               <View style={styles.stepHeaderTextCol}>
-                <Text style={styles.stepHeaderTitle}>Step 5 â€“ Submit Application</Text>
+                <Text style={styles.stepHeaderTitle}>Step 5  Submit Application</Text>
                 <Text style={styles.stepHeaderSubtitle}>
                   Please review your land details and submit your agriculture loan application.
                 </Text>
@@ -1032,7 +1036,7 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
                     {primaryAgriBank ? <BankLogo bank={primaryAgriBank} width={18} height={18} /> : null}
                     <Text style={styles.summaryValue} numberOfLines={1} ellipsizeMode="tail">
-                      {primaryAgriBank || 'Primary Bank'}
+                      {primaryAgriBank || '—'}
                     </Text>
                   </View>
                 </View>

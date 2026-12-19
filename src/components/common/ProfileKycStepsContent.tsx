@@ -532,34 +532,40 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
 
   return (
     <View>
-      {/* 3-Step Indicator */}
-      <View style={styles.stepBar}>
-        {[
-          { num: 1, label: 'Basic' },
-          { num: 2, label: 'Applicant' },
-          { num: 3, label: 'Address' },
-        ].map((s) => {
-          const active = step === s.num;
-          const done = step > s.num;
-          return (
-            <TouchableOpacity
-              key={s.num}
-              style={[styles.stepPill, active && styles.stepPillActive, done && styles.stepPillDone]}
-              onPress={() => setStep(s.num as 1 | 2 | 3)}
-            >
-              <Text style={[styles.stepPillText, (active || done) && { color: '#ffffff' }]}>
-                {s.num}. {s.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
+      {/* 3-Step Indicator (only shown when used standalone outside 6-step loan flow) */}
+      {controlledSubStep === undefined && (
+        <View style={styles.stepBar}>
+          {[
+            { num: 1, label: 'Basic' },
+            { num: 2, label: 'Applicant' },
+            { num: 3, label: 'Address' },
+          ].map((s) => {
+            const active = step === s.num;
+            const done = step > s.num;
+            return (
+              <TouchableOpacity
+                key={s.num}
+                style={[styles.stepPill, active && styles.stepPillActive, done && styles.stepPillDone]}
+                onPress={() => setStep(s.num as 1 | 2 | 3)}
+              >
+                <Text style={[styles.stepPillText, (active || done) && { color: '#ffffff' }]}>
+                  {s.num}. {s.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      )}
 
       {/* ================= STEP 1: BASIC & EMPLOYMENT ================= */}
       {step === 1 && (
         <View>
           <Text style={styles.stepHeading}>
-            {hideBasicFields ? 'Step 1: Employment Details' : 'Step 1: Basic & Employment Details'}
+            {controlledSubStep !== undefined
+              ? 'Step 2: Employment Details'
+              : hideBasicFields
+              ? 'Step 1: Employment Details'
+              : 'Step 1: Basic & Employment Details'}
           </Text>
 
           {!hideBasicFields && (
@@ -897,7 +903,9 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
       {/* ================= STEP 2: ADDITIONAL APPLICANT DETAILS ================= */}
       {step === 2 && (
         <View>
-          <Text style={styles.stepHeading}>Step 2: Additional Applicant Details</Text>
+          <Text style={styles.stepHeading}>
+            {controlledSubStep !== undefined ? 'Step 3: Applicant Details' : 'Step 2: Additional Applicant Details'}
+          </Text>
 
           <Text style={styles.label}>1. Applicant Date of Birth</Text>
           <TouchableOpacity style={styles.selectBox} onPress={() => setCalendarTarget('dob')}>
@@ -1049,7 +1057,9 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
       {/* ================= STEP 3: ADDRESS DETAILS (KYC FORM 3) ================= */}
       {step === 3 && (
         <View>
-          <Text style={styles.stepHeading}>Step 3: Address Details (KYC Form 3)</Text>
+          <Text style={styles.stepHeading}>
+            {controlledSubStep !== undefined ? 'Step 4: Address Details' : 'Step 3: Address Details (KYC Form 3)'}
+          </Text>
 
           <Text style={styles.subHeading}>Current Address</Text>
           <Text style={styles.label}>Address Line 1 (House / Flat / Building)</Text>

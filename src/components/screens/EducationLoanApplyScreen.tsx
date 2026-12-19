@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect , useRef } from 'react';
 import {
   StyleSheet,
   View,
@@ -22,6 +22,7 @@ import {
   FontAwesome5,
 } from '@expo/vector-icons';
 import { UserProfile, LoanApplication } from '../../types';
+import { useLoanStepBackHandler } from '../../hooks/useLoanStepBackHandler';
 import { loanService } from '../../services/loanService';
 import { cityLocationService, CityResultItem } from '../../services/cityLocationService';
 import { COMPANY_INFO } from '../../data/mockData';
@@ -64,6 +65,9 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
   onCancel,
 }) => {
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5 | 6>(1);
+  useLoanStepBackHandler(currentStep, () => { setFormError(null); setCurrentStep((prev) => (prev - 1) as 1 | 2 | 3 | 4 | 5 | 6); });
+  const scrollViewRef = useRef<any>(null);
+  useEffect(() => { scrollViewRef.current?.scrollTo({ y: 0, animated: false }); }, [currentStep]);
   const [step1SavedData, setStep1SavedData] = useState<LoanStep1Data | null>(null);
 
   // Check previous application for this loan type
@@ -634,7 +638,7 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
       </View>
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 48}>
-      <ScrollView
+      <ScrollView ref={scrollViewRef}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -784,13 +788,13 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
 
         {currentStep === 5 && !submittedApp && (
           <View style={styles.cardContainer}>
-            {/* Header: Step 5 â€“ Upload Documents */}
+            {/* Header: Step 5  Upload Documents */}
             <View style={styles.step4BannerHeader}>
               <View style={styles.step4UploadIconBox}>
                 <Feather name="upload" size={26} color="#000000" />
               </View>
               <View style={styles.step4BannerTextCol}>
-                <Text style={styles.step4BannerTitle}>Step 5& â€“ Upload Documents</Text>
+                <Text style={styles.step4BannerTitle}>Step 5 Upload Documents</Text>
                 <Text style={styles.step4BannerSubtitle}>
                   Upload clear and valid education loan documents for faster approval
                 </Text>
@@ -967,7 +971,7 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
                 <MaterialCommunityIcons name="file-document-edit-outline" size={24} color="#002e75" />
               </View>
               <View style={styles.stepHeaderTextCol}>
-                <Text style={styles.stepHeaderTitle}>Step 6 â€“ Submit Application</Text>
+                <Text style={styles.stepHeaderTitle}>Step 6  Submit Application</Text>
                 <Text style={styles.stepHeaderSubtitle}>
                   Please review your details and submit your education loan application.
                 </Text>

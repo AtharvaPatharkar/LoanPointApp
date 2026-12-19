@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { StyleSheet, View, Text, TouchableOpacity, Platform } from 'react-native';
+import { StyleSheet, View, Text, TouchableOpacity, Platform, BackHandler } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Linking from 'expo-linking';
@@ -279,6 +279,33 @@ function MainApp() {
     setSubScreenHistory((prev) => (activeSubScreen ? [...prev, activeSubScreen] : prev));
     setActiveSubScreen(screen);
   };
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const onHardwareBackPress = () => {
+      if (activeSubScreen) {
+        if (subScreenHistory.length > 0) {
+          const prevScreen = subScreenHistory[subScreenHistory.length - 1];
+          setSubScreenHistory((prev) => prev.slice(0, -1));
+          setActiveSubScreen(prevScreen);
+        } else if (activeSubScreen === 'application_detail') {
+          setActiveSubScreen(null);
+          setCurrentTab('applications');
+        } else {
+          setActiveSubScreen(null);
+        }
+        return true;
+      }
+      if (currentTab !== 'home') {
+        setCurrentTab('home');
+        return true;
+      }
+      return false;
+    };
+
+    const subscription = BackHandler.addEventListener('hardwareBackPress', onHardwareBackPress);
+    return () => subscription.remove();
+  }, [activeSubScreen, subScreenHistory, currentTab]);
 
   const handleSelectCategory = (id: LoanType) => {
     if ((id as string) === 'credit_card' || (id as string) === 'credit-card') {

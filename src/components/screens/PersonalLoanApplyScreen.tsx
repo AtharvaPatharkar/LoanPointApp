@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect , useRef } from 'react';
 import {
   StyleSheet,
   View,
@@ -22,6 +22,7 @@ import {
   FontAwesome5,
 } from '@expo/vector-icons';
 import { UserProfile, LoanApplication } from '../../types';
+import { useLoanStepBackHandler } from '../../hooks/useLoanStepBackHandler';
 import { loanService } from '../../services/loanService';
 import { cityLocationService, CityResultItem } from '../../services/cityLocationService';
 import { BankLogo } from '../common/BankLogo';
@@ -67,6 +68,9 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
 }) => {
   // Current step state: 1: Basic Details, 2: Employment, 3: Loan Details, 4: Documents, 5: Submit
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5 | 6>(1);
+  useLoanStepBackHandler(currentStep, () => { setFormError(null); setCurrentStep((prev) => (prev - 1) as 1 | 2 | 3 | 4 | 5 | 6); });
+  const scrollViewRef = useRef<any>(null);
+  useEffect(() => { scrollViewRef.current?.scrollTo({ y: 0, animated: false }); }, [currentStep]);
   const [step1SavedData, setStep1SavedData] = useState<LoanStep1Data | null>(null);
 
   // Check previous application for this loan type
@@ -86,8 +90,8 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
         setSalaryBankAccount(past.bankName || parsedPurpose['bank']);
       }
       if (!loanAmount && past.requestedAmount) {
-        setLoanAmount(`â‚¹${past.requestedAmount.toLocaleString('en-IN')}`);
-        setDetailedLoanAmount(`â‚¹${past.requestedAmount.toLocaleString('en-IN')}`);
+        setLoanAmount(`Ã¢â€šÂ¹${past.requestedAmount.toLocaleString('en-IN')}`);
+        setDetailedLoanAmount(`Ã¢â€šÂ¹${past.requestedAmount.toLocaleString('en-IN')}`);
       }
       if (!loanTenure && past.tenureMonths) {
         setLoanTenure(`${past.tenureMonths} Months`);
@@ -369,29 +373,29 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
 
   // Options for Dropdowns
   const incomeRanges = [
-    'â‚¹15,000 - â‚¹25,000',
-    'â‚¹25,000 - â‚¹50,000',
-    'â‚¹50,000 - â‚¹75,000',
-    'â‚¹75,000 - â‚¹1,00,000',
-    'â‚¹1,20,000',
-    'â‚¹1,00,000 - â‚¹1,50,000',
-    'Above â‚¹1,50,000',
+    'Ã¢â€šÂ¹15,000 - Ã¢â€šÂ¹25,000',
+    'Ã¢â€šÂ¹25,000 - Ã¢â€šÂ¹50,000',
+    'Ã¢â€šÂ¹50,000 - Ã¢â€šÂ¹75,000',
+    'Ã¢â€šÂ¹75,000 - Ã¢â€šÂ¹1,00,000',
+    'Ã¢â€šÂ¹1,20,000',
+    'Ã¢â€šÂ¹1,00,000 - Ã¢â€šÂ¹1,50,000',
+    'Above Ã¢â€šÂ¹1,50,000',
   ];
 
   const amountOptions = [
-    'â‚¹50,000',
-    'â‚¹1,00,000',
-    'â‚¹2,00,000',
-    'â‚¹3,00,000',
-    'â‚¹5,00,000',
-    'â‚¹7,50,000',
-    'â‚¹10,00,000',
-    'â‚¹15,00,000',
-    'â‚¹20,00,000',
-    'â‚¹25,00,000',
-    'â‚¹30,00,000',
-    'â‚¹40,00,000',
-    'â‚¹50,00,000',
+    'Ã¢â€šÂ¹50,000',
+    'Ã¢â€šÂ¹1,00,000',
+    'Ã¢â€šÂ¹2,00,000',
+    'Ã¢â€šÂ¹3,00,000',
+    'Ã¢â€šÂ¹5,00,000',
+    'Ã¢â€šÂ¹7,50,000',
+    'Ã¢â€šÂ¹10,00,000',
+    'Ã¢â€šÂ¹15,00,000',
+    'Ã¢â€šÂ¹20,00,000',
+    'Ã¢â€šÂ¹25,00,000',
+    'Ã¢â€šÂ¹30,00,000',
+    'Ã¢â€šÂ¹40,00,000',
+    'Ã¢â€šÂ¹50,00,000',
     'Custom',
   ];
 
@@ -459,11 +463,11 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
 
   const existingEmiOptions = [
     'No Existing EMI',
-    'Below â‚¹5,000 / month',
-    'â‚¹5,000 - â‚¹10,000 / month',
-    'â‚¹10,000 - â‚¹20,000 / month',
-    'â‚¹20,000 - â‚¹50,000 / month',
-    'Above â‚¹50,000 / month',
+    'Below Ã¢â€šÂ¹5,000 / month',
+    'Ã¢â€šÂ¹5,000 - Ã¢â€šÂ¹10,000 / month',
+    'Ã¢â€šÂ¹10,000 - Ã¢â€šÂ¹20,000 / month',
+    'Ã¢â€šÂ¹20,000 - Ã¢â€šÂ¹50,000 / month',
+    'Above Ã¢â€šÂ¹50,000 / month',
     'Custom',
   ];
 
@@ -559,82 +563,6 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
     setDetailedLoanAmount(loanAmount);
     setDetailedTenure(loanTenure);
     setCurrentStep(2);
-  };
-
-  // Step 2 Continue Handler -> Opens Step 3 (Loan Details)
-  const handleStep2Continue = () => {
-    setFormError(null);
-
-    if (!companyName.trim()) {
-      setFormError('Please enter company / organization name');
-      return;
-    }
-
-    if (!workExperience) {
-      setFormError('Please select your work experience');
-      return;
-    }
-
-    if (!monthlySalaryInHand.trim()) {
-      setFormError('Please enter your monthly salary (in hand)');
-      return;
-    }
-
-    if (!salaryBankAccount) {
-      setFormError('Please select your salary bank account');
-      return;
-    }
-
-    if (!companyType) {
-      setFormError('Please select your company type');
-      return;
-    }
-
-    setCurrentStep(3);
-  };
-
-  // Step 3 Continue Handler -> Opens Step 4 (Documents)
-  const handleStep3Continue = async () => {
-    setFormError(null);
-
-    if (!detailedTenure.trim()) {
-      setFormError('Please enter preferred loan tenure');
-      return;
-    }
-
-    if (!loanPurpose.trim()) {
-      setFormError('Please enter loan purpose');
-      return;
-    }
-
-    if (!existingEmi) {
-      setFormError('Please select existing EMIs');
-      return;
-    }
-
-    if (!cibilScoreRange) {
-      setFormError('Please select CIBIL score range');
-      return;
-    }
-
-    if (user) {
-      try {
-        const updatedUser = {
-          ...user,
-          requiredLoanAmount: (detailedLoanAmount || loanAmount || user.requiredLoanAmount || '').trim(),
-          loanPurpose: loanPurpose.trim(),
-          existingEmi,
-          cibilScoreRange,
-          hasCreditCard,
-        };
-        await dbSyncService.updateUserProfile(updatedUser);
-        onUserUpdated?.(updatedUser);
-      } catch {
-        // continue to next step even if background sync fails
-      }
-    }
-
-    setCurrentStep(4);
   };
 
   // Step 4 Continue Handler -> Opens Step 5 (Submit / Review)
@@ -744,9 +672,9 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
 
   const stepsList = [
     { num: 1, label: 'Basic Details' },
-    { num: 2, label: 'KYC: Basic' },
-    { num: 3, label: 'KYC: Applicant' },
-    { num: 4, label: 'KYC: Address' },
+    { num: 2, label: 'Employment' },
+    { num: 3, label: 'Applicant' },
+    { num: 4, label: 'Address' },
     { num: 5, label: 'Documents' },
     { num: 6, label: 'Submit' },
   ];
@@ -784,7 +712,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
       </View>
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 48}>
-        <ScrollView
+        <ScrollView ref={scrollViewRef}
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
@@ -932,13 +860,13 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
 
           {currentStep === 5 && (
             <View style={styles.formCard}>
-              {/* Header: Step 5 â€“ Upload Documents */}
+              {/* Header: Step 5  Upload Documents */}
               <View style={styles.step4BannerHeader}>
                 <View style={styles.step4UploadIconBox}>
                   <Feather name="upload" size={26} color="#000000" />
                 </View>
                 <View style={styles.step4BannerTextCol}>
-                  <Text style={styles.step4BannerTitle}>Step 4 â€“ Upload Documents</Text>
+                  <Text style={styles.step4BannerTitle}>Step 5 Upload Documents</Text>
                   <Text style={styles.step4BannerSubtitle}>
                     Upload clear and valid documents for faster loan approval
                   </Text>
@@ -1125,7 +1053,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                       <MaterialCommunityIcons name="file-document-check" size={26} color="#000000" />
                     </View>
                     <View style={styles.step5TitleTextCol}>
-                      <Text style={styles.step5MainHeading}>Step 6 â€“ Submit Application</Text>
+                      <Text style={styles.step5MainHeading}>Step 6 Submit Application</Text>
                       <Text style={styles.step5SubHeading}>
                         Please review your details and submit your loan application.
                       </Text>
@@ -1180,7 +1108,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                           <Text style={styles.summaryLabel}>Monthly Income</Text>
                         </View>
                         <Text style={styles.summaryColon}>:</Text>
-                        <Text style={styles.summaryValue}>{monthlyIncome}</Text>
+                        <Text style={styles.summaryValue}>{user?.monthlyIncome ? `₹${user.monthlyIncome.toLocaleString('en-IN')}` : monthlyIncome || '—'}</Text>
                       </View>
 
                       <View style={styles.summaryRow}>
@@ -1189,7 +1117,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                           <Text style={styles.summaryLabel}>Organization</Text>
                         </View>
                         <Text style={styles.summaryColon}>:</Text>
-                        <Text style={styles.summaryValue}>{companyName || 'Corporate'}</Text>
+                        <Text style={styles.summaryValue}>{companyName || user?.companyName || '—'}</Text>
                       </View>
 
                       <View style={styles.summaryRow}>
@@ -1210,7 +1138,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
                           {salaryBankAccount ? <BankLogo bank={salaryBankAccount} width={18} height={18} /> : null}
                           <Text style={styles.summaryValue} numberOfLines={1} ellipsizeMode="tail">
-                            {salaryBankAccount || 'Primary Bank'}
+                            {salaryBankAccount || user?.salaryBank || '—'}
                           </Text>
                         </View>
                       </View>
@@ -1221,16 +1149,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                           <Text style={styles.summaryLabel}>Required Loan Amount</Text>
                         </View>
                         <Text style={styles.summaryColon}>:</Text>
-                        <Text style={styles.summaryValueHighlight}>{detailedLoanAmount}</Text>
-                      </View>
-
-                      <View style={styles.summaryRow}>
-                        <View style={styles.rowLabelCol}>
-                          <MaterialCommunityIcons name="calendar-clock" size={16} color="#0f172a" style={styles.rowIcon} />
-                          <Text style={styles.summaryLabel}>Tenure</Text>
-                        </View>
-                        <Text style={styles.summaryColon}>:</Text>
-                        <Text style={styles.summaryValue}>{detailedTenure.split(' ')[0]} {detailedTenure.includes('Years') ? 'Years' : 'Months'}</Text>
+                        <Text style={styles.summaryValueHighlight}>{step1SavedData?.loanAmount || loanAmount || user?.requiredLoanAmount || '—'}</Text>
                       </View>
                     </View>
                   </View>
@@ -1555,7 +1474,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                     <View style={{ flex: 1 }}>
                       <Text style={styles.whatsNextTitle}>What's Next?</Text>
                       <Text style={styles.whatsNextDesc}>
-                        Our team will verify your details and share the best Personal Loan offers from our banking partners within 24â€“48 hours.
+                        Our team will verify your details and share the best Personal Loan offers from our banking partners within 24Ã¢â‚¬â€œ48 hours.
                       </Text>
                     </View>
                   </View>
