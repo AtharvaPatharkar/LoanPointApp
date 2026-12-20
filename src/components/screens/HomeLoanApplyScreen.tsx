@@ -1,4 +1,4 @@
-import React, { useState, useEffect , useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   StyleSheet,
   View,
@@ -67,8 +67,8 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
   onCancel,
 }) => {
 
-  const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5 | 6 | 7>(1);
-  useLoanStepBackHandler(currentStep, () => { setFormError(null); setCurrentStep((prev) => (prev - 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7); });
+  const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5 | 6 | 7 | 8>(1);
+  useLoanStepBackHandler(currentStep, () => { setFormError(null); setCurrentStep((prev) => (prev - 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8); });
   const scrollViewRef = useRef<any>(null);
   useEffect(() => { scrollViewRef.current?.scrollTo({ y: 0, animated: false }); }, [currentStep]);
   const [step1SavedData, setStep1SavedData] = useState<LoanStep1Data | null>(null);
@@ -78,7 +78,7 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
 
   useEffect(() => {
     const apps = loanService.getApplications();
-    const past = getLatestApplicationForType(apps, 'personal');
+    const past = getLatestApplicationForType(apps, 'home');
     if (past) {
       setExistingPastApp(past);
       // Auto-prefill if fields not already filled by user profile
@@ -171,6 +171,22 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
   });
 
   // ---------------- STEP 7: Final Confirmation Checkbox & Submitted Data ----------------
+  const [openExistingBankIdx, setOpenExistingBankIdx] = useState<number | null>(null);
+  const [openExistingLoanTypeIdx, setOpenExistingLoanTypeIdx] = useState<number | null>(null);
+  const [hasExistingLoan, setHasExistingLoan] = useState<'NO' | 'YES'>('NO');
+  const [existingLoans, setExistingLoans] = useState<
+    Array<{
+      bankNbfc: string;
+      otherBankNbfc?: string;
+      loanType: string;
+      otherLoanType?: string;
+      loanAmount: string;
+      emi: string;
+      totalEmi: string;
+      emiPaid: string;
+    }>
+  >([{ bankNbfc: '', otherBankNbfc: '', loanType: '', otherLoanType: '', loanAmount: '', emi: user?.existingEmi || '', totalEmi: '', emiPaid: '' }]);
+
   const [isFinalConfirmed, setIsFinalConfirmed] = useState<boolean>(true);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [submittedApp, setSubmittedApp] = useState<LoanApplication | null>(null);
@@ -371,7 +387,7 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
   // Error validation
   const [formError, setFormError] = useState<string | null>(null);
 
-  
+
 
   const bankOptions = [
     'State Bank of India (SBI)',
@@ -517,7 +533,7 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
       photograph: isUserDocUploaded(user, 'passport_photo', ['photo', 'passport']),
     });
 
-    setCurrentStep(7);
+    setCurrentStep(8);
   };
 
   // Step 5 Final Submit Handler
@@ -553,16 +569,31 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
         city: city.trim(),
         panNumber: panNumber.trim().toUpperCase() || undefined,
         aadhaarNumber: aadhaarNumber.replace(/\D/g, '') || undefined,
-        bankName: salaryBankAccount || undefined,
-        companyName: companyName.trim() || undefined,
-        workExperience: workExperience.trim() || undefined,
-        salaryBank: salaryBankAccount || undefined,
-        companyType: companyType || undefined,
-        hasCreditCard: hasCreditCard || undefined,
-        cibilScoreRange: cibilScoreRange || undefined,
-        loanPurpose: loanPurpose.trim() || undefined,
-        existingEmi: existingEmi.trim() || undefined,
-        purpose: `Home Loan | ${companyName.trim()} (${companyType}) | Bank: ${salaryBankAccount} | Purpose: ${loanPurpose} | Existing EMI: ${existingEmi} | CIBIL: ${cibilScoreRange}`,
+        bankName: salaryBankAccount ? salaryBankAccount.toUpperCase() : undefined,
+        companyName: companyName.trim().toUpperCase() || undefined,
+        workExperience: workExperience.trim().toUpperCase() || undefined,
+        salaryBank: salaryBankAccount ? salaryBankAccount.toUpperCase() : undefined,
+        companyType: companyType ? companyType.toUpperCase() : undefined,
+        hasCreditCard: hasCreditCard ? hasCreditCard.toUpperCase() : undefined,
+        cibilScoreRange: cibilScoreRange ? cibilScoreRange.toUpperCase() : undefined,
+        loanPurpose: loanPurpose.trim().toUpperCase() || undefined,
+        existingEmi:
+          hasExistingLoan === 'YES'
+            ? String(existingLoans.reduce((sum, l) => sum + (Number(l.emi) || 0), 0))
+            : existingEmi.trim() || undefined,
+        hasExistingLoan,
+        existingLoans:
+          hasExistingLoan === 'YES'
+            ? existingLoans.map((l) => ({
+                bankNbfc: (l.bankNbfc === 'OTHER' ? l.otherBankNbfc || 'OTHER' : l.bankNbfc).trim().toUpperCase(),
+                loanType: (l.loanType === 'OTHER' ? l.otherLoanType || 'OTHER' : l.loanType).trim().toUpperCase(),
+                loanAmount: l.loanAmount,
+                emi: l.emi,
+                totalEmi: l.totalEmi,
+                emiPaid: l.emiPaid,
+              }))
+            : [],
+        purpose: `HOME LOAN | ${companyName.trim().toUpperCase()} (${companyType.toUpperCase()}) | BANK: ${salaryBankAccount.toUpperCase()} | PURPOSE: ${loanPurpose.toUpperCase()} | EXISTING EMI: ${hasExistingLoan === 'YES' ? existingLoans.reduce((sum, l) => sum + (Number(l.emi) || 0), 0) : existingEmi} | CIBIL: ${cibilScoreRange.toUpperCase()}`,
       });
 
       // Format current timestamp e.g. "12 Nov 2026, 09:41 AM"
@@ -601,8 +632,9 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
     { num: 3, label: 'Address' },
     { num: 4, label: 'Employment' },
     { num: 5, label: 'Bank Details' },
-    { num: 6, label: 'Documents' },
-    { num: 7, label: 'Submit' },
+    { num: 6, label: 'Existing Loan' },
+    { num: 7, label: 'Documents' },
+    { num: 8, label: 'Submit' },
   ];
 
   return (
@@ -674,18 +706,6 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
                             </Text>
                           </View>
                         )}
-                        <Text
-                          style={
-                            isActive
-                              ? styles.stepLabelActive
-                              : isCompleted
-                                ? styles.stepLabelCompleted
-                                : styles.stepLabel
-                          }
-                          numberOfLines={1}
-                        >
-                          {`Step ${st.num}`}
-                        </Text>
                       </View>
 
                       {index < stepsList.length - 1 && (
@@ -748,6 +768,7 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
               <ProfileKycStepsContent
                 user={user}
                 isSaving={false}
+                submitButtonLabel="Continue →"
                 hideBasicFields={true}
                 initialState={step1SavedData?.state || user?.kycDetails?.state || ''}
                 initialCity={step1SavedData?.city || city || ''}
@@ -756,10 +777,10 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
                   currentStep === 2
                     ? 'applicant'
                     : currentStep === 3
-                    ? 'address'
-                    : currentStep === 4
-                    ? 'employment'
-                    : 'bank'
+                      ? 'address'
+                      : currentStep === 4
+                        ? 'employment'
+                        : 'bank'
                 }
                 onCustomStepChange={(next) => setCurrentStep(next as 1 | 2 | 3 | 4 | 5 | 6 | 7)}
                 onCancel={() => setCurrentStep(1)}
@@ -795,13 +816,374 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
 
           {currentStep === 6 && (
             <View style={styles.formCard}>
-              {/* Header: Step 6 – Upload Documents */}
+              <View style={styles.step4BannerHeader}>
+                <View style={styles.step4UploadIconBox}>
+                  <MaterialCommunityIcons name="bank-transfer" size={26} color="#000000" />
+                </View>
+                <View style={styles.step4BannerTextCol}>
+                  <Text style={styles.step4BannerTitle}>Step 6 – Existing Loan Details</Text>
+                  <Text style={styles.step4BannerSubtitle}>
+                    Share any active loan or EMI details for accurate eligibility assessment
+                  </Text>
+                </View>
+              </View>
+
+              <View style={{ marginTop: 12, gap: 12 }}>
+                <View>
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 6 }}>
+                    Do you have any existing loan?
+                  </Text>
+                  <View style={{ flexDirection: 'row', gap: 10 }}>
+                    {(['NO', 'YES'] as const).map((opt) => (
+                      <TouchableOpacity
+                        key={opt}
+                        style={{
+                          flex: 1,
+                          paddingVertical: 11,
+                          borderRadius: 10,
+                          borderWidth: 1.5,
+                          borderColor: hasExistingLoan === opt ? '#002e75' : '#cbd5e1',
+                          backgroundColor: hasExistingLoan === opt ? '#eff6ff' : '#ffffff',
+                          alignItems: 'center',
+                        }}
+                        onPress={() => setHasExistingLoan(opt)}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={{ fontSize: 13, fontWeight: '800', color: hasExistingLoan === opt ? '#002e75' : '#475569' }}>
+                          {opt}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </View>
+
+                {hasExistingLoan === 'YES' && (
+                  <View style={{ gap: 12 }}>
+                    {existingLoans.map((loanItem, idx) => (
+                      <View
+                        key={idx}
+                        style={{
+                          backgroundColor: '#f8fafc',
+                          borderRadius: 12,
+                          borderWidth: 1,
+                          borderColor: '#cbd5e1',
+                          padding: 12,
+                          gap: 10,
+                        }}
+                      >
+                        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                          <Text style={{ fontSize: 14, fontWeight: '800', color: '#0f172a' }}>
+                            Loan {idx + 1}
+                          </Text>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                            <View style={{ backgroundColor: '#dbeafe', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 12 }}>
+                              <Text style={{ fontSize: 11, fontWeight: '800', color: '#002e75' }}>S/N {idx + 1}</Text>
+                            </View>
+                            {existingLoans.length > 1 && (
+                              <TouchableOpacity
+                                onPress={() =>
+                                  setExistingLoans((prev) => prev.filter((_, i) => i !== idx))
+                                }
+                                activeOpacity={0.7}
+                              >
+                                <Ionicons name="trash-outline" size={18} color="#dc2626" />
+                              </TouchableOpacity>
+                            )}
+                          </View>
+                        </View>
+
+                        <View>
+                          <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>
+                            Bank / NBFC
+                          </Text>
+                          <TouchableOpacity
+                            style={{
+                              borderWidth: 1,
+                              borderColor: '#cbd5e1',
+                              borderRadius: 10,
+                              paddingHorizontal: 12,
+                              paddingVertical: 10,
+                              backgroundColor: '#ffffff',
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                            }}
+                            onPress={() => {
+                              setOpenExistingBankIdx(openExistingBankIdx === idx ? null : idx);
+                              setOpenExistingLoanTypeIdx(null);
+                            }}
+                            activeOpacity={0.8}
+                          >
+                            <Text style={{ fontSize: 14, color: loanItem.bankNbfc ? '#0f172a' : '#94a3b8' }}>
+                              {loanItem.bankNbfc || 'SELECT BANK / NBFC'}
+                            </Text>
+                            <Ionicons name={openExistingBankIdx === idx ? 'chevron-up' : 'chevron-down'} size={18} color="#64748b" />
+                          </TouchableOpacity>
+                          {openExistingBankIdx === idx && (
+                            <View style={{ marginTop: 4, backgroundColor: '#ffffff', borderRadius: 10, borderWidth: 1, borderColor: '#cbd5e1', maxHeight: 180, overflow: 'hidden' }}>
+                              <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={true}>
+                                {[
+                                  'STATE BANK OF INDIA (SBI)',
+                                  'HDFC BANK',
+                                  'ICICI BANK',
+                                  'AXIS BANK',
+                                  'KOTAK MAHINDRA BANK',
+                                  'INDUSIND BANK',
+                                  'BAJAJ FINSERV',
+                                  'TATA CAPITAL',
+                                  'IDFC FIRST BANK',
+                                  'YES BANK',
+                                  'BANK OF BARODA',
+                                  'PUNJAB NATIONAL BANK',
+                                  'OTHER',
+                                ].map((opt) => (
+                                  <TouchableOpacity
+                                    key={opt}
+                                    style={{ paddingVertical: 10, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: '#f1f5f9', backgroundColor: loanItem.bankNbfc === opt ? '#eff6ff' : '#ffffff' }}
+                                    onPress={() => {
+                                      setExistingLoans((prev) =>
+                                        prev.map((item, i) => (i === idx ? { ...item, bankNbfc: opt } : item))
+                                      );
+                                      setOpenExistingBankIdx(null);
+                                    }}
+                                  >
+                                    <Text style={{ fontSize: 13, fontWeight: loanItem.bankNbfc === opt ? '700' : '500', color: '#0f172a' }}>{opt}</Text>
+                                  </TouchableOpacity>
+                                ))}
+                              </ScrollView>
+                            </View>
+                          )}
+                          {loanItem.bankNbfc === 'OTHER' && (
+                            <TextInput
+                              style={{ marginTop: 8, borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, fontSize: 14, color: '#0f172a', backgroundColor: '#ffffff' }}
+                              value={loanItem.otherBankNbfc || ''}
+                              onChangeText={(t) =>
+                                setExistingLoans((prev) =>
+                                  prev.map((item, i) => (i === idx ? { ...item, otherBankNbfc: t } : item))
+                                )
+                              }
+                              placeholder="ENTER OTHER BANK / NBFC NAME"
+                              placeholderTextColor="#94a3b8"
+                            />
+                          )}
+                        </View>
+
+                        <View>
+                          <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>
+                            Loan Type
+                          </Text>
+                          <TouchableOpacity
+                            style={{
+                              borderWidth: 1,
+                              borderColor: '#cbd5e1',
+                              borderRadius: 10,
+                              paddingHorizontal: 12,
+                              paddingVertical: 10,
+                              backgroundColor: '#ffffff',
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                            }}
+                            onPress={() => {
+                              setOpenExistingLoanTypeIdx(openExistingLoanTypeIdx === idx ? null : idx);
+                              setOpenExistingBankIdx(null);
+                            }}
+                            activeOpacity={0.8}
+                          >
+                            <Text style={{ fontSize: 14, color: loanItem.loanType ? '#0f172a' : '#94a3b8' }}>
+                              {loanItem.loanType || 'SELECT LOAN TYPE'}
+                            </Text>
+                            <Ionicons name={openExistingLoanTypeIdx === idx ? 'chevron-up' : 'chevron-down'} size={18} color="#64748b" />
+                          </TouchableOpacity>
+                          {openExistingLoanTypeIdx === idx && (
+                            <View style={{ marginTop: 4, backgroundColor: '#ffffff', borderRadius: 10, borderWidth: 1, borderColor: '#cbd5e1', maxHeight: 180, overflow: 'hidden' }}>
+                              <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={true}>
+                                {[
+                                  'HOME LOAN',
+                                  'HOME LOAN',
+                                  'BUSINESS LOAN',
+                                  'CAR LOAN',
+                                  'EDUCATION LOAN',
+                                  'GOLD LOAN',
+                                  'MORTGAGE LOAN',
+                                  'CREDIT CARD',
+                                  'OTHER',
+                                ].map((opt) => (
+                                  <TouchableOpacity
+                                    key={opt}
+                                    style={{ paddingVertical: 10, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: '#f1f5f9', backgroundColor: loanItem.loanType === opt ? '#eff6ff' : '#ffffff' }}
+                                    onPress={() => {
+                                      setExistingLoans((prev) =>
+                                        prev.map((item, i) => (i === idx ? { ...item, loanType: opt } : item))
+                                      );
+                                      setOpenExistingLoanTypeIdx(null);
+                                    }}
+                                  >
+                                    <Text style={{ fontSize: 13, fontWeight: loanItem.loanType === opt ? '700' : '500', color: '#0f172a' }}>{opt}</Text>
+                                  </TouchableOpacity>
+                                ))}
+                              </ScrollView>
+                            </View>
+                          )}
+                          {loanItem.loanType === 'OTHER' && (
+                            <TextInput
+                              style={{ marginTop: 8, borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, fontSize: 14, color: '#0f172a', backgroundColor: '#ffffff' }}
+                              value={loanItem.otherLoanType || ''}
+                              onChangeText={(t) =>
+                                setExistingLoans((prev) =>
+                                  prev.map((item, i) => (i === idx ? { ...item, otherLoanType: t } : item))
+                                )
+                              }
+                              placeholder="ENTER OTHER LOAN TYPE"
+                              placeholderTextColor="#94a3b8"
+                            />
+                          )}
+                        </View>
+
+                        <View style={{ flexDirection: 'row', gap: 10 }}>
+                          <View style={{ flex: 1 }}>
+                            <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>
+                              Loan Amount (₹)
+                            </Text>
+                            <TextInput
+                              style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, fontSize: 14, color: '#0f172a', backgroundColor: '#ffffff' }}
+                              value={loanItem.loanAmount}
+                              onChangeText={(t) =>
+                                setExistingLoans((prev) =>
+                                  prev.map((item, i) => (i === idx ? { ...item, loanAmount: t.replace(/\D/g, '') } : item))
+                                )
+                              }
+                              placeholder="0"
+                              placeholderTextColor="#94a3b8"
+                              keyboardType="numeric"
+                            />
+                          </View>
+                          <View style={{ flex: 1 }}>
+                            <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>
+                              EMI (₹)
+                            </Text>
+                            <TextInput
+                              style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, fontSize: 14, color: '#0f172a', backgroundColor: '#ffffff' }}
+                              value={loanItem.emi}
+                              onChangeText={(t) =>
+                                setExistingLoans((prev) =>
+                                  prev.map((item, i) => (i === idx ? { ...item, emi: t.replace(/\D/g, '') } : item))
+                                )
+                              }
+                              placeholder="0"
+                              placeholderTextColor="#94a3b8"
+                              keyboardType="numeric"
+                            />
+                          </View>
+                        </View>
+
+                        <View style={{ flexDirection: 'row', gap: 10 }}>
+                          <View style={{ flex: 1 }}>
+                            <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>
+                              Total EMI
+                            </Text>
+                            <TextInput
+                              style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, fontSize: 14, color: '#0f172a', backgroundColor: '#ffffff' }}
+                              value={loanItem.totalEmi}
+                              onChangeText={(t) =>
+                                setExistingLoans((prev) =>
+                                  prev.map((item, i) => (i === idx ? { ...item, totalEmi: t.replace(/\D/g, '') } : item))
+                                )
+                              }
+                              placeholder="0"
+                              placeholderTextColor="#94a3b8"
+                              keyboardType="numeric"
+                            />
+                          </View>
+                          <View style={{ flex: 1 }}>
+                            <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>
+                              EMI Paid
+                            </Text>
+                            <TextInput
+                              style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, fontSize: 14, color: '#0f172a', backgroundColor: '#ffffff' }}
+                              value={loanItem.emiPaid}
+                              onChangeText={(t) =>
+                                setExistingLoans((prev) =>
+                                  prev.map((item, i) => (i === idx ? { ...item, emiPaid: t.replace(/\D/g, '') } : item))
+                                )
+                              }
+                              placeholder="0"
+                              placeholderTextColor="#94a3b8"
+                              keyboardType="numeric"
+                            />
+                          </View>
+                        </View>
+                      </View>
+                    ))}
+
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#eff6ff', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, borderWidth: 1, borderColor: '#bfdbfe' }}>
+                      <Text style={{ fontSize: 13, fontWeight: '800', color: '#002e75' }}>TOTAL EMI (₹)</Text>
+                      <Text style={{ fontSize: 15, fontWeight: '900', color: '#002e75' }}>
+                        ₹{existingLoans.reduce((sum, l) => sum + (Number(l.emi) || 0), 0).toLocaleString('en-IN')}
+                      </Text>
+                    </View>
+
+                    {existingLoans.length < 5 && (
+                      <TouchableOpacity
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          paddingVertical: 11,
+                          borderRadius: 10,
+                          borderWidth: 1.5,
+                          borderColor: '#002e75',
+                          borderStyle: 'dashed',
+                          backgroundColor: '#f8fafc',
+                        }}
+                        onPress={() =>
+                          setExistingLoans((prev) => [
+                            ...prev,
+                            { bankNbfc: '', loanType: '', loanAmount: '', emi: '', totalEmi: '', emiPaid: '' },
+                          ])
+                        }
+                        activeOpacity={0.8}
+                      >
+                        <Ionicons name="add-circle-outline" size={18} color="#002e75" style={{ marginRight: 6 }} />
+                        <Text style={{ fontSize: 13, fontWeight: '800', color: '#002e75' }}>
+                          Save & Add Other Loan (S/N {existingLoans.length + 1})
+                        </Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                )}
+
+                <View style={styles.step2BtnRow}>
+                  <TouchableOpacity
+                    style={styles.step2BackBtn}
+                    onPress={() => setCurrentStep(5)}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons name="arrow-back" size={18} color="#000000" style={{ marginRight: 6 }} />
+                    <Text style={styles.step2BackBtnText}>Back</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.step2ContinueBtn}
+                    onPress={() => setCurrentStep(7)}
+                    activeOpacity={0.85}
+                  >
+                    <Text style={styles.step2ContinueBtnText}>Continue</Text>
+                    <Ionicons name="arrow-forward" size={18} color="#000000" style={{ marginLeft: 6 }} />
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </View>
+          )}
+
+          {currentStep === 7 && (
+            <View style={styles.formCard}>
+              {/* Header: Step 7 – Upload Documents */}
               <View style={styles.step4BannerHeader}>
                 <View style={styles.step4UploadIconBox}>
                   <Feather name="upload" size={26} color="#000000" />
                 </View>
                 <View style={styles.step4BannerTextCol}>
-                  <Text style={styles.step4BannerTitle}>Step 6 – Upload Documents</Text>
+                  <Text style={styles.step4BannerTitle}>Step 7 – Upload Documents</Text>
                   <Text style={styles.step4BannerSubtitle}>
                     Upload clear and valid documents for faster loan approval
                   </Text>
@@ -958,7 +1340,7 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
                   style={styles.step2BackBtn}
                   onPress={() => {
                     setFormError(null);
-                    setCurrentStep(5);
+                    setCurrentStep(6);
                   }}
                   activeOpacity={0.8}
                 >
@@ -971,14 +1353,14 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
                   onPress={handleStep4Continue}
                   activeOpacity={0.88}
                 >
-                  <Text style={styles.step2ContinueBtnText}>Continue to Submit</Text>
+                  <Text style={styles.step2ContinueBtnText}>Continue</Text>
                   <Ionicons name="arrow-forward" size={18} color="#000000" style={{ marginLeft: 6 }} />
                 </TouchableOpacity>
               </View>
             </View>
           )}
 
-          {currentStep === 7 && (
+          {currentStep === 8 && (
             <>
               {!submittedApp ? (
                 <>
@@ -988,7 +1370,7 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
                       <MaterialCommunityIcons name="file-document-check" size={26} color="#000000" />
                     </View>
                     <View style={styles.step5TitleTextCol}>
-                      <Text style={styles.step5MainHeading}>Step 6 Submit Application</Text>
+                      <Text style={styles.step5MainHeading}>Step 8 Submit Application</Text>
                       <Text style={styles.step5SubHeading}>
                         Please review your details and submit your loan application.
                       </Text>
@@ -1224,7 +1606,7 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
                       style={styles.step2BackBtn}
                       onPress={() => {
                         setFormError(null);
-                        setCurrentStep(3);
+                        setCurrentStep(7);
                       }}
                       activeOpacity={0.8}
                       disabled={isSubmitting}
@@ -1243,7 +1625,7 @@ export const HomeLoanApplyScreen: React.FC<HomeLoanApplyScreenProps> = ({
                         <ActivityIndicator size="small" color="#000000" />
                       ) : (
                         <>
-                          <Text style={styles.step2ContinueBtnText}>Continue to Submit</Text>
+                          <Text style={styles.step2ContinueBtnText}>Submit Application</Text>
                           <Ionicons name="arrow-forward" size={18} color="#000000" style={{ marginLeft: 6 }} />
                         </>
                       )}

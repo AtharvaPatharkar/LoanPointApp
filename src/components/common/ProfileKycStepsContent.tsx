@@ -143,6 +143,7 @@ interface ProfileKycStepsContentProps {
   controlledSubStep?: 1 | 2 | 3;
   onSubStepChange?: (subStep: 1 | 2 | 3) => void;
   submitButtonLabel?: string;
+  hideNavigationButtons?: boolean;
   customSection?: 'applicant' | 'address' | 'employment' | 'bank';
   onCustomStepChange?: (nextStep: number) => void;
 }
@@ -159,6 +160,7 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
   controlledSubStep,
   onSubStepChange,
   submitButtonLabel,
+  hideNavigationButtons = false,
   customSection,
   onCustomStepChange,
 }) => {
@@ -980,7 +982,7 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
             </View>
           )}
 
-          <View style={styles.navRow}>
+          <View style={[styles.navRow, hideNavigationButtons && { display: 'none' }]}>
             <TouchableOpacity style={styles.cancelBtn} onPress={onCancel}>
               <Text style={styles.cancelBtnText}>Cancel</Text>
             </TouchableOpacity>
@@ -1148,7 +1150,7 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
             </>
           )}
 
-          <View style={styles.navRow}>
+          <View style={[styles.navRow, hideNavigationButtons && { display: 'none' }]}>
             <TouchableOpacity style={styles.cancelBtn} onPress={() => setStep(1)}>
               <Text style={styles.cancelBtnText}>← Back</Text>
             </TouchableOpacity>
@@ -1554,7 +1556,7 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
             </>
           )}
 
-          <View style={styles.navRow}>
+          <View style={[styles.navRow, hideNavigationButtons && { display: 'none' }]}>
             <TouchableOpacity
               style={styles.cancelBtn}
               onPress={() => (customSection === 'address' && onCustomStepChange ? onCustomStepChange(2) : setStep(2))}
@@ -1673,7 +1675,7 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
             placeholderTextColor="#94a3b8"
           />
 
-          <View style={styles.navRow}>
+          <View style={[styles.navRow, hideNavigationButtons && { display: 'none' }]}>
             <TouchableOpacity
               style={styles.cancelBtn}
               onPress={() => onCustomStepChange?.(4)}
