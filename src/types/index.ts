@@ -209,6 +209,27 @@ export interface UserProfile {
   moratoriumPeriod?: string;
   // Personal Loan extras
   existingEmi?: string;
+  ref1Name?: string;
+  ref1Mobile?: string;
+  ref1Relation?: string;
+  ref1Designation?: string;
+  ref1City?: string;
+  ref2Name?: string;
+  ref2Mobile?: string;
+  ref2Relation?: string;
+  ref2Designation?: string;
+  ref2City?: string;
+  hasExistingLoan?: 'YES' | 'NO' | string;
+  existingLoans?: Array<{
+    bankNbfc: string;
+    otherBankNbfc?: string;
+    loanType: string;
+    otherLoanType?: string;
+    loanAmount: string;
+    emi: string;
+    totalEmi: string;
+    emiPaid: string;
+  }>;
   loanPurpose?: string;
   requiredLoanAmount?: string;
   cibilEstimateScore?: number;

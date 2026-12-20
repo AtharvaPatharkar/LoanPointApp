@@ -24,6 +24,7 @@ import { UserProfile, LoanApplication } from '../../types';
 import { useLoanStepBackHandler } from '../../hooks/useLoanStepBackHandler';
 import { loanService } from '../../services/loanService';
 import { cityLocationService, CityResultItem } from '../../services/cityLocationService';
+import { CityAutocompleteInput } from '../common/CityAutocompleteInput';
 import { BankLogo } from '../common/BankLogo';
 import { calculateEMI, formatINR } from '../../utils/calculator';
 import { COMPANY_INFO } from '../../data/mockData';
@@ -67,8 +68,8 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
   onCancel,
 }) => {
 
-  const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5 | 6 | 7 | 8>(1);
-  useLoanStepBackHandler(currentStep, () => { setFormError(null); setCurrentStep((prev) => (prev - 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8); });
+  const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9>(1);
+  useLoanStepBackHandler(currentStep, () => { setFormError(null); setCurrentStep((prev) => (prev - 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9); });
   const scrollViewRef = useRef<any>(null);
   useEffect(() => { scrollViewRef.current?.scrollTo({ y: 0, animated: false }); }, [currentStep]);
   const [step1SavedData, setStep1SavedData] = useState<LoanStep1Data | null>(null);
@@ -171,9 +172,23 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
   });
 
   // ---------------- STEP 7: Final Confirmation Checkbox & Submitted Data ----------------
+  const [ref1Name, setRef1Name] = useState<string>(user?.ref1Name || '');
+  const [ref1Mobile, setRef1Mobile] = useState<string>(user?.ref1Mobile || '');
+  const [ref1Relation, setRef1Relation] = useState<string>(user?.ref1Relation || '');
+  const [ref1Designation, setRef1Designation] = useState<string>(user?.ref1Designation || '');
+  const [ref1City, setRef1City] = useState<string>(user?.ref1City || '');
+  const [ref2Name, setRef2Name] = useState<string>(user?.ref2Name || '');
+  const [ref2Mobile, setRef2Mobile] = useState<string>(user?.ref2Mobile || '');
+  const [ref2Relation, setRef2Relation] = useState<string>(user?.ref2Relation || '');
+  const [ref2Designation, setRef2Designation] = useState<string>(user?.ref2Designation || '');
+  const [ref2City, setRef2City] = useState<string>(user?.ref2City || '');
+  const [openRefRelationIdx, setOpenRefRelationIdx] = useState<1 | 2 | null>(null);
+  const [refRelationSearch, setRefRelationSearch] = useState<string>('');
   const [openExistingBankIdx, setOpenExistingBankIdx] = useState<number | null>(null);
   const [openExistingLoanTypeIdx, setOpenExistingLoanTypeIdx] = useState<number | null>(null);
-  const [hasExistingLoan, setHasExistingLoan] = useState<'NO' | 'YES'>('NO');
+  const [hasExistingLoan, setHasExistingLoan] = useState<'NO' | 'YES'>(
+    user?.hasExistingLoan === 'YES' ? 'YES' : 'NO'
+  );
   const [existingLoans, setExistingLoans] = useState<
     Array<{
       bankNbfc: string;
@@ -185,10 +200,16 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
       totalEmi: string;
       emiPaid: string;
     }>
-  >([{ bankNbfc: '', otherBankNbfc: '', loanType: '', otherLoanType: '', loanAmount: '', emi: user?.existingEmi || '', totalEmi: '', emiPaid: '' }]);
+  >(
+    Array.isArray(user?.existingLoans) && user.existingLoans.length > 0
+      ? user.existingLoans
+      : [{ bankNbfc: '', otherBankNbfc: '', loanType: '', otherLoanType: '', loanAmount: '', emi: user?.existingEmi || '', totalEmi: '', emiPaid: '' }]
+  );
 
   const [isFinalConfirmed, setIsFinalConfirmed] = useState<boolean>(true);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [isSavingKycStep, setIsSavingKycStep] = useState<boolean>(false);
+  const [isApplyingAndClosing, setIsApplyingAndClosing] = useState<boolean>(false);
   const [submittedApp, setSubmittedApp] = useState<LoanApplication | null>(null);
   const [submittedDateString, setSubmittedDateString] = useState<string>('');
 
@@ -533,7 +554,112 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
       photograph: isUserDocUploaded(user, 'passport_photo', ['photo', 'passport']),
     });
 
-    setCurrentStep(8);
+    setCurrentStep(9);
+  };
+
+  const handleSaveKycStep = async () => {
+    if (isSavingKycStep || isSubmitting || isApplyingAndClosing) return;
+    if (currentStep === 6) {
+      if (!ref1Name.trim() || ref1Mobile.replace(/\D/g, '').length !== 10 || !ref1Relation.trim() || !ref1Designation.trim() || !ref1City.trim()) {
+        Alert.alert('Required', 'Please complete all Reference 1 details with a valid 10-digit mobile number.');
+        return;
+      }
+      if (!ref2Name.trim() || ref2Mobile.replace(/\D/g, '').length !== 10 || !ref2Relation.trim() || !ref2Designation.trim() || !ref2City.trim()) {
+        Alert.alert('Required', 'Please complete all Reference 2 details with a valid 10-digit mobile number.');
+        return;
+      }
+      setIsSavingKycStep(true);
+      try {
+        const payload: Partial<UserProfile> = {
+          ...(user || {}),
+          ref1Name: ref1Name.trim().toUpperCase(),
+          ref1Mobile: ref1Mobile.replace(/\D/g, '').slice(-10),
+          ref1Relation: ref1Relation.trim().toUpperCase(),
+          ref1Designation: ref1Designation.trim().toUpperCase(),
+          ref1City: ref1City.trim().toUpperCase(),
+          ref2Name: ref2Name.trim().toUpperCase(),
+          ref2Mobile: ref2Mobile.replace(/\D/g, '').slice(-10),
+          ref2Relation: ref2Relation.trim().toUpperCase(),
+          ref2Designation: ref2Designation.trim().toUpperCase(),
+          ref2City: ref2City.trim().toUpperCase(),
+        };
+        const updated = await dbSyncService.updateUserProfile(payload as UserProfile);
+        onUserUpdated?.({ ...(user || {}), ...(typeof updated === 'object' && updated ? updated : {}) } as UserProfile);
+        Alert.alert('Saved', 'Step saved successfully!');
+        setCurrentStep(7);
+      } catch (err: any) {
+        Alert.alert('Save Failed', err?.message || 'Unable to save details. Please try again.');
+      } finally {
+        setIsSavingKycStep(false);
+      }
+      return;
+    }
+    if (currentStep === 7) {
+      setIsSavingKycStep(true);
+      try {
+        const payload: Partial<UserProfile> = {
+          ...(user || {}),
+          hasExistingLoan,
+          existingLoans: hasExistingLoan === 'YES' ? existingLoans : [],
+          existingEmi:
+            hasExistingLoan === 'YES'
+              ? String(existingLoans.reduce((sum, l) => sum + (Number(l.emi) || 0), 0))
+              : existingEmi.trim() || user?.existingEmi,
+        };
+        const updated = await dbSyncService.updateUserProfile(payload as UserProfile);
+        onUserUpdated?.({ ...(user || {}), ...(typeof updated === 'object' && updated ? updated : {}) } as UserProfile);
+        Alert.alert('Saved', 'Step saved successfully!');
+        setCurrentStep(8);
+      } catch (err: any) {
+        Alert.alert('Save Failed', err?.message || 'Unable to save details. Please try again.');
+      } finally {
+        setIsSavingKycStep(false);
+      }
+      return;
+    }
+    setIsSavingKycStep(true);
+    try {
+      const payload: Partial<UserProfile> = { ...(user || {}) };
+      const updated = await dbSyncService.updateUserProfile(payload as UserProfile);
+      onUserUpdated?.({ ...(user || {}), ...(typeof updated === 'object' && updated ? updated : {}) } as UserProfile);
+      Alert.alert('Saved', 'Step saved successfully!');
+      if (currentStep < 9) {
+        setCurrentStep((prev) => (prev + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9);
+      }
+    } catch (err: any) {
+      Alert.alert('Save Failed', err?.message || 'Unable to save details. Please try again.');
+    } finally {
+      setIsSavingKycStep(false);
+    }
+  };
+
+  const handleApplyLoanAndClose = async () => {
+    if (isApplyingAndClosing || isSubmitting || isSavingKycStep) return;
+    if (!fullName.trim() || mobileNumber.replace(/\D/g, '').length < 10 || !city.trim()) {
+      setCurrentStep(1);
+      Alert.alert('Required', 'Please complete Step 1 Basic Details before applying.');
+      return;
+    }
+    if (!ref1Name.trim() || ref1Mobile.replace(/\D/g, '').length !== 10 || !ref1Relation.trim() || !ref1Designation.trim() || !ref1City.trim() ||
+        !ref2Name.trim() || ref2Mobile.replace(/\D/g, '').length !== 10 || !ref2Relation.trim() || !ref2Designation.trim() || !ref2City.trim()) {
+      setCurrentStep(6);
+      Alert.alert('Required', 'Please complete Step 6 Local References before applying.');
+      return;
+    }
+    if (!uploadedDocs.panCard || !uploadedDocs.aadhaarCard) {
+      setCurrentStep(8);
+      Alert.alert('Required', 'Please upload PAN Card and Aadhaar Card in Step 8 before applying.');
+      return;
+    }
+    setIsApplyingAndClosing(true);
+    try {
+      await handleFinalSubmit();
+      onCancel();
+    } catch (err: any) {
+      Alert.alert('Submission Failed', err?.message || 'Unable to submit application.');
+    } finally {
+      setIsApplyingAndClosing(false);
+    }
   };
 
   // Step 5 Final Submit Handler
@@ -632,9 +758,10 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
     { num: 3, label: 'Address' },
     { num: 4, label: 'Employment' },
     { num: 5, label: 'Bank Details' },
-    { num: 6, label: 'Existing Loan' },
-    { num: 7, label: 'Documents' },
-    { num: 8, label: 'Submit' },
+    { num: 6, label: 'References' },
+    { num: 7, label: 'Existing Loan' },
+    { num: 8, label: 'Documents' },
+    { num: 9, label: 'Submit' },
   ];
 
   return (
@@ -769,6 +896,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                 user={user}
                 isSaving={false}
                 submitButtonLabel="Continue →"
+                hideNavigationButtons={true}
                 hideBasicFields={true}
                 initialState={step1SavedData?.state || user?.kycDetails?.state || ''}
                 initialCity={step1SavedData?.city || city || ''}
@@ -818,10 +946,198 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
             <View style={styles.formCard}>
               <View style={styles.step4BannerHeader}>
                 <View style={styles.step4UploadIconBox}>
+                  <Ionicons name="people-outline" size={26} color="#000000" />
+                </View>
+                <View style={styles.step4BannerTextCol}>
+                  <Text style={styles.step4BannerTitle}>Step 6 – Local References</Text>
+                  <Text style={styles.step4BannerSubtitle}>
+                    Provide two local references for verification
+                  </Text>
+                </View>
+              </View>
+
+              {[
+                {
+                  idx: 1 as const,
+                  title: 'Reference 1',
+                  name: ref1Name,
+                  setName: setRef1Name,
+                  mobile: ref1Mobile,
+                  setMobile: setRef1Mobile,
+                  relation: ref1Relation,
+                  setRelation: setRef1Relation,
+                  designation: ref1Designation,
+                  setDesignation: setRef1Designation,
+                  city: ref1City,
+                  setCity: setRef1City,
+                },
+                {
+                  idx: 2 as const,
+                  title: 'Reference 2',
+                  name: ref2Name,
+                  setName: setRef2Name,
+                  mobile: ref2Mobile,
+                  setMobile: setRef2Mobile,
+                  relation: ref2Relation,
+                  setRelation: setRef2Relation,
+                  designation: ref2Designation,
+                  setDesignation: setRef2Designation,
+                  city: ref2City,
+                  setCity: setRef2City,
+                },
+              ].map((refItem) => {
+                const relationOptions = [
+                  'FRIEND',
+                  'RELATIVE',
+                  'COLLEAGUE',
+                  'NEIGHBOR',
+                  'BUSINESS PARTNER',
+                  'FAMILY MEMBER',
+                  'OTHER',
+                ].filter((r) => !refRelationSearch.trim() || r.includes(refRelationSearch.trim().toUpperCase()));
+
+                return (
+                  <View
+                    key={refItem.idx}
+                    style={{
+                      marginTop: 14,
+                      backgroundColor: '#f8fafc',
+                      borderRadius: 12,
+                      borderWidth: 1,
+                      borderColor: '#cbd5e1',
+                      padding: 12,
+                      gap: 10,
+                    }}
+                  >
+                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#0f172a' }}>
+                      {refItem.title}
+                    </Text>
+
+                    <View>
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>
+                        Full Name *
+                      </Text>
+                      <TextInput
+                        style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, fontSize: 14, color: '#0f172a', backgroundColor: '#ffffff' }}
+                        value={refItem.name}
+                        onChangeText={refItem.setName}
+                        placeholder="ENTER FULL NAME"
+                        placeholderTextColor="#94a3b8"
+                      />
+                    </View>
+
+                    <View>
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>
+                        Mobile Number *
+                      </Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, backgroundColor: '#ffffff', overflow: 'hidden' }}>
+                        <View style={{ paddingHorizontal: 12, paddingVertical: 10, backgroundColor: '#f1f5f9', borderRightWidth: 1, borderRightColor: '#cbd5e1' }}>
+                          <Text style={{ fontSize: 14, fontWeight: '700', color: '#0f172a' }}>+91</Text>
+                        </View>
+                        <TextInput
+                          style={{ flex: 1, paddingHorizontal: 12, paddingVertical: 9, fontSize: 14, color: '#0f172a' }}
+                          value={refItem.mobile}
+                          onChangeText={(t) => refItem.setMobile(t.replace(/\D/g, '').slice(0, 10))}
+                          placeholder="10-DIGIT MOBILE NUMBER"
+                          placeholderTextColor="#94a3b8"
+                          keyboardType="number-pad"
+                          maxLength={10}
+                        />
+                      </View>
+                    </View>
+
+                    <View>
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>
+                        Relation *
+                      </Text>
+                      <TouchableOpacity
+                        style={{
+                          borderWidth: 1,
+                          borderColor: '#cbd5e1',
+                          borderRadius: 10,
+                          paddingHorizontal: 12,
+                          paddingVertical: 10,
+                          backgroundColor: '#ffffff',
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                        }}
+                        onPress={() => {
+                          setRefRelationSearch('');
+                          setOpenRefRelationIdx(openRefRelationIdx === refItem.idx ? null : refItem.idx);
+                        }}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={{ fontSize: 14, color: refItem.relation ? '#0f172a' : '#94a3b8' }}>
+                          {refItem.relation || 'SELECT RELATION'}
+                        </Text>
+                        <Ionicons name={openRefRelationIdx === refItem.idx ? 'chevron-up' : 'chevron-down'} size={18} color="#64748b" />
+                      </TouchableOpacity>
+                      {openRefRelationIdx === refItem.idx && (
+                        <View style={{ marginTop: 4, backgroundColor: '#ffffff', borderRadius: 10, borderWidth: 1, borderColor: '#cbd5e1', padding: 6 }}>
+                          <TextInput
+                            style={{ borderWidth: 1, borderColor: '#e2e8f0', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, fontSize: 13, marginBottom: 4, color: '#0f172a' }}
+                            value={refRelationSearch}
+                            onChangeText={setRefRelationSearch}
+                            placeholder="SEARCH RELATION..."
+                            placeholderTextColor="#94a3b8"
+                          />
+                          <ScrollView style={{ maxHeight: 150 }} nestedScrollEnabled>
+                            {relationOptions.map((opt) => (
+                              <TouchableOpacity
+                                key={opt}
+                                style={{ paddingVertical: 9, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: '#f1f5f9', backgroundColor: refItem.relation === opt ? '#eff6ff' : '#ffffff' }}
+                                onPress={() => {
+                                  refItem.setRelation(opt);
+                                  setOpenRefRelationIdx(null);
+                                }}
+                              >
+                                <Text style={{ fontSize: 13, fontWeight: refItem.relation === opt ? '700' : '500', color: '#0f172a' }}>{opt}</Text>
+                              </TouchableOpacity>
+                            ))}
+                          </ScrollView>
+                        </View>
+                      )}
+                    </View>
+
+                    <View>
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>
+                        Designation *
+                      </Text>
+                      <TextInput
+                        style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, fontSize: 14, color: '#0f172a', backgroundColor: '#ffffff' }}
+                        value={refItem.designation}
+                        onChangeText={refItem.setDesignation}
+                        placeholder="ENTER DESIGNATION"
+                        placeholderTextColor="#94a3b8"
+                      />
+                    </View>
+
+                    <View>
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>
+                        City *
+                      </Text>
+                      <CityAutocompleteInput
+                        value={refItem.city}
+                        onChangeText={refItem.setCity}
+                        placeholder="TYPE CITY / DISTRICT NAME"
+                        style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, fontSize: 14, color: '#0f172a', backgroundColor: '#ffffff' }}
+                      />
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
+          )}
+
+          {currentStep === 7 && (
+            <View style={styles.formCard}>
+              <View style={styles.step4BannerHeader}>
+                <View style={styles.step4UploadIconBox}>
                   <MaterialCommunityIcons name="bank-transfer" size={26} color="#000000" />
                 </View>
                 <View style={styles.step4BannerTextCol}>
-                  <Text style={styles.step4BannerTitle}>Step 6 – Existing Loan Details</Text>
+                  <Text style={styles.step4BannerTitle}>Step 7 – Existing Loan Details</Text>
                   <Text style={styles.step4BannerSubtitle}>
                     Share any active loan or EMI details for accurate eligibility assessment
                   </Text>
@@ -1000,7 +1316,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                               <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={true}>
                                 {[
                                   'PERSONAL LOAN',
-                                  'HOME LOAN',
+                                  'PERSONAL LOAN',
                                   'BUSINESS LOAN',
                                   'CAR LOAN',
                                   'EDUCATION LOAN',
@@ -1175,15 +1491,15 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
             </View>
           )}
 
-          {currentStep === 7 && (
+          {currentStep === 8 && (
             <View style={styles.formCard}>
-              {/* Header: Step 7 – Upload Documents */}
+              {/* Header: Step 8 – Upload Documents */}
               <View style={styles.step4BannerHeader}>
                 <View style={styles.step4UploadIconBox}>
                   <Feather name="upload" size={26} color="#000000" />
                 </View>
                 <View style={styles.step4BannerTextCol}>
-                  <Text style={styles.step4BannerTitle}>Step 7 – Upload Documents</Text>
+                  <Text style={styles.step4BannerTitle}>Step 8 – Upload Documents</Text>
                   <Text style={styles.step4BannerSubtitle}>
                     Upload clear and valid documents for faster loan approval
                   </Text>
@@ -1360,7 +1676,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
             </View>
           )}
 
-          {currentStep === 8 && (
+          {currentStep === 9 && (
             <>
               {!submittedApp ? (
                 <>
@@ -1821,6 +2137,62 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                 </View>
               )}
             </>
+          )}
+          {!submittedApp && currentStep >= 2 && (
+            <View style={{ marginTop: 14, paddingHorizontal: 14, gap: 10 }}>
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <TouchableOpacity
+                  style={styles.step2BackBtn}
+                  onPress={() => {
+                    setFormError(null);
+                    setCurrentStep((prev) => (prev > 1 ? ((prev - 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9) : 1));
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons name="arrow-back" size={18} color="#000000" style={{ marginRight: 6 }} />
+                  <Text style={styles.step2BackBtnText}>Back</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.step2ContinueBtn, (isSavingKycStep || isSubmitting) && { opacity: 0.7 }]}
+                  onPress={handleSaveKycStep}
+                  disabled={isSavingKycStep || isSubmitting || isApplyingAndClosing}
+                  activeOpacity={0.85}
+                >
+                  {isSavingKycStep ? (
+                    <ActivityIndicator size="small" color="#000000" />
+                  ) : (
+                    <Text style={styles.step2ContinueBtnText}>Save & Complete KYC</Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+              <TouchableOpacity
+                style={{
+                  minHeight: 48,
+                  borderRadius: 25,
+                  borderWidth: 1.5,
+                  borderColor: '#075665',
+                  backgroundColor: '#e6f6fc',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexDirection: 'row',
+                  gap: 6,
+                }}
+                onPress={handleApplyLoanAndClose}
+                disabled={isApplyingAndClosing || isSubmitting || isSavingKycStep}
+                activeOpacity={0.85}
+              >
+                {isApplyingAndClosing ? (
+                  <ActivityIndicator size="small" color="#075665" />
+                ) : (
+                  <>
+                    <Ionicons name="checkmark-done-circle-outline" size={18} color="#075665" />
+                    <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#075665' }}>
+                      APPLY LOAN & CLOSE
+                    </Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            </View>
           )}
         </ScrollView>
       </KeyboardAvoidingView>

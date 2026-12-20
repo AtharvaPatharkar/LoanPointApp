@@ -146,7 +146,8 @@ export class DbSyncService {
         body: user,
       });
     } catch (err) {
-      console.warn('API profile update error:', err);
+      console.warn('API profile update error:', err instanceof Error ? err.message : 'Unknown error');
+      throw err;
     }
   }
 
