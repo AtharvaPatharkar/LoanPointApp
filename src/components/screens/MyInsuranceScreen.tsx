@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
+import { UppercaseTextInput as TextInput } from '../common/UppercaseTextInput';
 import {
   StyleSheet,
   Dimensions,
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   ScrollView,
   Platform,
@@ -28,6 +28,14 @@ interface MyInsuranceScreenProps {
   onOpenWhatsApp?: (phone?: string, text?: string) => void;
   onNavigateTab?: (tab: string) => void;
 }
+
+const INSURANCE_PARTNER_LOGOS = [
+  { id: 'tata-aig', name: 'TATA AIG Insurance', source: require('../../../assets/insurancelogo/tata-aig.png') },
+  { id: 'bajaj-general', name: 'Bajaj General Insurance', source: require('../../../assets/insurancelogo/bajaj-general.png') },
+  { id: 'hdfc-life', name: 'HDFC Life Insurance', source: require('../../../assets/insurancelogo/hdfc-life.png') },
+  { id: 'tata-aia', name: 'TATA AIA Life Insurance', source: require('../../../assets/insurancelogo/tata-aia.png') },
+  { id: 'lic', name: 'LIC of India', source: require('../../../assets/insurancelogo/lic.png') },
+];
 
 interface InsuranceCategoryCard {
   id: string;
@@ -71,6 +79,14 @@ export const MyInsuranceScreen: React.FC<MyInsuranceScreenProps> = ({
 
   // Currently selected insurance type for the request form (e.g. 'Health Insurance', 'Life Insurance')
   const [selectedInsuranceType, setSelectedInsuranceType] = useState<string>('Health Insurance');
+
+  const [partnerLogoIndex, setPartnerLogoIndex] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setPartnerLogoIndex((prev) => (prev + 1) % INSURANCE_PARTNER_LOGOS.length);
+    }, 2500);
+    return () => clearInterval(timer);
+  }, []);
 
   const [selectedProductModal, setSelectedProductModal] = useState<string | null>(null);
 
@@ -740,7 +756,7 @@ export const MyInsuranceScreen: React.FC<MyInsuranceScreenProps> = ({
               activeOpacity={0.8}
             >
               <Ionicons name="add-circle" size={18} color="#002e75" style={{ marginRight: 5 }} />
-              <Text style={styles.bottomNavPillText}>Buy New{'\n'}Insurance</Text>
+              <Text style={styles.bottomNavPillText} numberOfLines={1} adjustsFontSizeToFit>Buy New Insurance</Text>
             </TouchableOpacity>
 
             {/* Pill 2: Renew Policies */}
@@ -757,7 +773,7 @@ export const MyInsuranceScreen: React.FC<MyInsuranceScreenProps> = ({
               activeOpacity={0.8}
             >
               <Ionicons name="sync-outline" size={18} color="#002e75" style={{ marginRight: 5 }} />
-              <Text style={styles.bottomNavPillText}>Renew{'\n'}Policies</Text>
+              <Text style={styles.bottomNavPillText} numberOfLines={1} adjustsFontSizeToFit>Renew Policies</Text>
             </TouchableOpacity>
 
             {/* Pill 3: Refer & Earn */}
@@ -771,7 +787,7 @@ export const MyInsuranceScreen: React.FC<MyInsuranceScreenProps> = ({
               activeOpacity={0.8}
             >
               <Ionicons name="people-outline" size={18} color="#b45309" style={{ marginRight: 5 }} />
-              <Text style={[styles.bottomNavPillText, styles.bottomNavPillTextHighlight]}>
+              <Text style={[styles.bottomNavPillText, styles.bottomNavPillTextHighlight]} numberOfLines={1} adjustsFontSizeToFit>
                 Refer & Earn
               </Text>
             </TouchableOpacity>
@@ -1060,6 +1076,59 @@ export const MyInsuranceScreen: React.FC<MyInsuranceScreenProps> = ({
           />
         </View>
 
+        {/* Rotating Insurance Partner Logos (One by One) */}
+        <View style={{ backgroundColor: '#ffffff', borderRadius: 12, borderWidth: 1, borderColor: '#e2e8f0', paddingVertical: 10, paddingHorizontal: 14, marginBottom: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <View>
+            <Text style={{ fontSize: 10, fontWeight: '700', color: '#64748b', textTransform: 'uppercase', letterSpacing: 0.5 }}>Our Insurance Partner</Text>
+            <Text style={{ fontSize: 12, fontWeight: '800', color: '#0f172a', marginTop: 2 }}>{INSURANCE_PARTNER_LOGOS[partnerLogoIndex].name}</Text>
+          </View>
+          <Image
+            source={INSURANCE_PARTNER_LOGOS[partnerLogoIndex].source}
+            style={{ width: 110, height: 42 }}
+            resizeMode="contain"
+          />
+        </View>
+
+        {/* Top Quick Navigation Actions: My Policies | Renew Policies | Refer & Earn */}
+        <View style={styles.bottomNavPillsRow}>
+          {/* Pill 1: My Policies (Navigates to the My Policies Screen) */}
+          <TouchableOpacity
+            style={styles.bottomNavPill}
+            onPress={() => setCurrentView('my_policies')}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="newspaper-outline" size={18} color="#002e75" style={{ marginRight: 5 }} />
+            <Text style={styles.bottomNavPillText}>My Policies</Text>
+          </TouchableOpacity>
+
+          {/* Pill 2: Renew Policies (Opens My Policies with Expiring filter) */}
+          <TouchableOpacity
+            style={styles.bottomNavPill}
+            onPress={() => {
+              setPolicyFilterTab('expiring');
+              setCurrentView('my_policies');
+            }}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="sync-outline" size={18} color="#002e75" style={{ marginRight: 5 }} />
+            <Text style={styles.bottomNavPillText}>Renew Policies</Text>
+          </TouchableOpacity>
+
+          {/* Pill 3: Refer & Earn */}
+          <TouchableOpacity
+            style={[styles.bottomNavPill, styles.bottomNavPillHighlight]}
+            onPress={() => {
+              if (onNavigateTab) {
+                onNavigateTab('refer');
+              }
+            }}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="people-outline" size={18} color="#b45309" style={{ marginRight: 5 }} />
+            <Text style={[styles.bottomNavPillText, styles.bottomNavPillTextHighlight]}>Refer & Earn</Text>
+          </TouchableOpacity>
+        </View>
+
         {/* 2. 6-Grid Insurance Products (2 Columns) */}
         <View style={styles.productsGrid}>
           {insuranceCategories.map((item) => (
@@ -1148,45 +1217,6 @@ export const MyInsuranceScreen: React.FC<MyInsuranceScreenProps> = ({
           </TouchableOpacity>
         </View>
 
-        {/* 5. Bottom Navigation Actions: My Policies | Renew Policies | Refer & Earn */}
-        <View style={styles.bottomNavPillsRow}>
-          {/* Pill 1: My Policies (Navigates to the My Policies Screen) */}
-          <TouchableOpacity
-            style={styles.bottomNavPill}
-            onPress={() => setCurrentView('my_policies')}
-            activeOpacity={0.8}
-          >
-            <Ionicons name="newspaper-outline" size={18} color="#002e75" style={{ marginRight: 5 }} />
-            <Text style={styles.bottomNavPillText}>My Policies</Text>
-          </TouchableOpacity>
-
-          {/* Pill 2: Renew Policies (Opens My Policies with Expiring filter) */}
-          <TouchableOpacity
-            style={styles.bottomNavPill}
-            onPress={() => {
-              setPolicyFilterTab('expiring');
-              setCurrentView('my_policies');
-            }}
-            activeOpacity={0.8}
-          >
-            <Ionicons name="sync-outline" size={18} color="#002e75" style={{ marginRight: 5 }} />
-            <Text style={styles.bottomNavPillText}>Renew Policies</Text>
-          </TouchableOpacity>
-
-          {/* Pill 3: Refer & Earn */}
-          <TouchableOpacity
-            style={[styles.bottomNavPill, styles.bottomNavPillHighlight]}
-            onPress={() => {
-              if (onNavigateTab) {
-                onNavigateTab('refer');
-              }
-            }}
-            activeOpacity={0.8}
-          >
-            <Ionicons name="people-outline" size={18} color="#b45309" style={{ marginRight: 5 }} />
-            <Text style={[styles.bottomNavPillText, styles.bottomNavPillTextHighlight]}>Refer & Earn</Text>
-          </TouchableOpacity>
-        </View>
       </ScrollView>
     </View>
   );
@@ -2034,15 +2064,18 @@ const styles = StyleSheet.create({
   },
   bottomNavPill: {
     flex: 1,
+    minHeight: 64,
     backgroundColor: '#ffffff',
-    borderRadius: 16,
+    borderRadius: 14,
     borderWidth: 1.5,
     borderColor: '#002e75',
     paddingVertical: 10,
     paddingHorizontal: 6,
-    flexDirection: 'row',
+    flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 4,
+    overflow: 'hidden',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
@@ -2050,7 +2083,7 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   bottomNavPillText: {
-    fontSize: 11.5,
+    fontSize: 11,
     fontWeight: '800',
     color: '#002e75',
     textAlign: 'center',

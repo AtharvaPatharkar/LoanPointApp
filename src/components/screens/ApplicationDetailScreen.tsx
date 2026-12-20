@@ -39,7 +39,7 @@ const TIMELINE_STEPS: StepMilestone[] = [
   {
     key: 'hold',
     stepNumber: '2',
-    title: 'Hold',
+    title: 'On Hold',
     description: 'Application is temporarily on hold pending verification',
   },
   {
@@ -51,8 +51,8 @@ const TIMELINE_STEPS: StepMilestone[] = [
   {
     key: 'disbursed',
     stepNumber: '4',
-    title: 'Disbursed',
-    description: 'Funds successfully credited into applicant bank account',
+    title: 'Disbursed / Rejected',
+    description: 'Funds successfully credited or application rejected',
   },
 ];
 
@@ -63,10 +63,9 @@ export const ApplicationDetailScreen: React.FC<ApplicationDetailScreenProps> = (
   const [currentApp] = useState<LoanApplication>(application);
 
   const getStageIndex = (status: ApplicationStatus): number => {
-    if (status === 'Disbursed') return 3;
+    if (status === 'Disbursed' || status === 'Rejected') return 3;
     if (status === 'Approved') return 2;
     if (status === 'Hold') return 1;
-    if (status === 'Rejected') return -1;
     return 0; // In Progress / Application Sent / Processing
   };
 

@@ -3,7 +3,6 @@ import {
   StyleSheet,
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   ScrollView,
   KeyboardAvoidingView,
@@ -26,9 +25,10 @@ import { useLoanStepBackHandler } from '../../hooks/useLoanStepBackHandler';
 import { loanService } from '../../services/loanService';
 import { cityLocationService, CityResultItem } from '../../services/cityLocationService';
 import { BankLogo } from '../common/BankLogo';
+import { calculateEMI, formatINR } from '../../utils/calculator';
 import { COMPANY_INFO } from '../../data/mockData';
 import { LoanIcon } from '../common/LoanIcon';
-import { isUserDocUploaded, findUserDocument, getLatestApplicationForType, parseApplicationPurposeData } from '../../utils/formPreFill';
+import { isUserDocUploaded, getUserIncomeFormatted, getUserEmploymentType, findUserDocument, getLatestApplicationForType, parseApplicationPurposeData } from '../../utils/formPreFill';
 import { LoanDocItemRow } from '../common/LoanDocItemRow';
 import { LoanStep1BasicDetails, LoanStep1Data } from '../common/LoanStep1BasicDetails';
 import { ProfileKycStepsContent, ProfileKycFormData } from '../common/ProfileKycStepsContent';
@@ -36,10 +36,10 @@ import { buildUpdatedUserProfile, syncStep1ProfileChanges } from '../../utils/pr
 import { OtherDocumentUploadCard } from '../common/OtherDocumentUploadCard';
 import { dbSyncService } from '../../services/dbSyncService';
 import { DocumentViewPreviewModal } from '../common/DocumentViewPreviewModal';
-import { CalendarPickerModal } from '../common/CalendarPickerModal';
 import { DocumentItem } from '../../types';
 import { documentService } from '../../services/documentService';
 import { Platform } from 'react-native';
+import { UppercaseTextInput as TextInput } from '../common/UppercaseTextInput';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -53,11 +53,11 @@ interface AgricultureLoanApplyScreenProps {
 interface UploadedDocState {
   panCard: boolean;
   aadhaarCard: boolean;
-  satbara712: boolean;
-  ferfar8A: boolean;
-  cropPikPahani: boolean;
-  tractorQuotation: boolean;
-  bankPassbook: boolean;
+  addressProof: boolean;
+  incomeProof: boolean;
+  bankStatements: boolean;
+  existingLoanStatement: boolean;
+  photograph: boolean;
 }
 
 export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProps> = ({
@@ -66,45 +66,42 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
   onSuccess,
   onCancel,
 }) => {
-  const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5 | 6>(1);
-  useLoanStepBackHandler(currentStep, () => { setFormError(null); setCurrentStep((prev) => (prev - 1) as 1 | 2 | 3 | 4 | 5 | 6); });
+
+  const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5 | 6 | 7>(1);
+  useLoanStepBackHandler(currentStep, () => { setFormError(null); setCurrentStep((prev) => (prev - 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7); });
   const scrollViewRef = useRef<any>(null);
   useEffect(() => { scrollViewRef.current?.scrollTo({ y: 0, animated: false }); }, [currentStep]);
   const [step1SavedData, setStep1SavedData] = useState<LoanStep1Data | null>(null);
 
-  // Check previous application for this loan type
+
   const [existingPastApp, setExistingPastApp] = useState<LoanApplication | null>(null);
 
   useEffect(() => {
     const apps = loanService.getApplications();
-    const past = getLatestApplicationForType(apps, 'agriculture');
+    const past = getLatestApplicationForType(apps, 'personal');
     if (past) {
       setExistingPastApp(past);
+      // Auto-prefill if fields not already filled by user profile
       const parsedPurpose = parseApplicationPurposeData(past.remarks || (past as any).purpose);
-      if (!requiredLoanAmount && past.requestedAmount) {
-        setRequiredLoanAmount(`â‚¹${past.requestedAmount.toLocaleString('en-IN')}`);
+      if (!companyName && parsedPurpose['personal loan']) {
+        setCompanyName(parsedPurpose['personal loan']);
+      }
+      if (!salaryBankAccount && (past.bankName || parsedPurpose['bank'])) {
+        setSalaryBankAccount(past.bankName || parsedPurpose['bank']);
+      }
+      if (!loanAmount && past.requestedAmount) {
+        setLoanAmount(`Ã¢â€šÂ¹${past.requestedAmount.toLocaleString('en-IN')}`);
+        setDetailedLoanAmount(`Ã¢â€šÂ¹${past.requestedAmount.toLocaleString('en-IN')}`);
       }
       if (!loanTenure && past.tenureMonths) {
-        setLoanTenure(`${past.tenureMonths / 12} Years`);
+        setLoanTenure(`${past.tenureMonths} Months`);
+        setDetailedTenure(`${past.tenureMonths} Months`);
       }
-      if (!primaryAgriBank && (past.bankName || parsedPurpose['bank'])) {
-        setPrimaryAgriBank(past.bankName || parsedPurpose['bank']);
+      if (!loanPurpose && parsedPurpose['purpose']) {
+        setLoanPurpose(parsedPurpose['purpose']);
       }
-      if (!agriLoanType && parsedPurpose['scheme']) {
-        setAgriLoanType(parsedPurpose['scheme']);
-      }
-      if (!landHoldingAcres && parsedPurpose['land']) {
-        const match = parsedPurpose['land'].match(/^([0-9.]+)/);
-        if (match) setLandHoldingAcres(match[1]);
-      }
-      if (!talukaVillage && parsedPurpose['location']) {
-        setTalukaVillage(parsedPurpose['location']);
-      }
-      if (!primaryCrops && parsedPurpose['crops']) {
-        setPrimaryCrops(parsedPurpose['crops']);
-      }
-      if (!irrigationSource && parsedPurpose['irrigation']) {
-        setIrrigationSource(parsedPurpose['irrigation']);
+      if (!existingEmi && parsedPurpose['existing emi']) {
+        setExistingEmi(parsedPurpose['existing emi']);
       }
     }
   }, []);
@@ -113,68 +110,78 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
   const [fullName, setFullName] = useState<string>(user?.name && user.name !== 'Valued Customer' ? user.name : '');
   const [mobileNumber, setMobileNumber] = useState<string>(user?.mobile || '');
   const [emailId, setEmailId] = useState<string>(user?.email || '');
-  const [dob, setDob] = useState<string>(user?.dob || '');
+  const [monthlyIncome, setMonthlyIncome] = useState<string>(getUserIncomeFormatted(user));
   const [city, setCity] = useState<string>(user?.city || '');
+  const [loanAmount, setLoanAmount] = useState<string>('');
+  const [loanTenure, setLoanTenure] = useState<string>('');
   const [isAgreedStep1, setIsAgreedStep1] = useState<boolean>(true);
 
-  // ---------------- STEP 2: Agriculture & Land Details ----------------
-  const [landHoldingAcres, setLandHoldingAcres] = useState<string>(user?.landHoldingAcres || '');
-  const [talukaVillage, setTalukaVillage] = useState<string>(user?.talukaVillage || (user?.city ? `Taluka & Dist ${user.city}` : ''));
-  const [gatNumber, setGatNumber] = useState<string>(user?.gatNumber || '');
-  const [irrigationSource, setIrrigationSource] = useState<string>(user?.irrigationSource || '');
-  const [primaryCrops, setPrimaryCrops] = useState<string>(user?.primaryCrops || '');
-  const [hasKccCard, setHasKccCard] = useState<'Yes' | 'No'>((user?.hasKccCard as 'Yes' | 'No') || 'No');
-  const [farmingType, setFarmingType] = useState<string>(user?.farmingType || '');
+  // ---------------- STEP 2–5: KYC (Applicant, Address, Employment, Bank) ----------------
+  const [employmentType, setEmploymentType] = useState<'Salaried' | 'Self-Employed'>(getUserEmploymentType(user));
+  const [companyName, setCompanyName] = useState<string>(user?.companyName || '');
+  const [workExperience, setWorkExperience] = useState<string>(user?.workExperience || '');
+  const [monthlySalaryInHand, setMonthlySalaryInHand] = useState<string>(
+    user?.monthlyIncome && user.monthlyIncome > 0 ? String(user.monthlyIncome) : ''
+  );
+  const [salaryBankAccount, setSalaryBankAccount] = useState<string>(user?.salaryBank || '');
+  const [companyType, setCompanyType] = useState<string>(user?.companyType || '');
 
-  // ---------------- STEP 3: Loan Purpose & Credit Details ----------------
-  const [agriLoanType, setAgriLoanType] = useState<string>(user?.agriLoanType || '');
-  const [requiredLoanAmount, setRequiredLoanAmount] = useState<string>(user?.requiredLoanAmount || '');
-  const [loanTenure, setLoanTenure] = useState<string>('');
-  const [repaymentPattern, setRepaymentPattern] = useState<string>('');
-  const [primaryAgriBank, setPrimaryAgriBank] = useState<string>(user?.salaryBank || '');
+  // ---------------- Legacy / Additional Profile Sync State ----------------
+  const [detailedLoanAmount, setDetailedLoanAmount] = useState<string>(user?.requiredLoanAmount || '');
+  const [detailedTenure, setDetailedTenure] = useState<string>('');
+  const [loanPurpose, setLoanPurpose] = useState<string>(user?.loanPurpose || '');
+  const [existingEmi, setExistingEmi] = useState<string>(user?.existingEmi || '');
   const [cibilScoreRange, setCibilScoreRange] = useState<string>(
     user?.cibilScoreRange || (user?.cibilEstimateScore ? (user.cibilEstimateScore >= 750 ? '750 and Above (Excellent)' : '700 - 749 (Good)') : '')
   );
+  const [hasCreditCard, setHasCreditCard] = useState<'Yes' | 'No'>((user?.hasCreditCard as 'Yes' | 'No') || 'No');
 
   // Sync fields from user database data if user prop updates after mount
   useEffect(() => {
     if (!user) return;
-    if (!landHoldingAcres && user.landHoldingAcres) setLandHoldingAcres(user.landHoldingAcres);
-    if (!talukaVillage && (user.talukaVillage || user.city)) setTalukaVillage(user.talukaVillage || (user.city ? `Taluka & Dist ${user.city}` : ''));
-    if (!gatNumber && user.gatNumber) setGatNumber(user.gatNumber);
-    if (!irrigationSource && user.irrigationSource) setIrrigationSource(user.irrigationSource);
-    if (!primaryCrops && user.primaryCrops) setPrimaryCrops(user.primaryCrops);
-    if (!farmingType && user.farmingType) setFarmingType(user.farmingType);
-    if (!agriLoanType && user.agriLoanType) setAgriLoanType(user.agriLoanType);
-    if (!primaryAgriBank && user.salaryBank) setPrimaryAgriBank(user.salaryBank);
+    if (!fullName && user.name && user.name !== 'Valued Customer') setFullName(user.name);
+    if (!mobileNumber && user.mobile) setMobileNumber(user.mobile);
+    if (!emailId && user.email) setEmailId(user.email);
+    if (currentStep <= 2 && user.monthlyIncome && user.monthlyIncome > 0) {
+      setMonthlyIncome(getUserIncomeFormatted(user));
+      setMonthlySalaryInHand(String(user.monthlyIncome));
+    }
+    if (!city && user.city) setCity(user.city);
+    if (!companyName && user.companyName) setCompanyName(user.companyName);
+    if (!workExperience && user.workExperience) setWorkExperience(user.workExperience);
+    if (!monthlySalaryInHand && user.monthlyIncome && user.monthlyIncome > 0) setMonthlySalaryInHand(String(user.monthlyIncome));
+    if (!salaryBankAccount && user.salaryBank) setSalaryBankAccount(user.salaryBank);
+    if (!companyType && user.companyType) setCompanyType(user.companyType);
+    if (!loanPurpose && user.loanPurpose) setLoanPurpose(user.loanPurpose);
+    if (!existingEmi && user.existingEmi) setExistingEmi(user.existingEmi);
     if (!cibilScoreRange && user.cibilScoreRange) setCibilScoreRange(user.cibilScoreRange);
   }, [user]);
 
-  // ---------------- STEP 4: Documents (Pre-fill ONLY if authentic document exists in database) ----------------
+  // ---------------- STEP 6: Documents (Pre-fill ONLY if authentic document exists in database) ----------------
   const [panNumber, setPanNumber] = useState<string>(user?.panNumber || '');
   const [aadhaarNumber, setAadhaarNumber] = useState<string>(user?.aadhaarNumber || '');
   const [uploadedDocs, setUploadedDocs] = useState<UploadedDocState>({
     panCard: isUserDocUploaded(user, 'pan_card', ['pan']),
     aadhaarCard: isUserDocUploaded(user, 'aadhaar_card', ['aadhaar', 'uidai']),
-    satbara712: isUserDocUploaded(user, 'satbara_712', ['7/12', 'satbara', 'land']),
-    ferfar8A: isUserDocUploaded(user, 'ferfar_8a', ['8a', 'khata', 'holding']),
-    cropPikPahani: isUserDocUploaded(user, 'crop_pik_pahani', ['crop', 'pik pahani', 'cultivation']),
-    tractorQuotation: isUserDocUploaded(user, 'tractor_quotation', ['tractor', 'machinery', 'quotation']),
-    bankPassbook: isUserDocUploaded(user, 'bank_statement', ['passbook', 'statement', 'bank']),
+    addressProof: isUserDocUploaded(user, 'address_proof', ['electricity', 'utility', 'rent']),
+    incomeProof: isUserDocUploaded(user, 'salary_slips', ['salary', 'payslip', 'itr']),
+    bankStatements: isUserDocUploaded(user, 'bank_statement', ['statement', 'passbook']),
+    existingLoanStatement: isUserDocUploaded(user, 'existing_loan', ['existing loan', 'loan statement']),
+    photograph: isUserDocUploaded(user, 'passport_photo', ['photo', 'passport']),
   });
 
-  // ---------------- STEP 5: Final Confirmation & Submission ----------------
+  // ---------------- STEP 7: Final Confirmation Checkbox & Submitted Data ----------------
   const [isFinalConfirmed, setIsFinalConfirmed] = useState<boolean>(true);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [submittedApp, setSubmittedApp] = useState<LoanApplication | null>(null);
   const [submittedDateString, setSubmittedDateString] = useState<string>('');
 
-  // Calendar & Document Preview & Upload State
-  const [showDobCalendar, setShowDobCalendar] = useState<boolean>(false);
+  // Document Preview & Upload State
   const [previewDoc, setPreviewDoc] = useState<DocumentItem | null>(null);
   const [showPreviewModal, setShowPreviewModal] = useState<boolean>(false);
   const [isDocUploading, setIsDocUploading] = useState<boolean>(false);
 
+  // Handle View Document Modal
   const handleViewDocument = (doc: DocumentItem) => {
     setPreviewDoc(doc);
     setShowPreviewModal(true);
@@ -185,15 +192,16 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
       const next = { ...prev };
       if (docKey === 'pan_card') next.panCard = true;
       else if (docKey === 'aadhaar_card') next.aadhaarCard = true;
-      else if (docKey === 'satbara_712') next.satbara712 = true;
-      else if (docKey === 'ferfar_8a') next.ferfar8A = true;
-      else if (docKey === 'crop_pik_pahani') next.cropPikPahani = true;
-      else if (docKey === 'bank_statement') next.bankPassbook = true;
-      else if (docKey === 'tractor_quotation') next.tractorQuotation = true;
+      else if (docKey === 'address_proof') next.addressProof = true;
+      else if (docKey === 'salary_slips') next.incomeProof = true;
+      else if (docKey === 'bank_statement') next.bankStatements = true;
+      else if (docKey === 'existing_loan') next.existingLoanStatement = true;
+      else if (docKey === 'passport_photo') next.photograph = true;
       return next;
     });
   };
 
+  // Central Document Upload & Re-upload Handler
   const handleUploadOrReuploadDoc = (docKey: string, defaultTitle: string, category: DocumentItem['category']) => {
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
       const input = document.createElement('input');
@@ -345,196 +353,194 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
   };
 
   // ---------------- Modals State ----------------
+  const [showIncomeModal, setShowIncomeModal] = useState<boolean>(false);
   const [showCityModal, setShowCityModal] = useState<boolean>(false);
-  const [showLandModal, setShowLandModal] = useState<boolean>(false);
-  const [showIrrigationModal, setShowIrrigationModal] = useState<boolean>(false);
-  const [showFarmingTypeModal, setShowFarmingTypeModal] = useState<boolean>(false);
-  const [showAgriTypeModal, setShowAgriTypeModal] = useState<boolean>(false);
   const [showAmountModal, setShowAmountModal] = useState<boolean>(false);
   const [showTenureModal, setShowTenureModal] = useState<boolean>(false);
-  const [showRepaymentModal, setShowRepaymentModal] = useState<boolean>(false);
+  const [showExpModal, setShowExpModal] = useState<boolean>(false);
   const [showBankModal, setShowBankModal] = useState<boolean>(false);
+  const [showCompanyTypeModal, setShowCompanyTypeModal] = useState<boolean>(false);
+  const [showPurposeModal, setShowPurposeModal] = useState<boolean>(false);
+  const [showExistingEmiModal, setShowExistingEmiModal] = useState<boolean>(false);
+  const [showCibilModal, setShowCibilModal] = useState<boolean>(false);
 
-  // City Search
+  // City search
   const [citySearch, setCitySearch] = useState<string>('');
   const [allCities, setAllCities] = useState<CityResultItem[]>(cityLocationService.getFallbackCities());
 
   // Error validation
   const [formError, setFormError] = useState<string | null>(null);
 
-  // Document counts
+  
+
+  const bankOptions = [
+    'State Bank of India (SBI)',
+    'HDFC Bank',
+    'ICICI Bank',
+    'Axis Bank',
+    'Kotak Mahindra Bank',
+    'Punjab National Bank (PNB)',
+    'Bank of Baroda',
+    'Canara Bank',
+    'Union Bank of India',
+    'IDFC FIRST Bank',
+    'IndusInd Bank',
+    'Yes Bank',
+    'Other Bank',
+  ];
+
+  const companyTypeOptions = [
+    'Private Limited (Pvt Ltd)',
+    'Public Limited',
+    'Government / PSU',
+    'Partnership Firm',
+    'Proprietorship',
+    'LLP (Limited Liability Partnership)',
+    'MNC (Multinational Corporation)',
+    'NGO / Trust',
+    'Other',
+  ];
+
+
+
+
+
+  const [customLoanAmount, setCustomLoanAmount] = useState<string>('');
+  const [customTenure, setCustomTenure] = useState<string>('');
+  const [customPurpose, setCustomPurpose] = useState<string>('');
+  const [customExistingEmi, setCustomExistingEmi] = useState<string>('');
+  const [customCibilScore, setCustomCibilScore] = useState<string>('');
+
+  // Count uploaded docs
   const uploadedCount = Object.values(uploadedDocs).filter(Boolean).length;
   const totalDocsCount = Object.keys(uploadedDocs).length;
 
-  const landOptions = [
-    'Up to 2 Acres (Small / Marginal Farmer)',
-    '2 - 5 Acres (Medium)',
-    '5 - 10 Acres',
-    '10 - 20 Acres',
-    'Above 20 Acres',
-    'Custom',
-  ];
-
-  const irrigationSources = [
-    'Borewell & Canal Water',
-    'Open Well / Drip Irrigation',
-    'River Lift Irrigation',
-    'Rainfed (Jirayat / Dryland)',
-    'Farm Pond (Shet-tale)',
-    'Custom',
-  ];
-
-  const farmingTypes = [
-    'Crop Cultivation (Kharif / Rabi)',
-    'Crop Cultivation & Allied Dairy',
-    'Fruit Orchard / Horticulture',
-    'Poultry / Goat Farming',
-    'Polyhouse / Green House Farming',
-    'Custom',
-  ];
-
-  const agriLoanTypes = [
-    'Kisan Credit Card (KCC Crop Loan)',
-    'Tractor & Farm Machinery Loan',
-    'Solar Agriculture Pump & Drip Subsidy',
-    'Dairy & Cattle Farming Credit',
-    'Warehouse & Cold Storage Financing',
-    'Custom',
-  ];
-
-  const amountOptions = [
-    'â‚¹1,00,000',
-    'â‚¹2,00,000',
-    'â‚¹3,00,000 (Subsidized Interest Limit)',
-    'â‚¹5,00,000',
-    'â‚¹7,50,000',
-    'â‚¹10,00,000',
-    'â‚¹15,00,000',
-    'â‚¹25,00,000',
-    'Custom',
-  ];
-
-  const tenureOptions = [
-    '1 Year (KCC Season Renewal)',
-    '3 Years (Renewable Annually)',
-    '5 Years (Machinery / Tractor Term Loan)',
-    '7 Years (Irrigation & Farm Infra)',
-    'Custom',
-  ];
-
-  const repaymentPatterns = [
-    'Seasonal (Post Harvest Clearance)',
-    'Half-Yearly (Biannual Installments)',
-    'Monthly EMI (Allied Dairy / Term Loan)',
-    'Annual Harvest Lump Sum',
-    'Custom',
-  ];
-
-  const agriBanks = [
-    'State Bank of India (Agri Branch)',
-    'Bank of Maharashtra (Agri Finance)',
-    'District Central Co-op Bank (DCCB)',
-    'Central Bank of India',
-    'Punjab National Bank',
-    'Canara Bank',
-    'Custom',
-  ];
-
-  const [customLandArea, setCustomLandArea] = useState<string>('');
-  const [customIrrigation, setCustomIrrigation] = useState<string>('');
-  const [customFarmingType, setCustomFarmingType] = useState<string>('');
-  const [customAgriLoanType, setCustomAgriLoanType] = useState<string>('');
-  const [customLoanAmount, setCustomLoanAmount] = useState<string>('');
-  const [customTenure, setCustomTenure] = useState<string>('');
-  const [customRepayment, setCustomRepayment] = useState<string>('');
-  const [customBank, setCustomBank] = useState<string>('');
-
+  // Fetch cities
   useEffect(() => {
-    if (!citySearch.trim()) {
-      setAllCities(cityLocationService.getFallbackCities());
-    } else {
-      const filtered = cityLocationService
-        .getFallbackCities()
-        .filter(
-          (c) =>
-            c.city.toLowerCase().includes(citySearch.toLowerCase()) ||
-            c.state.toLowerCase().includes(citySearch.toLowerCase())
-        );
-      setAllCities(filtered);
-    }
-  }, [citySearch]);
+    let isMounted = true;
+    const fetchCities = async () => {
+      try {
+        const data = await cityLocationService.fetchCitiesData();
+        if (isMounted && data && data.length > 0) {
+          setAllCities(data);
+        }
+      } catch (e) {
+        console.warn('Cities load failed:', e);
+      }
+    };
+    fetchCities();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
+  const filteredCities = citySearch.trim() === ''
+    ? allCities.slice(0, 80)
+    : allCities.filter((c) =>
+      c.city.toLowerCase().includes(citySearch.toLowerCase()) ||
+      c.state.toLowerCase().includes(citySearch.toLowerCase())
+    ).slice(0, 80);
+
+  // Step 1 Continue Handler
   const handleStep1Continue = () => {
     setFormError(null);
-    if (!fullName.trim()) {
-      setFormError('Please enter farmer full name');
+
+    if (!fullName.trim() || fullName.trim().length < 2) {
+      setFormError('Please enter your full name');
       return;
     }
+
     const cleanMobile = mobileNumber.replace(/\D/g, '');
     if (cleanMobile.length !== 10) {
-      setFormError('Please enter a valid 10-digit mobile number');
+      setFormError('Please enter valid 10-digit mobile number');
       return;
     }
+
+    if (!monthlyIncome) {
+      setFormError('Please select your monthly income range');
+      return;
+    }
+
     // City is optional
+
+    if (!loanAmount) {
+      setFormError('Please select loan amount requirement');
+      return;
+    }
+
+    if (!loanTenure) {
+      setFormError('Please select loan tenure');
+      return;
+    }
+
     if (!isAgreedStep1) {
-      setFormError('Please accept terms & conditions');
+      setFormError('Please agree to terms & conditions and privacy policy to continue');
       return;
     }
-    setCurrentStep(3);
+
+    syncStep1ProfileChanges(user, {
+      name: fullName.trim(),
+      email: emailId.trim(),
+      city: city.trim(),
+      employmentType: employmentType === 'Self-Employed' ? 'Self Employed' : 'Salaried',
+      requiredLoanAmount: loanAmount.trim(),
+    }, onUserUpdated);
+    setDetailedLoanAmount(loanAmount);
+    setDetailedTenure(loanTenure);
+    setCurrentStep(2);
   };
 
-  const handleStep2Continue = () => {
-    setFormError(null);
-    if (!talukaVillage.trim()) {
-      setFormError('Please enter village and taluka location');
-      return;
-    }
-    setCurrentStep(4);
-  };
-
-  const handleStep3Continue = () => {
-    setFormError(null);
-    setCurrentStep(5);
-  };
-
+  // Step 4 Continue Handler -> Opens Step 5 (Submit / Review)
   const handleStep4Continue = () => {
     setFormError(null);
+
     if (panNumber.trim() && panNumber.trim().length !== 10) {
       setFormError('PAN Number must be 10 characters (e.g. ABCDE1234F)');
       return;
     }
+
     const cleanAadhaar = aadhaarNumber.replace(/\D/g, '');
     const isMaskedValid = (cleanAadhaar.length === 4 && (aadhaarNumber.includes('XXXX') || aadhaarNumber.includes('xxxx')));
     if (cleanAadhaar && cleanAadhaar.length !== 12 && !isMaskedValid) {
       setFormError('Aadhaar Number must be 12 digits');
       return;
     }
+
     // Re-sync uploadedDocs state from user.documents
     setUploadedDocs({
       panCard: isUserDocUploaded(user, 'pan_card', ['pan']),
       aadhaarCard: isUserDocUploaded(user, 'aadhaar_card', ['aadhaar', 'uidai']),
-      satbara712: isUserDocUploaded(user, 'satbara_712', ['7/12', 'satbara', 'land']),
-      ferfar8A: isUserDocUploaded(user, 'ferfar_8a', ['8a', 'khata', 'holding']),
-      cropPikPahani: isUserDocUploaded(user, 'crop_pik_pahani', ['crop', 'pik pahani', 'cultivation']),
-      tractorQuotation: isUserDocUploaded(user, 'tractor_quotation', ['tractor', 'machinery', 'quotation']),
-      bankPassbook: isUserDocUploaded(user, 'bank_statement', ['passbook', 'statement', 'bank']),
+      addressProof: isUserDocUploaded(user, 'address_proof', ['electricity', 'utility', 'rent']),
+      incomeProof: isUserDocUploaded(user, 'salary_slips', ['salary', 'payslip', 'itr']),
+      bankStatements: isUserDocUploaded(user, 'bank_statement', ['statement', 'passbook']),
+      existingLoanStatement: isUserDocUploaded(user, 'existing_loan', ['existing loan', 'loan statement']),
+      photograph: isUserDocUploaded(user, 'passport_photo', ['photo', 'passport']),
     });
-    setCurrentStep(6);
+
+    setCurrentStep(7);
   };
 
+  // Step 5 Final Submit Handler
   const handleFinalSubmit = async () => {
     setFormError(null);
+
     if (!isFinalConfirmed) {
-      setFormError('Please confirm verification checkbox to submit your application');
+      setFormError('Please confirm the verification checkbox to submit your application');
       return;
     }
 
     setIsSubmitting(true);
+
     try {
       const cleanMobile = mobileNumber.replace(/\D/g, '');
-      const numericAmount = parseInt(requiredLoanAmount.replace(/[^0-9]/g, ''), 10) || 500000;
-      const tenureMatch = loanTenure.match(/(\d+)\s*Years/);
-      const tenureMonths = tenureMatch ? parseInt(tenureMatch[1], 10) * 12 : 36;
+      const numericAmount = parseInt(detailedLoanAmount.replace(/[^0-9]/g, ''), 10) || 500000;
+      const tenureMatch = detailedTenure.match(/(\d+)\s*Months/);
+      const tenureMonths = tenureMatch ? parseInt(tenureMatch[1], 10) : 36;
+      if (!user?.monthlyIncome || user.monthlyIncome <= 0) {
+        setFormError('Please complete your Monthly Income in Step 2 (User KYC) before submitting.');
+        return;
+      }
+      const numericSalary = user.monthlyIncome;
 
       const app = await loanService.submitEnquiry({
         loanType: 'agriculture',
@@ -542,26 +548,24 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
         mobile: cleanMobile,
         requestedAmount: numericAmount,
         tenureMonths: undefined,
-        monthlyIncome: user?.monthlyIncome && user.monthlyIncome > 0 ? user.monthlyIncome : (() => { throw new Error('Please complete your Monthly Income in Step 2 (User KYC) before submitting.'); })(),
-        employmentType: 'Self-Employed',
+        monthlyIncome: numericSalary,
+        employmentType: employmentType,
         city: city.trim(),
         panNumber: panNumber.trim().toUpperCase() || undefined,
         aadhaarNumber: aadhaarNumber.replace(/\D/g, '') || undefined,
-        bankName: primaryAgriBank || undefined,
-        salaryBank: primaryAgriBank || undefined,
+        bankName: salaryBankAccount || undefined,
+        companyName: companyName.trim() || undefined,
+        workExperience: workExperience.trim() || undefined,
+        salaryBank: salaryBankAccount || undefined,
+        companyType: companyType || undefined,
+        hasCreditCard: hasCreditCard || undefined,
         cibilScoreRange: cibilScoreRange || undefined,
-        dob: dob.trim() || undefined,
-        landHoldingAcres: landHoldingAcres || undefined,
-        talukaVillage: talukaVillage || undefined,
-        gatNumber: gatNumber || undefined,
-        irrigationSource: irrigationSource || undefined,
-        primaryCrops: primaryCrops || undefined,
-        hasKccCard: hasKccCard,
-        farmingType: farmingType || undefined,
-        agriLoanType: agriLoanType || undefined,
-        purpose: `Agriculture Loan | Scheme: ${agriLoanType} | Land: ${landHoldingAcres} (${gatNumber}) | Location: ${talukaVillage} | Crops: ${primaryCrops} | Irrigation: ${irrigationSource} | Bank: ${primaryAgriBank} | KCC Active: ${hasKccCard}`,
+        loanPurpose: loanPurpose.trim() || undefined,
+        existingEmi: existingEmi.trim() || undefined,
+        purpose: `Agriculture Loan | ${companyName.trim()} (${companyType}) | Bank: ${salaryBankAccount} | Purpose: ${loanPurpose} | Existing EMI: ${existingEmi} | CIBIL: ${cibilScoreRange}`,
       });
 
+      // Format current timestamp e.g. "12 Nov 2026, 09:41 AM"
       const now = new Date();
       const dateStr = now.toLocaleDateString('en-GB', {
         day: '2-digit',
@@ -574,6 +578,7 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
         hour12: true,
       });
       setSubmittedDateString(`${dateStr}, ${timeStr}`);
+
       setSubmittedApp(app);
       setIsSubmitting(false);
     } catch (err: unknown) {
@@ -582,22 +587,27 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
     }
   };
 
-  const handleToggleDocUpload = (key: keyof UploadedDocState) => {
-    setUploadedDocs((prev) => ({ ...prev, [key]: !prev[key] }));
+  // Toggle simulated doc upload
+  const handleToggleDocUpload = (key: keyof UploadedDocState, label: string) => {
+    setUploadedDocs((prev) => {
+      const newState = !prev[key];
+      return { ...prev, [key]: newState };
+    });
   };
 
   const stepsList = [
     { num: 1, label: 'Basic Details' },
-    { num: 2, label: 'KYC: Basic' },
-    { num: 3, label: 'KYC: Applicant' },
-    { num: 4, label: 'KYC: Address' },
-    { num: 5, label: 'Documents' },
-    { num: 6, label: 'Submit' },
+    { num: 2, label: 'Applicant' },
+    { num: 3, label: 'Address' },
+    { num: 4, label: 'Employment' },
+    { num: 5, label: 'Bank Details' },
+    { num: 6, label: 'Documents' },
+    { num: 7, label: 'Submit' },
   ];
 
   return (
     <View style={styles.screen}>
-      {/* 1. Header Bar */}
+      {/* 1. Header Bar: Back arrow and LOAN POINT logo */}
       <View style={styles.header}>
         <TouchableOpacity
           style={styles.backButton}
@@ -606,7 +616,7 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
               onCancel();
             } else if (currentStep > 1) {
               setFormError(null);
-              setCurrentStep((prev) => (prev - 1) as 1 | 2 | 3 | 4 | 5 | 6);
+              setCurrentStep((prev) => (prev - 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7);
             } else {
               onCancel();
             }
@@ -628,762 +638,812 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
       </View>
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 48}>
-      <ScrollView ref={scrollViewRef}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        {/* 2. Hero Section: Top Banner with assets/inner-banner/agriculture-inner.png */}
-        <View style={styles.heroBannerImageContainer}>
-          <Image
-            source={require('../../../assets/inner-banner/agriculture-inner.png')}
-            style={styles.heroBannerImage}
-            resizeMode="contain"
-          />
-        </View>
+        <ScrollView ref={scrollViewRef}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          {/* 2. Hero Section: Top Banner with assets/inner-banner/agriculture-inner.png */}
+          <View style={styles.heroBannerImageContainer}>
+            <Image
+              source={require('../../../assets/inner-banner/agriculture-inner.png')}
+              style={styles.heroBannerImage}
+              resizeMode="contain"
+            />
+          </View>
 
-        {/* 3. 5-Step Tracker */}
-        {!submittedApp && (
-          <View style={styles.stepperContainer}>
-            <View style={styles.stepperTrack}>
-              {stepsList.map((st, index) => {
-                const isCompleted = currentStep > st.num;
-                const isActive = currentStep === st.num;
-                return (
-                  <React.Fragment key={st.num}>
-                    <View style={styles.stepItem}>
-                      {isCompleted ? (
-                        <View style={[styles.stepCircle, styles.stepCircleCompleted]}>
-                          <Ionicons name="checkmark" size={16} color="#ffffff" />
-                        </View>
-                      ) : (
-                        <View style={[styles.stepCircle, isActive && styles.stepCircleActive]}>
-                          <Text style={isActive ? styles.stepCircleTextActive : styles.stepCircleText}>
-                            {st.num}
-                          </Text>
-                        </View>
+          {/* 3. 5-Step Tracker (Hidden on Post-Submit Success Screen to match reference design) */}
+          {!submittedApp && (
+            <View style={styles.stepperContainer}>
+              <View style={styles.stepperTrack}>
+                {stepsList.map((st, index) => {
+                  const isCompleted = currentStep > st.num;
+                  const isActive = currentStep === st.num;
+
+                  return (
+                    <React.Fragment key={st.num}>
+                      <View style={styles.stepItem}>
+                        {isCompleted ? (
+                          <View style={[styles.stepCircle, styles.stepCircleCompleted]}>
+                            <Ionicons name="checkmark" size={16} color="#ffffff" />
+                          </View>
+                        ) : (
+                          <View style={[styles.stepCircle, isActive && styles.stepCircleActive]}>
+                            <Text style={isActive ? styles.stepCircleTextActive : styles.stepCircleText}>
+                              {st.num}
+                            </Text>
+                          </View>
+                        )}
+                        <Text
+                          style={
+                            isActive
+                              ? styles.stepLabelActive
+                              : isCompleted
+                                ? styles.stepLabelCompleted
+                                : styles.stepLabel
+                          }
+                          numberOfLines={1}
+                        >
+                          {`Step ${st.num}`}
+                        </Text>
+                      </View>
+
+                      {index < stepsList.length - 1 && (
+                        <View
+                          style={[
+                            styles.stepLine,
+                            currentStep > st.num && styles.stepLineActive,
+                          ]}
+                        />
                       )}
-                      <Text
-                        style={
-                          isActive
-                            ? styles.stepLabelActive
-                            : isCompleted
-                            ? styles.stepLabelCompleted
-                            : styles.stepLabel
-                        }
-                        numberOfLines={1}
-                      >
-                        {`Step ${st.num}`}
-                      </Text>
-                    </View>
-                    {index < stepsList.length - 1 && (
-                      <View
-                        style={[
-                          styles.stepLine,
-                          currentStep > st.num && styles.stepLineActive,
-                        ]}
-                      />
-                    )}
-                  </React.Fragment>
-                );
-              })}
+                    </React.Fragment>
+                  );
+                })}
+              </View>
             </View>
-          </View>
-        )}
+          )}
 
-        {/* Re-application alert banner if previous application exists */}
-        {existingPastApp && !submittedApp && (
-          <View style={styles.reapplyBanner}>
-            <View style={styles.reapplyIconWrap}>
-              <MaterialCommunityIcons name="history" size={22} color="#004aad" />
+          {/* Re-application alert banner if previous application exists */}
+          {existingPastApp && !submittedApp && (
+            <View style={styles.reapplyBanner}>
+              <View style={styles.reapplyIconWrap}>
+                <MaterialCommunityIcons name="history" size={22} color="#004aad" />
+              </View>
+              <View style={styles.reapplyTextCol}>
+                <Text style={styles.reapplyTitle}>Existing Agriculture Loan Application Found</Text>
+                <Text style={styles.reapplySubtitle}>
+                  You previously submitted on {existingPastApp.submissionDate} (Status: <Text style={styles.reapplyStatusHighlight}>{existingPastApp.status}</Text>). We have auto-filled your details below for your convenience.
+                </Text>
+              </View>
             </View>
-            <View style={styles.reapplyTextCol}>
-              <Text style={styles.reapplyTitle}>Existing Agriculture Loan Application Found</Text>
-              <Text style={styles.reapplySubtitle}>
-                You previously submitted on {existingPastApp.submissionDate} (Status: <Text style={styles.reapplyStatusHighlight}>{existingPastApp.status}</Text>). We have auto-filled your details below for your convenience.
-              </Text>
-            </View>
-          </View>
-        )}
+          )}
 
-        {/* Error Box */}
-        {!!formError && (
-          <View style={styles.errorBox}>
-            <Ionicons name="alert-circle" size={18} color="#dc2626" />
-            <Text style={styles.errorText}>{formError}</Text>
-          </View>
-        )}
-
-        {/* ---------------- STEP 1: Basic Details ---------------- */}
-        {currentStep === 1 && (
-          <LoanStep1BasicDetails
-            user={user}
-            initialData={step1SavedData || undefined}
-            defaultLoanType="agriculture"
-            defaultLoanTypeName="Agriculture Loan"
-            onSaveAndContinue={(data) => {
-              setStep1SavedData(data);
-              setFullName(data.fullName);
-              setEmailId(data.email);
-              setCity(data.city);
-              syncStep1ProfileChanges(user, {
-                name: data.fullName,
-                email: data.email,
-                employmentType: data.employmentType,
-                state: data.state,
-                city: data.city,
-                requiredLoanAmount: data.loanAmount,
-              }, onUserUpdated);
-              if (data.loanAmount) setRequiredLoanAmount(data.loanAmount);
-              setCurrentStep(2);
-            }}
-            onApplyAndClose={(newApp) => {
-              onSuccess(newApp);
-            }}
-          />
-        )}
-        {(currentStep === 2 || currentStep === 3 || currentStep === 4) && !submittedApp && (
-          <View style={styles.cardContainer}>
-            <ProfileKycStepsContent
+          {/* ================= STEP 1 VIEW ================= */}
+          {currentStep === 1 && (
+            <LoanStep1BasicDetails
               user={user}
-              isSaving={false}
-              hideBasicFields={true}
-              initialState={step1SavedData?.state || user?.state || user?.kycDetails?.state || ''}
-              initialCity={step1SavedData?.city || user?.city || ''}
-              controlledSubStep={currentStep === 2 ? 1 : currentStep === 3 ? 2 : 3}
-              onSubStepChange={(sub) => setCurrentStep((sub + 1) as 2 | 3 | 4)}
-              onCancel={() => setCurrentStep(1)}
-              onSaveProfile={async (data: ProfileKycFormData) => {
-                if (data.bankName) setPrimaryAgriBank(data.bankName);
-                if (data.panNumber) setPanNumber(data.panNumber);
-                if (data.aadhaarNumber) setAadhaarNumber(data.aadhaarNumber);
-                if (user) {
-                  try {
-                    const updated = buildUpdatedUserProfile(user, data, { preserveBasicFields: true });
-                    await dbSyncService.updateUserProfile(updated);
-                    onUserUpdated?.({ ...user, ...updated });
-                  } catch {
-                    // continue
+              initialData={step1SavedData || undefined}
+              defaultLoanType="agriculture"
+              defaultLoanTypeName="Agriculture Loan"
+              hideState={true}
+              onSaveAndContinue={(data) => {
+                setStep1SavedData(data);
+                setFullName(data.fullName);
+                setEmailId(data.email);
+                setCity(data.city);
+                setLoanAmount(data.loanAmount);
+                if (data.loanAmount) {
+                  setDetailedLoanAmount(data.loanAmount);
+                }
+                setCurrentStep(2);
+              }}
+              onApplyAndClose={(newApp) => {
+                onSuccess(newApp);
+              }}
+            />
+          )}
+
+          {(currentStep === 2 || currentStep === 3 || currentStep === 4 || currentStep === 5) && (
+            <View style={styles.formCard}>
+              <ProfileKycStepsContent
+                user={user}
+                isSaving={false}
+                hideBasicFields={true}
+                initialState={step1SavedData?.state || user?.kycDetails?.state || ''}
+                initialCity={step1SavedData?.city || city || ''}
+                initialEmploymentType={step1SavedData?.employmentType === 'Self Employed' ? 'Self Employed' : step1SavedData?.employmentType === 'Salaried' ? 'Salaried' : undefined}
+                customSection={
+                  currentStep === 2
+                    ? 'applicant'
+                    : currentStep === 3
+                    ? 'address'
+                    : currentStep === 4
+                    ? 'employment'
+                    : 'bank'
+                }
+                onCustomStepChange={(next) => setCurrentStep(next as 1 | 2 | 3 | 4 | 5 | 6 | 7)}
+                onCancel={() => setCurrentStep(1)}
+                onSaveProfile={async (data: ProfileKycFormData) => {
+                  setEmploymentType(data.employmentType === 'Self Employed' ? 'Self-Employed' : 'Salaried');
+                  if (data.officeName || data.businessName) {
+                    setCompanyName(data.officeName || data.businessName || '');
                   }
-                }
-                setCurrentStep(5);
-              }}
-            />
-          </View>
-        )}
-
-
-
-        {currentStep === 5 && !submittedApp && (
-          <View style={styles.cardContainer}>
-            {/* Header: Step 5  Upload Documents */}
-            <View style={styles.step4BannerHeader}>
-              <View style={styles.step4UploadIconBox}>
-                <Feather name="upload" size={26} color="#000000" />
-              </View>
-              <View style={styles.step4BannerTextCol}>
-                <Text style={styles.step4BannerTitle}>Step 5  Upload Documents</Text>
-                <Text style={styles.step4BannerSubtitle}>
-                  Upload clear and valid land ownership records for faster loan approval
-                </Text>
-              </View>
-            </View>
-
-            {/* Document List (7 Rows) */}
-            <View style={styles.docListContainer}>
-              {/* Row 1: PAN Card (Mandatory) */}
-              <LoanDocItemRow
-                title="Farmer PAN Card"
-                subtitle="Copy of applicant PAN Card (Front Side)"
-                isMandatory
-                iconNode={
-                  <View style={styles.panBadgeFrame}>
-                    <Text style={styles.panBadgeText}>PAN</Text>
-                    <View style={styles.panBadgeLines}>
-                      <View style={styles.panBadgeLine} />
-                      <View style={[styles.panBadgeLine, { width: '60%' }]} />
-                    </View>
-                  </View>
-                }
-                uploadedDoc={findUserDocument(user, 'pan_card', ['pan'])}
-                onView={handleViewDocument}
-                onUploadOrReupload={() => handleUploadOrReuploadDoc('pan_card', 'PAN Card', 'Identity Proof')}
+                  if (data.salariedMonthlyIncome || data.bizMonthlyIncome) {
+                    const savedIncome = data.salariedMonthlyIncome || data.bizMonthlyIncome || '';
+                    setMonthlySalaryInHand(String(savedIncome));
+                    setMonthlyIncome(getUserIncomeFormatted(user ? { ...user, monthlyIncome: Number(savedIncome) } : undefined));
+                  }
+                  if (data.bankName) {
+                    setSalaryBankAccount(data.bankName);
+                  }
+                  if (data.panNumber) setPanNumber(data.panNumber);
+                  if (data.aadhaarNumber) setAadhaarNumber(data.aadhaarNumber);
+                  if (user) {
+                    try {
+                      const updated = buildUpdatedUserProfile(user, data, { preserveBasicFields: true });
+                      await dbSyncService.updateUserProfile(updated);
+                      onUserUpdated?.({ ...user, ...updated });
+                    } catch {
+                      // continue
+                    }
+                  }
+                  setCurrentStep(6);
+                }}
               />
-              <View style={styles.docRowDivider} />
-
-              {/* Row 2: Aadhaar Card (Mandatory) */}
-              <LoanDocItemRow
-                title="Farmer Aadhaar Card"
-                subtitle="Front & Back (Both Sides)"
-                isMandatory
-                iconNode={
-                  <View style={styles.aadhaarBadgeFrame}>
-                    <Ionicons name="sunny-outline" size={14} color="#dc2626" />
-                    <Text style={styles.aadhaarBadgeText}>AADHAAR</Text>
-                  </View>
-                }
-                uploadedDoc={findUserDocument(user, 'aadhaar_card', ['aadhaar', 'uidai'])}
-                onView={handleViewDocument}
-                onUploadOrReupload={() => handleUploadOrReuploadDoc('aadhaar_card', 'Aadhaar Card', 'Identity Proof')}
-              />
-              <View style={styles.docRowDivider} />
-
-              {/* Row 3: 7/12 (Satbara) Extract */}
-              <LoanDocItemRow
-                title="7/12 (Satbara) Extract"
-                subtitle="Digitally signed latest 7/12 land record showing land ownership"
-                isMandatory
-                iconNode={
-                  <View style={styles.docRoundIconWrap}>
-                    <MaterialCommunityIcons name="file-document-outline" size={24} color="#002e75" />
-                  </View>
-                }
-                uploadedDoc={findUserDocument(user, 'satbara_712', ['7/12', 'satbara', 'land'])}
-                onView={handleViewDocument}
-                onUploadOrReupload={() => handleUploadOrReuploadDoc('satbara_712', '7/12 (Satbara) Extract', 'Property Document')}
-              />
-              <View style={styles.docRowDivider} />
-
-              {/* Row 4: 8A Land Holding Extract */}
-              <LoanDocItemRow
-                title="8A Land Holding Extract"
-                subtitle="Village Form 8-A displaying total land holding and khata number"
-                isMandatory
-                iconNode={
-                  <View style={styles.docRoundIconWrap}>
-                    <MaterialCommunityIcons name="file-chart-outline" size={24} color="#002e75" />
-                  </View>
-                }
-                uploadedDoc={findUserDocument(user, 'ferfar_8a', ['8a', 'khata', 'holding'])}
-                onView={handleViewDocument}
-                onUploadOrReupload={() => handleUploadOrReuploadDoc('ferfar_8a', '8A Extract', 'Property Document')}
-              />
-              <View style={styles.docRowDivider} />
-
-              {/* Row 5: Crop Inspection (Pik Pahani) */}
-              <LoanDocItemRow
-                title="Crop Inspection (Pik Pahani)"
-                subtitle="E-Pik Pahani registered entry or Talathi verification certificate"
-                iconNode={
-                  <View style={styles.docRoundIconWrap}>
-                    <MaterialCommunityIcons name="sprout-outline" size={24} color="#002e75" />
-                  </View>
-                }
-                uploadedDoc={findUserDocument(user, 'crop_pik_pahani', ['crop', 'pik pahani', 'cultivation'])}
-                onView={handleViewDocument}
-                onUploadOrReupload={() => handleUploadOrReuploadDoc('crop_pik_pahani', 'Crop Inspection (Pik Pahani)', 'Other')}
-              />
-              <View style={styles.docRowDivider} />
-
-              {/* Row 6: Bank Passbook Front Page */}
-              <LoanDocItemRow
-                title="Bank Passbook Front Page"
-                subtitle="Active savings account passbook with IFSC code"
-                iconNode={
-                  <View style={styles.docRoundIconWrap}>
-                    <MaterialCommunityIcons name="bank" size={24} color="#002e75" />
-                  </View>
-                }
-                uploadedDoc={findUserDocument(user, 'bank_statement', ['passbook', 'statement', 'bank'])}
-                onView={handleViewDocument}
-                onUploadOrReupload={() => handleUploadOrReuploadDoc('bank_statement', 'Bank Passbook', 'Income Proof')}
-              />
-              <View style={styles.docRowDivider} />
-
-              {/* Row 7: Equipment / Tractor Quotation (if Available) */}
-              <LoanDocItemRow
-                title="Tractor / Equipment Quotation"
-                subtitle="Dealer proforma invoice for machinery or solar pump (if any)"
-                iconNode={
-                  <View style={styles.docRoundIconWrap}>
-                    <MaterialCommunityIcons name="tractor" size={24} color="#002e75" />
-                  </View>
-                }
-                uploadedDoc={findUserDocument(user, 'tractor_quotation', ['tractor', 'machinery', 'quotation'])}
-                onView={handleViewDocument}
-                onUploadOrReupload={() => handleUploadOrReuploadDoc('tractor_quotation', 'Equipment Quotation', 'Other')}
-              />
-            <OtherDocumentUploadCard
-              otherDocs={(user?.documents || []).filter((d) => d.docKey?.startsWith('other_') || d.category === 'Other')}
-              onView={handleViewDocument}
-              onReupload={(doc) => handleUploadOrReuploadDoc(doc.docKey || `other_${Date.now()}`, doc.name, 'Other')}
-              onRemove={async (doc) => {
-                if (user?.mobile && doc.id) {
-                  await dbSyncService.deleteUserDocument(user.mobile, doc.id);
-                }
-              }}
-              onUpload={(name) => handleUploadOrReuploadDoc(`other_${Date.now()}`, name, 'Other')}
-            />
             </View>
+          )}
 
-            {/* Bottom 100% Safe & Secure Card */}
-            <View style={styles.safeSecureCard}>
-              <View style={styles.shieldIconWrap}>
-                <MaterialCommunityIcons name="shield-check" size={28} color="#16a34a" />
-              </View>
-              <View style={styles.safeSecureTextCol}>
-                <Text style={styles.safeSecureTitle}>Your documents are 100% safe & secure</Text>
-                <Text style={styles.safeSecureDesc}>
-                  We use bank-level encryption and share your documents only with our lending partners for loan processing.
-                </Text>
-              </View>
-            </View>
-
-            {/* Action Buttons */}
-            <View style={styles.dualButtonRow}>
-              <TouchableOpacity
-                style={styles.backStepButton}
-                onPress={() => setCurrentStep(4)}
-                activeOpacity={0.8}
-              >
-                <Ionicons name="arrow-back" size={18} color="#000000" />
-                <Text style={styles.backStepButtonText}>Back</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.primaryActionButton}
-                onPress={handleStep4Continue}
-                activeOpacity={0.85}
-              >
-                <Text style={styles.primaryActionButtonText}>Continue to Submit</Text>
-                <Ionicons name="arrow-forward" size={18} color="#000000" />
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
-
-        {/* ---------------- STEP 5: Review & Submit ---------------- */}
-        {currentStep === 6 && !submittedApp && (
-          <View style={styles.cardContainer}>
-            <View style={styles.stepHeaderRow}>
-              <View style={styles.stepHeaderIconBox}>
-                <MaterialCommunityIcons name="file-document-edit-outline" size={24} color="#002e75" />
-              </View>
-              <View style={styles.stepHeaderTextCol}>
-                <Text style={styles.stepHeaderTitle}>Step 5  Submit Application</Text>
-                <Text style={styles.stepHeaderSubtitle}>
-                  Please review your land details and submit your agriculture loan application.
-                </Text>
-              </View>
-            </View>
-
-            {/* Summary Card */}
-            <View style={styles.summaryCard}>
-              <View style={styles.summaryCardHeader}>
-                <Text style={styles.summaryCardTitle}>Application Summary</Text>
-                <TouchableOpacity
-                  style={styles.editButtonPill}
-                  onPress={() => setCurrentStep(1)}
-                  activeOpacity={0.8}
-                >
-                  <Feather name="edit-2" size={14} color="#004aad" />
-                  <Text style={styles.editButtonText}>Edit</Text>
-                </TouchableOpacity>
-              </View>
-
-              <View style={styles.summaryTable}>
-                <View style={styles.summaryRow}>
-                  <View style={styles.rowLabelCol}>
-                    <Ionicons name="person-outline" size={16} color="#0f172a" style={styles.rowIcon} />
-                    <Text style={styles.summaryLabel}>Farmer Name</Text>
-                  </View>
-                  <Text style={styles.summaryColon}>:</Text>
-                  <Text style={styles.summaryValue}>{fullName}</Text>
+          {currentStep === 6 && (
+            <View style={styles.formCard}>
+              {/* Header: Step 6 – Upload Documents */}
+              <View style={styles.step4BannerHeader}>
+                <View style={styles.step4UploadIconBox}>
+                  <Feather name="upload" size={26} color="#000000" />
                 </View>
-
-                <View style={styles.summaryRow}>
-                  <View style={styles.rowLabelCol}>
-                    <Ionicons name="call-outline" size={16} color="#0f172a" style={styles.rowIcon} />
-                    <Text style={styles.summaryLabel}>Mobile Number</Text>
-                  </View>
-                  <Text style={styles.summaryColon}>:</Text>
-                  <Text style={styles.summaryValue}>+91 {mobileNumber}</Text>
-                </View>
-
-                <View style={styles.summaryRow}>
-                  <View style={styles.rowLabelCol}>
-                    <MaterialCommunityIcons name="seed-outline" size={16} color="#0f172a" style={styles.rowIcon} />
-                    <Text style={styles.summaryLabel}>Agri Scheme</Text>
-                  </View>
-                  <Text style={styles.summaryColon}>:</Text>
-                  <Text style={styles.summaryValue}>{agriLoanType}</Text>
-                </View>
-
-                <View style={styles.summaryRow}>
-                  <View style={styles.rowLabelCol}>
-                    <MaterialCommunityIcons name="terrain" size={16} color="#0f172a" style={styles.rowIcon} />
-                    <Text style={styles.summaryLabel}>Land Holding</Text>
-                  </View>
-                  <Text style={styles.summaryColon}>:</Text>
-                  <Text style={styles.summaryValue}>{landHoldingAcres}</Text>
-                </View>
-
-                <View style={styles.summaryRow}>
-                  <View style={styles.rowLabelCol}>
-                    <Ionicons name="location-outline" size={16} color="#0f172a" style={styles.rowIcon} />
-                    <Text style={styles.summaryLabel}>Village Location</Text>
-                  </View>
-                  <Text style={styles.summaryColon}>:</Text>
-                  <Text style={styles.summaryValue}>{talukaVillage}</Text>
-                </View>
-
-                <View style={styles.summaryRow}>
-                  <View style={styles.rowLabelCol}>
-                    <MaterialCommunityIcons name="bank" size={16} color="#0f172a" style={styles.rowIcon} />
-                    <Text style={styles.summaryLabel}>Agri Bank</Text>
-                  </View>
-                  <Text style={styles.summaryColon}>:</Text>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
-                    {primaryAgriBank ? <BankLogo bank={primaryAgriBank} width={18} height={18} /> : null}
-                    <Text style={styles.summaryValue} numberOfLines={1} ellipsizeMode="tail">
-                      {primaryAgriBank || '—'}
-                    </Text>
-                  </View>
-                </View>
-
-                <View style={styles.summaryRow}>
-                  <View style={styles.rowLabelCol}>
-                    <MaterialCommunityIcons name="currency-inr" size={16} color="#0f172a" style={styles.rowIcon} />
-                    <Text style={styles.summaryLabel}>Required Credit</Text>
-                  </View>
-                  <Text style={styles.summaryColon}>:</Text>
-                  <Text style={styles.summaryValueHighlight}>{requiredLoanAmount}</Text>
-                </View>
-
-                <View style={styles.summaryRow}>
-                  <View style={styles.rowLabelCol}>
-                    <Ionicons name="calendar-outline" size={16} color="#0f172a" style={styles.rowIcon} />
-                    <Text style={styles.summaryLabel}>Repayment</Text>
-                  </View>
-                  <Text style={styles.summaryColon}>:</Text>
-                  <Text style={styles.summaryValue}>{repaymentPattern}</Text>
-                </View>
-              </View>
-            </View>
-
-            {/* Uploaded Documents Grid (7/7) */}
-            <View style={styles.docsSummaryCard}>
-              <View style={styles.docsSummaryHeader}>
-                <View style={styles.docsSummaryTitleRow}>
-                  <MaterialCommunityIcons name="file-check-outline" size={18} color="#004aad" />
-                  <Text style={styles.docsSummaryTitle}>Uploaded Land Documents ({uploadedCount}/{totalDocsCount})</Text>
-                </View>
-                <TouchableOpacity
-                  style={styles.editAddButton}
-                  onPress={() => setCurrentStep(5)}
-                  activeOpacity={0.8}
-                >
-                  <Feather name="edit-2" size={13} color="#004aad" />
-                  <Text style={styles.editAddButtonText}>Edit / Add</Text>
-                </TouchableOpacity>
-              </View>
-
-              <View style={styles.docsGrid}>
-                <View style={styles.docGridCol}>
-                  <View style={styles.docCheckItem}>
-                    <MaterialCommunityIcons name="card-account-details-outline" size={16} color="#334155" />
-                    <Text style={styles.docCheckText}>
-                      Farmer PAN <Text style={styles.mandatoryBadge}>(Mandatory)</Text>
-                    </Text>
-                    <Ionicons
-                      name={uploadedDocs.panCard ? 'checkmark-circle' : 'alert-circle'}
-                      size={16}
-                      color={uploadedDocs.panCard ? '#16a34a' : '#94a3b8'}
-                      style={styles.checkIconEnd}
-                    />
-                  </View>
-
-                  <View style={styles.docCheckItem}>
-                    <MaterialCommunityIcons name="card-account-details" size={16} color="#334155" />
-                    <Text style={styles.docCheckText}>
-                      Farmer Aadhaar <Text style={styles.mandatoryBadge}>(Mandatory)</Text>
-                    </Text>
-                    <Ionicons
-                      name={uploadedDocs.aadhaarCard ? 'checkmark-circle' : 'alert-circle'}
-                      size={16}
-                      color={uploadedDocs.aadhaarCard ? '#16a34a' : '#94a3b8'}
-                      style={styles.checkIconEnd}
-                    />
-                  </View>
-
-                  <View style={styles.docCheckItem}>
-                    <MaterialCommunityIcons name="file-document-outline" size={16} color="#334155" />
-                    <Text style={styles.docCheckText}>7/12 Satbara</Text>
-                    <Ionicons
-                      name={uploadedDocs.satbara712 ? 'checkmark-circle' : 'alert-circle'}
-                      size={16}
-                      color={uploadedDocs.satbara712 ? '#16a34a' : '#94a3b8'}
-                      style={styles.checkIconEnd}
-                    />
-                  </View>
-
-                  <View style={styles.docCheckItem}>
-                    <MaterialCommunityIcons name="file-certificate-outline" size={16} color="#334155" />
-                    <Text style={styles.docCheckText}>8A Certificate</Text>
-                    <Ionicons
-                      name={uploadedDocs.ferfar8A ? 'checkmark-circle' : 'alert-circle'}
-                      size={16}
-                      color={uploadedDocs.ferfar8A ? '#16a34a' : '#94a3b8'}
-                      style={styles.checkIconEnd}
-                    />
-                  </View>
-                </View>
-
-                <View style={styles.docGridCol}>
-                  <View style={styles.docCheckItem}>
-                    <MaterialCommunityIcons name="sprout" size={16} color="#334155" />
-                    <Text style={styles.docCheckText}>e-Pik Pahani</Text>
-                    <Ionicons
-                      name={uploadedDocs.cropPikPahani ? 'checkmark-circle' : 'alert-circle'}
-                      size={16}
-                      color={uploadedDocs.cropPikPahani ? '#16a34a' : '#94a3b8'}
-                      style={styles.checkIconEnd}
-                    />
-                  </View>
-
-                  <View style={styles.docCheckItem}>
-                    <MaterialCommunityIcons name="bank" size={16} color="#334155" />
-                    <Text style={styles.docCheckText}>Bank Passbook</Text>
-                    <Ionicons
-                      name={uploadedDocs.bankPassbook ? 'checkmark-circle' : 'alert-circle'}
-                      size={16}
-                      color={uploadedDocs.bankPassbook ? '#16a34a' : '#94a3b8'}
-                      style={styles.checkIconEnd}
-                    />
-                  </View>
-
-                  <View style={styles.docCheckItem}>
-                    <MaterialCommunityIcons name="tractor" size={16} color="#334155" />
-                    <Text style={styles.docCheckText}>Machinery / Tractor</Text>
-                    <Ionicons
-                      name={uploadedDocs.tractorQuotation ? 'checkmark-circle' : 'alert-circle'}
-                      size={16}
-                      color={uploadedDocs.tractorQuotation ? '#16a34a' : '#94a3b8'}
-                      style={styles.checkIconEnd}
-                    />
-                  </View>
-                </View>
-              </View>
-            </View>
-
-            {/* Legal Confirmation Checkbox */}
-            <TouchableOpacity
-              style={styles.declarationRow}
-              onPress={() => setIsFinalConfirmed(!isFinalConfirmed)}
-              activeOpacity={0.8}
-            >
-              <View style={[styles.finalCheckbox, isFinalConfirmed && styles.finalCheckboxChecked]}>
-                {isFinalConfirmed && <Ionicons name="checkmark" size={16} color="#ffffff" />}
-              </View>
-              <Text style={styles.declarationText}>
-                I hereby declare that the agricultural land details and 7/12 extract information provided are genuine. I authorize{' '}
-                <Text style={styles.declarationBold}>Loan Point</Text> to coordinate with rural bank branches and agriculture
-                underwriters for crop/farm loan sanctions.
-              </Text>
-            </TouchableOpacity>
-
-            {/* Bottom Actions */}
-            <View style={styles.dualButtonRow}>
-              <TouchableOpacity
-                style={styles.backStepButton}
-                onPress={() => setCurrentStep(5)}
-                disabled={isSubmitting}
-                activeOpacity={0.8}
-              >
-                <Ionicons name="arrow-back" size={18} color="#002e75" />
-                <Text style={styles.backStepButtonText}>Back</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.submitBigButton, isSubmitting && styles.submitBigButtonDisabled]}
-                onPress={handleFinalSubmit}
-                disabled={isSubmitting}
-                activeOpacity={0.85}
-              >
-                {isSubmitting ? (
-                  <ActivityIndicator size="small" color="#002e75" />
-                ) : (
-                  <>
-                    <Text style={styles.submitBigButtonText}>Continue to Submit</Text>
-                    <Ionicons name="arrow-forward" size={18} color="#002e75" />
-                  </>
-                )}
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
-
-        {/* ---------------- POST-SUBMIT SUCCESS VIEW ---------------- */}
-        {submittedApp && (
-          <View style={styles.successScreenWrapper}>
-            <View style={styles.successCard}>
-              <View style={styles.successCelebrationBadge}>
-                <Ionicons name="checkmark" size={38} color="#ffffff" />
-              </View>
-
-              <Text style={styles.successCardTitle}>Application Submitted Successfully!</Text>
-              <Text style={styles.successCardSubtitle}>
-                Thank you for choosing Loan Point. Your Agriculture Loan application has been received.
-              </Text>
-
-              {/* ID & Date Pill Cards */}
-              <View style={styles.applicationIdPillRow}>
-                <View style={styles.appIdBox}>
-                  <View style={styles.appIdIconWrap}>
-                    <MaterialCommunityIcons name="file-document-outline" size={20} color="#004aad" />
-                  </View>
-                  <View style={styles.appIdTextWrap}>
-                    <Text style={styles.appIdLabel}>Application ID</Text>
-                    <Text style={styles.appIdValue} numberOfLines={1} ellipsizeMode="tail">
-                      {submittedApp.id}
-                    </Text>
-                  </View>
-                </View>
-
-                <View style={styles.appIdBox}>
-                  <View style={styles.appIdIconWrap}>
-                    <Ionicons name="calendar-outline" size={20} color="#004aad" />
-                  </View>
-                  <View style={styles.appIdTextWrap}>
-                    <Text style={styles.appIdLabel}>Submitted On</Text>
-                    <Text style={styles.appIdDateValue} numberOfLines={1} ellipsizeMode="tail">
-                      {submittedDateString || 'Today'}
-                    </Text>
-                  </View>
-                </View>
-              </View>
-
-              {/* 4-Step Lifecycle Tracker */}
-              <View style={styles.lifecycleTrackerRow}>
-                <View style={styles.lifecycleNode}>
-                  <View style={[styles.lifecycleCircle, styles.lifecycleCircleCompleted]}>
-                    <Ionicons name="checkmark" size={16} color="#ffffff" />
-                  </View>
-                  <Text style={[styles.lifecycleLabel, styles.lifecycleLabelActive]}>Application Received</Text>
-                </View>
-
-                <View style={styles.lifecycleConnector} />
-
-                <View style={styles.lifecycleNode}>
-                  <View style={styles.lifecycleCircle}>
-                    <Ionicons name="search-outline" size={16} color="#64748b" />
-                  </View>
-                  <Text style={styles.lifecycleLabel}>7/12 & Land Inspection</Text>
-                </View>
-
-                <View style={styles.lifecycleConnector} />
-
-                <View style={styles.lifecycleNode}>
-                  <View style={styles.lifecycleCircle}>
-                    <MaterialCommunityIcons name="bank-outline" size={16} color="#64748b" />
-                  </View>
-                  <Text style={styles.lifecycleLabel}>Bank Agro Appraisal</Text>
-                </View>
-
-                <View style={styles.lifecycleConnector} />
-
-                <View style={styles.lifecycleNode}>
-                  <View style={styles.lifecycleCircle}>
-                    <MaterialCommunityIcons name="handshake-outline" size={16} color="#64748b" />
-                  </View>
-                  <Text style={styles.lifecycleLabel}>Subsidy & Sanction</Text>
-                </View>
-              </View>
-
-              {/* Relationship Manager Card */}
-              <View style={styles.rmCard}>
-                <View style={styles.rmAvatarFrame}>
-                  <Image
-                    source={require('../../../assets/logo/arvind_patil.png')}
-                    style={styles.rmImage}
-                    resizeMode="cover"
-                  />
-                </View>
-
-                <View style={styles.rmInfoCol}>
-                  <Text style={styles.rmRoleLabel}>Your Rural Agri Officer</Text>
-                  <Text style={styles.rmName}>Arvind Patil</Text>
-                  <View style={styles.rmPhoneRow}>
-                    <Ionicons name="call" size={14} color="#16a34a" />
-                    <Text style={styles.rmPhoneNumber}>+91 95455 55999</Text>
-                  </View>
-                </View>
-
-                <View style={styles.rmActionCol}>
-                  <TouchableOpacity
-                    style={styles.rmCallBtn}
-                    onPress={() => Linking.openURL('tel:9545555999').catch(() => {})}
-                    activeOpacity={0.8}
-                  >
-                    <Ionicons name="call" size={14} color="#002e75" />
-                    <Text style={styles.rmCallBtnText}>Call Now</Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={styles.rmWhatsappBtn}
-                    onPress={() => {
-                      const msg = encodeURIComponent(
-                        `Hello Arvind Patil, I submitted Agriculture Loan Application ${submittedApp.id} for ${agriLoanType} in ${talukaVillage}. Please assist.`
-                      );
-                      Linking.openURL(`https://api.whatsapp.com/send?phone=919545555999&text=${msg}`).catch(() => {});
-                    }}
-                    activeOpacity={0.8}
-                  >
-                    <Ionicons name="logo-whatsapp" size={14} color="#ffffff" />
-                    <Text style={styles.rmWhatsappBtnText}>WhatsApp</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-
-              {/* What's Next */}
-              <View style={styles.whatsNextCard}>
-                <View style={styles.whatsNextBellWrap}>
-                  <MaterialCommunityIcons name="bell-ring-outline" size={22} color="#f59e0b" />
-                </View>
-                <View style={styles.whatsNextTextWrap}>
-                  <Text style={styles.whatsNextTitle}>What's Next?</Text>
-                  <Text style={styles.whatsNextDesc}>
-                    Our agricultural loan coordinator will verify your 7/12 extract and prepare the bank scale of finance application.
+                <View style={styles.step4BannerTextCol}>
+                  <Text style={styles.step4BannerTitle}>Step 6 – Upload Documents</Text>
+                  <Text style={styles.step4BannerSubtitle}>
+                    Upload clear and valid documents for faster loan approval
                   </Text>
                 </View>
               </View>
 
-              {/* Success Action Buttons */}
-              <View style={styles.successActionsRow}>
+              {/* Document List (7 Rows) */}
+              <View style={styles.docListContainer}>
+                {/* Row 1: PAN Card (Mandatory) */}
+                <LoanDocItemRow
+                  title="PAN Card"
+                  subtitle="Copy of your PAN Card (Front Side)"
+                  isMandatory
+                  iconNode={
+                    <View style={styles.panBadgeFrame}>
+                      <Text style={styles.panBadgeText}>PAN</Text>
+                      <View style={styles.panBadgeLines}>
+                        <View style={styles.panBadgeLine} />
+                        <View style={[styles.panBadgeLine, { width: '60%' }]} />
+                      </View>
+                    </View>
+                  }
+                  uploadedDoc={findUserDocument(user, 'pan_card', ['pan'])}
+                  onView={handleViewDocument}
+                  onUploadOrReupload={() => handleUploadOrReuploadDoc('pan_card', 'PAN Card', 'Identity Proof')}
+                />
+                <View style={styles.docRowDivider} />
+
+                {/* Row 2: Aadhaar Card (Mandatory) */}
+                <LoanDocItemRow
+                  title="Aadhaar Card"
+                  subtitle="Front & Back (Both Sides)"
+                  isMandatory
+                  iconNode={
+                    <View style={styles.aadhaarBadgeFrame}>
+                      <Ionicons name="sunny-outline" size={14} color="#dc2626" />
+                      <Text style={styles.aadhaarBadgeText}>AADHAAR</Text>
+                    </View>
+                  }
+                  uploadedDoc={findUserDocument(user, 'aadhaar_card', ['aadhaar', 'uidai'])}
+                  onView={handleViewDocument}
+                  onUploadOrReupload={() => handleUploadOrReuploadDoc('aadhaar_card', 'Aadhaar Card', 'Identity Proof')}
+                />
+                <View style={styles.docRowDivider} />
+
+                {/* Row 3: Address Proof */}
+                <LoanDocItemRow
+                  title="Address Proof"
+                  subtitle="Utility bill (Electricity / Water / Gas) / Rent Agreement"
+                  iconNode={
+                    <View style={styles.docRoundIconWrap}>
+                      <Ionicons name="home-outline" size={24} color="#002e75" />
+                    </View>
+                  }
+                  uploadedDoc={findUserDocument(user, 'address_proof', ['electricity', 'utility', 'rent'])}
+                  onView={handleViewDocument}
+                  onUploadOrReupload={() => handleUploadOrReuploadDoc('address_proof', 'Address Proof', 'Address Proof')}
+                />
+                <View style={styles.docRowDivider} />
+
+                {/* Row 4: Income Proof */}
+                <LoanDocItemRow
+                  title="Income Proof"
+                  subtitle="Last 3 months' salary slips / Form 16 / ITR"
+                  iconNode={
+                    <View style={styles.docRoundIconWrap}>
+                      <MaterialCommunityIcons name="file-document-outline" size={24} color="#002e75" />
+                    </View>
+                  }
+                  uploadedDoc={findUserDocument(user, 'salary_slips', ['salary', 'payslip', 'itr', 'income'])}
+                  onView={handleViewDocument}
+                  onUploadOrReupload={() => handleUploadOrReuploadDoc('salary_slips', 'Income Proof', 'Income Proof')}
+                />
+                <View style={styles.docRowDivider} />
+
+                {/* Row 5: Bank Statements */}
+                <LoanDocItemRow
+                  title="Bank Statements"
+                  subtitle="Last 6 months' salary account bank statements"
+                  iconNode={
+                    <View style={styles.docRoundIconWrap}>
+                      <MaterialCommunityIcons name="bank" size={24} color="#002e75" />
+                    </View>
+                  }
+                  uploadedDoc={findUserDocument(user, 'bank_statement', ['statement', 'passbook'])}
+                  onView={handleViewDocument}
+                  onUploadOrReupload={() => handleUploadOrReuploadDoc('bank_statement', 'Income Proof', 'Income Proof')}
+                />
+                <View style={styles.docRowDivider} />
+
+                {/* Row 6: Existing Loan Statement (if Available) */}
+                <LoanDocItemRow
+                  title="Existing Loan Statement"
+                  subtitle="Latest statement of your existing loan / credit card (if any)"
+                  iconNode={
+                    <View style={styles.docRoundIconWrap}>
+                      <MaterialCommunityIcons name="file-check-outline" size={24} color="#002e75" />
+                    </View>
+                  }
+                  uploadedDoc={findUserDocument(user, 'existing_loan', ['existing loan', 'loan statement'])}
+                  onView={handleViewDocument}
+                  onUploadOrReupload={() => handleUploadOrReuploadDoc('existing_loan', 'Existing Loan Statement', 'Other')}
+                />
+                <View style={styles.docRowDivider} />
+
+                {/* Row 7: Photograph (Applicant) */}
+                <LoanDocItemRow
+                  title="Photograph (Applicant)"
+                  subtitle="Recent passport-size photo (clear and front facing)"
+                  iconNode={
+                    <View style={styles.docRoundIconWrap}>
+                      <Ionicons name="person-outline" size={24} color="#002e75" />
+                    </View>
+                  }
+                  uploadedDoc={findUserDocument(user, 'passport_photo', ['photo', 'passport'])}
+                  onView={handleViewDocument}
+                  onUploadOrReupload={() => handleUploadOrReuploadDoc('passport_photo', 'Passport Size Photo', 'Identity Proof')}
+                />
+                <OtherDocumentUploadCard
+                  otherDocs={(user?.documents || []).filter((d) => d.docKey?.startsWith('other_') || d.category === 'Other')}
+                  onView={handleViewDocument}
+                  onReupload={(doc) => handleUploadOrReuploadDoc(doc.docKey || `other_${Date.now()}`, doc.name, 'Other')}
+                  onRemove={async (doc) => {
+                    if (user?.mobile && doc.id) {
+                      await dbSyncService.deleteUserDocument(user.mobile, doc.id);
+                    }
+                  }}
+                  onUpload={(name) => handleUploadOrReuploadDoc(`other_${Date.now()}`, name, 'Other')}
+                />
+              </View>
+
+              {/* Bottom 100% Safe & Secure Card */}
+              <View style={styles.safeSecureCard}>
+                <View style={styles.shieldIconWrap}>
+                  <MaterialCommunityIcons name="shield-check" size={28} color="#16a34a" />
+                </View>
+                <View style={styles.safeSecureTextCol}>
+                  <Text style={styles.safeSecureTitle}>Your documents are 100% safe & secure</Text>
+                  <Text style={styles.safeSecureDesc}>
+                    We use bank-level encryption and share your documents only with our lending partners for loan processing.
+                  </Text>
+                </View>
+              </View>
+
+              {formError ? (
+                <View style={styles.errorBanner}>
+                  <Ionicons name="alert-circle" size={18} color="#ef4444" />
+                  <Text style={styles.errorText}>{formError}</Text>
+                </View>
+              ) : null}
+
+              <View style={styles.step2BtnRow}>
                 <TouchableOpacity
-                  style={styles.goHomeBtn}
-                  onPress={onCancel}
+                  style={styles.step2BackBtn}
+                  onPress={() => {
+                    setFormError(null);
+                    setCurrentStep(5);
+                  }}
                   activeOpacity={0.8}
                 >
-                  <Ionicons name="home-outline" size={18} color="#002e75" />
-                  <Text style={styles.goHomeBtnText}>Go to Home</Text>
+                  <Ionicons name="arrow-back" size={18} color="#000000" style={{ marginRight: 6 }} />
+                  <Text style={styles.step2BackBtnText}>Back</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={styles.trackAppBtn}
-                  onPress={() => onSuccess(submittedApp)}
-                  activeOpacity={0.85}
+                  style={styles.step2ContinueBtn}
+                  onPress={handleStep4Continue}
+                  activeOpacity={0.88}
                 >
-                  <MaterialCommunityIcons name="file-search-outline" size={18} color="#002e75" />
-                  <Text style={styles.trackAppBtnText}>Track My Application</Text>
+                  <Text style={styles.step2ContinueBtnText}>Continue to Submit</Text>
+                  <Ionicons name="arrow-forward" size={18} color="#000000" style={{ marginLeft: 6 }} />
                 </TouchableOpacity>
               </View>
             </View>
-          </View>
-        )}
-      </ScrollView>
+          )}
+
+          {currentStep === 7 && (
+            <>
+              {!submittedApp ? (
+                <>
+                  {/* Step 5 Header Banner Pill */}
+                  <View style={styles.step5TitleCard}>
+                    <View style={styles.step5TitleIconWrap}>
+                      <MaterialCommunityIcons name="file-document-check" size={26} color="#000000" />
+                    </View>
+                    <View style={styles.step5TitleTextCol}>
+                      <Text style={styles.step5MainHeading}>Step 6 Submit Application</Text>
+                      <Text style={styles.step5SubHeading}>
+                        Please review your details and submit your loan application.
+                      </Text>
+                    </View>
+                  </View>
+
+                  {/* 1. Application Summary Card */}
+                  <View style={styles.summaryCard}>
+                    <View style={styles.summaryCardHeader}>
+                      <Text style={styles.summaryCardTitle}>Application Summary</Text>
+                      <TouchableOpacity
+                        style={styles.editBtnTouch}
+                        onPress={() => setCurrentStep(1)}
+                        activeOpacity={0.7}
+                      >
+                        <Feather name="edit-2" size={14} color="#004aad" style={{ marginRight: 4 }} />
+                        <Text style={styles.editBtnText}>Edit</Text>
+                      </TouchableOpacity>
+                    </View>
+
+                    <View style={styles.summaryTable}>
+                      <View style={styles.summaryRow}>
+                        <View style={styles.rowLabelCol}>
+                          <Feather name="user" size={16} color="#0f172a" style={styles.rowIcon} />
+                          <Text style={styles.summaryLabel}>Applicant Name</Text>
+                        </View>
+                        <Text style={styles.summaryColon}>:</Text>
+                        <Text style={styles.summaryValue}>{fullName}</Text>
+                      </View>
+
+                      <View style={styles.summaryRow}>
+                        <View style={styles.rowLabelCol}>
+                          <Feather name="phone" size={16} color="#0f172a" style={styles.rowIcon} />
+                          <Text style={styles.summaryLabel}>Mobile Number</Text>
+                        </View>
+                        <Text style={styles.summaryColon}>:</Text>
+                        <Text style={styles.summaryValue}>+91 {mobileNumber}</Text>
+                      </View>
+
+                      <View style={styles.summaryRow}>
+                        <View style={styles.rowLabelCol}>
+                          <MaterialCommunityIcons name="office-building" size={16} color="#0f172a" style={styles.rowIcon} />
+                          <Text style={styles.summaryLabel}>Employment Type</Text>
+                        </View>
+                        <Text style={styles.summaryColon}>:</Text>
+                        <Text style={styles.summaryValue}>{employmentType}</Text>
+                      </View>
+
+                      <View style={styles.summaryRow}>
+                        <View style={styles.rowLabelCol}>
+                          <MaterialCommunityIcons name="currency-inr" size={16} color="#0f172a" style={styles.rowIcon} />
+                          <Text style={styles.summaryLabel}>Monthly Income</Text>
+                        </View>
+                        <Text style={styles.summaryColon}>:</Text>
+                        <Text style={styles.summaryValue}>{user?.monthlyIncome ? `₹${user.monthlyIncome.toLocaleString('en-IN')}` : monthlyIncome || '—'}</Text>
+                      </View>
+
+                      <View style={styles.summaryRow}>
+                        <View style={styles.rowLabelCol}>
+                          <MaterialCommunityIcons name="briefcase-outline" size={16} color="#0f172a" style={styles.rowIcon} />
+                          <Text style={styles.summaryLabel}>Organization</Text>
+                        </View>
+                        <Text style={styles.summaryColon}>:</Text>
+                        <Text style={styles.summaryValue}>{companyName || user?.companyName || '—'}</Text>
+                      </View>
+
+                      <View style={styles.summaryRow}>
+                        <View style={styles.rowLabelCol}>
+                          <Ionicons name="location-outline" size={16} color="#0f172a" style={styles.rowIcon} />
+                          <Text style={styles.summaryLabel}>Location</Text>
+                        </View>
+                        <Text style={styles.summaryColon}>:</Text>
+                        <Text style={styles.summaryValue}>{city}</Text>
+                      </View>
+
+                      <View style={styles.summaryRow}>
+                        <View style={styles.rowLabelCol}>
+                          <MaterialCommunityIcons name="bank-outline" size={16} color="#0f172a" style={styles.rowIcon} />
+                          <Text style={styles.summaryLabel}>Salary Bank</Text>
+                        </View>
+                        <Text style={styles.summaryColon}>:</Text>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
+                          {salaryBankAccount ? <BankLogo bank={salaryBankAccount} width={18} height={18} /> : null}
+                          <Text style={styles.summaryValue} numberOfLines={1} ellipsizeMode="tail">
+                            {salaryBankAccount || user?.salaryBank || '—'}
+                          </Text>
+                        </View>
+                      </View>
+
+                      <View style={styles.summaryRow}>
+                        <View style={styles.rowLabelCol}>
+                          <MaterialCommunityIcons name="cash-multiple" size={16} color="#0f172a" style={styles.rowIcon} />
+                          <Text style={styles.summaryLabel}>Required Loan Amount</Text>
+                        </View>
+                        <Text style={styles.summaryColon}>:</Text>
+                        <Text style={styles.summaryValueHighlight}>{step1SavedData?.loanAmount || loanAmount || user?.requiredLoanAmount || '—'}</Text>
+                      </View>
+                    </View>
+                  </View>
+
+                  {/* 2. Uploaded Documents Card */}
+                  <View style={styles.summaryCard}>
+                    <View style={styles.summaryCardHeader}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <MaterialCommunityIcons name="file-document-outline" size={18} color="#002e75" />
+                        <Text style={styles.summaryCardTitle}>Uploaded Documents ({uploadedCount}/{totalDocsCount})</Text>
+                      </View>
+                      <TouchableOpacity
+                        style={styles.editBtnTouch}
+                        onPress={() => setCurrentStep(3)}
+                        activeOpacity={0.7}
+                      >
+                        <Feather name="edit-2" size={14} color="#004aad" style={{ marginRight: 4 }} />
+                        <Text style={styles.editBtnText}>Edit / Add</Text>
+                      </TouchableOpacity>
+                    </View>
+
+                    <View style={styles.docGridRow}>
+                      <View style={styles.docGridCol}>
+                        <View style={styles.docBadgeBox}>
+                          <MaterialCommunityIcons name="file-document-outline" size={18} color="#0f172a" />
+                          <Text style={styles.docBadgeText}>
+                            PAN Card <Text style={styles.mandatoryRed}>(Mandatory)</Text>
+                          </Text>
+                          <Ionicons
+                            name={uploadedDocs.panCard ? 'checkmark-circle' : 'alert-circle'}
+                            size={18}
+                            color={uploadedDocs.panCard ? '#16a34a' : '#94a3b8'}
+                          />
+                        </View>
+
+                        <View style={styles.docBadgeBox}>
+                          <MaterialCommunityIcons name="card-text-outline" size={18} color="#0f172a" />
+                          <Text style={styles.docBadgeText}>
+                            Aadhaar Card <Text style={styles.mandatoryRed}>(Mandatory)</Text>
+                          </Text>
+                          <Ionicons
+                            name={uploadedDocs.aadhaarCard ? 'checkmark-circle' : 'alert-circle'}
+                            size={18}
+                            color={uploadedDocs.aadhaarCard ? '#16a34a' : '#94a3b8'}
+                          />
+                        </View>
+
+                        <View style={styles.docBadgeBox}>
+                          <MaterialCommunityIcons name="file-document-outline" size={18} color="#0f172a" />
+                          <Text style={styles.docBadgeText}>Address Proof</Text>
+                          <Ionicons
+                            name={uploadedDocs.addressProof ? 'checkmark-circle' : 'alert-circle'}
+                            size={18}
+                            color={uploadedDocs.addressProof ? '#16a34a' : '#94a3b8'}
+                          />
+                        </View>
+
+                        <View style={styles.docBadgeBox}>
+                          <MaterialCommunityIcons name="file-document-outline" size={18} color="#0f172a" />
+                          <Text style={styles.docBadgeText}>Income Proof</Text>
+                          <Ionicons
+                            name={uploadedDocs.incomeProof ? 'checkmark-circle' : 'alert-circle'}
+                            size={18}
+                            color={uploadedDocs.incomeProof ? '#16a34a' : '#94a3b8'}
+                          />
+                        </View>
+                      </View>
+
+                      <View style={styles.docGridCol}>
+                        <View style={styles.docBadgeBox}>
+                          <MaterialCommunityIcons name="file-document-outline" size={18} color="#0f172a" />
+                          <Text style={styles.docBadgeText}>Bank Statements</Text>
+                          <Ionicons
+                            name={uploadedDocs.bankStatements ? 'checkmark-circle' : 'alert-circle'}
+                            size={18}
+                            color={uploadedDocs.bankStatements ? '#16a34a' : '#94a3b8'}
+                          />
+                        </View>
+
+                        <View style={styles.docBadgeBox}>
+                          <MaterialCommunityIcons name="file-document-outline" size={18} color="#0f172a" />
+                          <Text style={styles.docBadgeText}>
+                            Existing Loan Statement{'\n'}
+                            <Text style={styles.optionalGray}>(If Available)</Text>
+                          </Text>
+                          <Ionicons
+                            name={uploadedDocs.existingLoanStatement ? 'checkmark-circle' : 'alert-circle'}
+                            size={18}
+                            color={uploadedDocs.existingLoanStatement ? '#16a34a' : '#94a3b8'}
+                          />
+                        </View>
+
+                        <View style={styles.docBadgeBox}>
+                          <MaterialCommunityIcons name="image-outline" size={18} color="#0f172a" />
+                          <Text style={styles.docBadgeText}>
+                            Photograph{'\n'}
+                            <Text style={styles.optionalGray}>(Applicant)</Text>
+                          </Text>
+                          <Ionicons
+                            name={uploadedDocs.photograph ? 'checkmark-circle' : 'alert-circle'}
+                            size={18}
+                            color={uploadedDocs.photograph ? '#16a34a' : '#94a3b8'}
+                          />
+                        </View>
+                      </View>
+                    </View>
+                  </View>
+
+                  {/* 3. Confirmation Blue Checkbox & Legal Authorization Text */}
+                  <View style={styles.finalConfirmContainer}>
+                    <TouchableOpacity
+                      style={styles.finalCheckboxTouch}
+                      onPress={() => setIsFinalConfirmed(!isFinalConfirmed)}
+                      activeOpacity={0.75}
+                    >
+                      <View style={[styles.finalCheckSquare, isFinalConfirmed && styles.finalCheckSquareChecked]}>
+                        {isFinalConfirmed && <Ionicons name="checkmark" size={16} color="#ffffff" />}
+                      </View>
+                    </TouchableOpacity>
+
+                    <Text style={styles.finalConfirmText}>
+                      I hereby confirm that the information provided is true and correct. I authorize{' '}
+                      <Text style={{ fontWeight: '800', color: '#002e75' }}>Loan Point</Text> to share my
+                      application and documents with relevant banks/NBFCs for Agriculture Loan processing.
+                    </Text>
+                  </View>
+
+                  {formError ? (
+                    <View style={styles.errorBanner}>
+                      <Ionicons name="alert-circle" size={18} color="#ef4444" />
+                      <Text style={styles.errorText}>{formError}</Text>
+                    </View>
+                  ) : null}
+
+                  <View style={styles.step2BtnRow}>
+                    <TouchableOpacity
+                      style={styles.step2BackBtn}
+                      onPress={() => {
+                        setFormError(null);
+                        setCurrentStep(3);
+                      }}
+                      activeOpacity={0.8}
+                      disabled={isSubmitting}
+                    >
+                      <Ionicons name="arrow-back" size={18} color="#000000" style={{ marginRight: 6 }} />
+                      <Text style={styles.step2BackBtnText}>Back</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={[styles.step2ContinueBtn, isSubmitting && { opacity: 0.7 }]}
+                      onPress={handleFinalSubmit}
+                      activeOpacity={0.88}
+                      disabled={isSubmitting}
+                    >
+                      {isSubmitting ? (
+                        <ActivityIndicator size="small" color="#000000" />
+                      ) : (
+                        <>
+                          <Text style={styles.step2ContinueBtnText}>Continue to Submit</Text>
+                          <Ionicons name="arrow-forward" size={18} color="#000000" style={{ marginLeft: 6 }} />
+                        </>
+                      )}
+                    </TouchableOpacity>
+                  </View>
+                </>
+              ) : (
+                /* ================= POST-SUBMISSION SUCCESS SCREEN (EXACT MATCH TO REFERENCE IMAGE) ================= */
+                <View style={styles.postSubmitContainer}>
+                  {/* 1. Celebratory Green Badge Header */}
+                  <View style={styles.celebrationHeroWrap}>
+                    <View style={styles.confettiCluster}>
+                      <View style={[styles.confettiDot, { top: 0, left: 20, backgroundColor: '#f59e0b' }]} />
+                      <View style={[styles.confettiDot, { top: 12, right: 28, backgroundColor: '#38bdf8' }]} />
+                      <View style={[styles.confettiDot, { bottom: 6, left: 36, backgroundColor: '#ec4899' }]} />
+                      <View style={[styles.confettiDot, { bottom: 10, right: 38, backgroundColor: '#10b981' }]} />
+
+                      {/* Scalloped Green Success Badge */}
+                      <View style={styles.scallopedGreenBadge}>
+                        <Ionicons name="checkmark" size={38} color="#ffffff" />
+                      </View>
+                    </View>
+
+                    <Text style={styles.postSubmitTitle}>Application Submitted{'\n'}Successfully!</Text>
+                    <Text style={styles.postSubmitSubtitle}>
+                      Thank you for choosing Loan Point.{'\n'}Your Agriculture Loan application has been received.
+                    </Text>
+                  </View>
+
+                  {/* 2. Application ID & Submitted On Dual Pill Card */}
+                  <View style={styles.appMetaDualCard}>
+                    {/* Left Pill: Application ID */}
+                    <View style={styles.appMetaLeftPill}>
+                      <View style={styles.appMetaIconWrap}>
+                        <MaterialCommunityIcons name="file-document-outline" size={24} color="#004aad" />
+                      </View>
+                      <View style={{ flex: 1, flexShrink: 1 }}>
+                        <Text style={styles.appMetaLabel}>Application ID</Text>
+                        <Text style={styles.appMetaIdVal} numberOfLines={1} ellipsizeMode="tail">
+                          {submittedApp.id}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.appMetaDivider} />
+
+                    {/* Right Pill: Submitted On */}
+                    <View style={styles.appMetaRightPill}>
+                      <View style={styles.appMetaIconWrap}>
+                        <MaterialCommunityIcons name="calendar-clock-outline" size={24} color="#004aad" />
+                      </View>
+                      <View style={{ flex: 1, flexShrink: 1 }}>
+                        <Text style={styles.appMetaLabel}>Submitted On</Text>
+                        <Text style={styles.appMetaDateVal} numberOfLines={1} ellipsizeMode="tail">
+                          {submittedDateString || 'Today'}
+                        </Text>
+                      </View>
+                    </View>
+                  </View>
+
+                  {/* 3. 4-Stage Lifecycle Process Flow Tracker */}
+                  <View style={styles.lifecycleCard}>
+                    <View style={styles.lifecycleTrack}>
+                      {/* Node 1: Application Received */}
+                      <View style={styles.lifecycleNode}>
+                        <View style={[styles.lifecycleCircle, styles.lifecycleCircleDone]}>
+                          <Ionicons name="checkmark" size={16} color="#ffffff" />
+                        </View>
+                        <Text style={styles.lifecycleLabelActive}>Application{'\n'}Received</Text>
+                      </View>
+
+                      <View style={styles.lifecycleLine} />
+
+                      {/* Node 2: Document Verification */}
+                      <View style={styles.lifecycleNode}>
+                        <View style={styles.lifecycleCircle}>
+                          <Ionicons name="search" size={16} color="#0f172a" />
+                        </View>
+                        <Text style={styles.lifecycleLabel}>Document{'\n'}Verification</Text>
+                      </View>
+
+                      <View style={styles.lifecycleLine} />
+
+                      {/* Node 3: Lender Assessment */}
+                      <View style={styles.lifecycleNode}>
+                        <View style={styles.lifecycleCircle}>
+                          <MaterialCommunityIcons name="bank" size={16} color="#0f172a" />
+                        </View>
+                        <Text style={styles.lifecycleLabel}>Lender{'\n'}Assessment</Text>
+                      </View>
+
+                      <View style={styles.lifecycleLine} />
+
+                      {/* Node 4: Offer & Approval */}
+                      <View style={styles.lifecycleNode}>
+                        <View style={styles.lifecycleCircle}>
+                          <MaterialCommunityIcons name="handshake" size={16} color="#0f172a" />
+                        </View>
+                        <Text style={styles.lifecycleLabel}>Offer &{'\n'}Approval</Text>
+                      </View>
+                    </View>
+                  </View>
+
+                  {/* 4. Relationship Manager Card (Arvind Patil) with Call Now & WhatsApp */}
+                  <View style={styles.managerCard}>
+                    <View style={styles.managerLeftRow}>
+                      {/* Manager Avatar Frame with Arvind Patil Profile Photo */}
+                      <View style={styles.managerAvatarFrame}>
+                        <Image
+                          source={require('../../../assets/logo/arvind_patil.png')}
+                          style={styles.managerAvatarImage}
+                          resizeMode="cover"
+                        />
+                      </View>
+                      <View style={styles.managerInfoCol}>
+                        <Text style={styles.managerRoleLabel}>Your Relationship Manager</Text>
+                        <Text style={styles.managerNameText}>Arvind Patil</Text>
+                        <TouchableOpacity
+                          style={styles.managerPhoneRow}
+                          onPress={() => Linking.openURL('tel:+919545555999')}
+                          activeOpacity={0.7}
+                        >
+                          <Ionicons name="call" size={14} color="#16a34a" />
+                          <Text style={styles.managerPhoneText}>+91 95455 55999</Text>
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+
+                    <View style={styles.managerActionsCol}>
+                      {/* Call Now Yellow Button */}
+                      <TouchableOpacity
+                        style={styles.mgrCallBtn}
+                        onPress={() => Linking.openURL('tel:+919545555999')}
+                        activeOpacity={0.8}
+                      >
+                        <Ionicons name="call" size={15} color="#000000" style={{ marginRight: 5 }} />
+                        <Text style={styles.mgrCallBtnText}>Call Now</Text>
+                      </TouchableOpacity>
+
+                      {/* WhatsApp Green Button */}
+                      <TouchableOpacity
+                        style={styles.mgrWhatsAppBtn}
+                        onPress={() =>
+                          Linking.openURL(
+                            `https://wa.me/919545555999?text=${encodeURIComponent(
+                              `Hello Arvind Patil, I have submitted my Agriculture Loan application (ID: ${submittedApp.id}). Please assist with the next steps.`
+                            )}`
+                          )
+                        }
+                        activeOpacity={0.8}
+                      >
+                        <Ionicons name="logo-whatsapp" size={16} color="#ffffff" style={{ marginRight: 5 }} />
+                        <Text style={styles.mgrWhatsAppBtnText}>WhatsApp</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+
+                  {/* 5. What's Next? Yellow Bell Notice Strip */}
+                  <View style={styles.whatsNextCard}>
+                    <View style={styles.whatsNextBellWrap}>
+                      <MaterialCommunityIcons name="bell-ring" size={24} color="#f59e0b" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.whatsNextTitle}>What's Next?</Text>
+                      <Text style={styles.whatsNextDesc}>
+                        Our team will verify your details and share the best Agriculture Loan offers from our banking partners within 24Ã¢â‚¬â€œ48 hours.
+                      </Text>
+                    </View>
+                  </View>
+
+                  {/* 6. Bottom Dual Action Buttons: [Go to Home] [Track My Application] */}
+                  <View style={styles.postSubmitBtnRow}>
+                    {/* Go to Home Button */}
+                    <TouchableOpacity
+                      style={styles.goHomeBtn}
+                      onPress={onCancel}
+                      activeOpacity={0.8}
+                    >
+                      <Ionicons name="home-outline" size={18} color="#000000" style={{ marginRight: 6 }} />
+                      <Text style={styles.goHomeBtnText}>Go to Home</Text>
+                    </TouchableOpacity>
+
+                    {/* Track My Application Button */}
+                    <TouchableOpacity
+                      style={styles.trackAppBtnYellow}
+                      onPress={() => onSuccess(submittedApp)}
+                      activeOpacity={0.88}
+                    >
+                      <MaterialCommunityIcons name="file-document-edit-outline" size={18} color="#000000" style={{ marginRight: 6 }} />
+                      <Text style={styles.trackAppBtnYellowText}>Track My Application</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              )}
+            </>
+          )}
+        </ScrollView>
       </KeyboardAvoidingView>
 
-      {/* Calendar Picker Modal for DOB */}
-      <CalendarPickerModal
-        visible={showDobCalendar}
-        currentDateStr={dob}
-        onSelectDate={(selectedDate) => {
-          setDob(selectedDate);
-          setShowDobCalendar(false);
-        }}
-        onClose={() => setShowDobCalendar(false)}
-      />
+      {/* Income Modal */}
 
       {/* Document View Preview Modal */}
       <DocumentViewPreviewModal
@@ -1396,271 +1456,59 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
       />
 
       {/* City Modal */}
-      <Modal visible={showCityModal} animationType="slide" transparent onRequestClose={() => setShowCityModal(false)}>
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalSheet}>
+      <Modal visible={showCityModal} transparent animationType="slide">
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Select District / City</Text>
+              <Text style={styles.modalTitle}>Select City</Text>
               <TouchableOpacity onPress={() => setShowCityModal(false)}>
                 <Ionicons name="close" size={24} color="#0f172a" />
               </TouchableOpacity>
             </View>
-            <View style={styles.modalSearchBox}>
-              <Ionicons name="search" size={18} color="#64748b" />
+
+            <View style={styles.citySearchBox}>
+              <Ionicons name="search" size={18} color="#94a3b8" />
               <TextInput
-                style={styles.modalSearchInput}
-                placeholder="Search district or taluka..."
+                style={styles.citySearchInput}
+                placeholder="Search your city or district..."
                 placeholderTextColor="#94a3b8"
                 value={citySearch}
                 onChangeText={setCitySearch}
               />
+              {citySearch ? (
+                <TouchableOpacity onPress={() => setCitySearch('')}>
+                  <Ionicons name="close-circle" size={18} color="#94a3b8" />
+                </TouchableOpacity>
+              ) : null}
             </View>
+
             <FlatList
-              data={allCities}
-              keyExtractor={(item) => `${item.city}-${item.state}`}
+              data={filteredCities}
+              keyExtractor={(item, idx) => `${item.city}-${idx}`}
               renderItem={({ item }) => (
                 <TouchableOpacity
-                  style={styles.modalOptionItem}
+                  style={[
+                    styles.modalOption,
+                    city === item.city && styles.modalOptionSelected,
+                  ]}
                   onPress={() => {
-                    setCity(`${item.city}, ${item.state}`);
+                    setCity(item.city);
                     setShowCityModal(false);
+                    setCitySearch('');
                   }}
                 >
-                  <Text style={styles.modalOptionText}>{item.city}, {item.state}</Text>
-                </TouchableOpacity>
-              )}
-            />
-          </View>
-        </View>
-      </Modal>
-
-      {/* Land Holding Modal */}
-      <Modal visible={showLandModal} animationType="slide" transparent onRequestClose={() => setShowLandModal(false)}>
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalSheet}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Select Land Holding</Text>
-              <TouchableOpacity onPress={() => setShowLandModal(false)}>
-                <Ionicons name="close" size={24} color="#0f172a" />
-              </TouchableOpacity>
-            </View>
-            <FlatList
-              data={landOptions}
-              keyExtractor={(item) => item}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={styles.modalOptionItem}
-                  onPress={() => {
-                    setLandHoldingAcres(item);
-                    setShowLandModal(false);
-                  }}
-                >
-                  <Text style={styles.modalOptionText}>{item}</Text>
-                </TouchableOpacity>
-              )}
-            />
-          </View>
-        </View>
-      </Modal>
-
-      {/* Irrigation Modal */}
-      <Modal visible={showIrrigationModal} animationType="slide" transparent onRequestClose={() => setShowIrrigationModal(false)}>
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalSheet}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Select Irrigation Source</Text>
-              <TouchableOpacity onPress={() => setShowIrrigationModal(false)}>
-                <Ionicons name="close" size={24} color="#0f172a" />
-              </TouchableOpacity>
-            </View>
-            <FlatList
-              data={irrigationSources}
-              keyExtractor={(item) => item}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={styles.modalOptionItem}
-                  onPress={() => {
-                    setIrrigationSource(item);
-                    setShowIrrigationModal(false);
-                  }}
-                >
-                  <Text style={styles.modalOptionText}>{item}</Text>
-                </TouchableOpacity>
-              )}
-            />
-          </View>
-        </View>
-      </Modal>
-
-      {/* Farming Type Modal */}
-      <Modal visible={showFarmingTypeModal} animationType="slide" transparent onRequestClose={() => setShowFarmingTypeModal(false)}>
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalSheet}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Select Farming Activity</Text>
-              <TouchableOpacity onPress={() => setShowFarmingTypeModal(false)}>
-                <Ionicons name="close" size={24} color="#0f172a" />
-              </TouchableOpacity>
-            </View>
-            <FlatList
-              data={farmingTypes}
-              keyExtractor={(item) => item}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={styles.modalOptionItem}
-                  onPress={() => {
-                    setFarmingType(item);
-                    setShowFarmingTypeModal(false);
-                  }}
-                >
-                  <Text style={styles.modalOptionText}>{item}</Text>
-                </TouchableOpacity>
-              )}
-            />
-          </View>
-        </View>
-      </Modal>
-
-      {/* Agri Loan Type Modal */}
-      <Modal visible={showAgriTypeModal} animationType="slide" transparent onRequestClose={() => setShowAgriTypeModal(false)}>
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalSheet}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Select Loan Scheme</Text>
-              <TouchableOpacity onPress={() => setShowAgriTypeModal(false)}>
-                <Ionicons name="close" size={24} color="#0f172a" />
-              </TouchableOpacity>
-            </View>
-            <FlatList
-              data={agriLoanTypes}
-              keyExtractor={(item) => item}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={styles.modalOptionItem}
-                  onPress={() => {
-                    setAgriLoanType(item);
-                    setShowAgriTypeModal(false);
-                  }}
-                >
-                  <Text style={styles.modalOptionText}>{item}</Text>
-                </TouchableOpacity>
-              )}
-            />
-          </View>
-        </View>
-      </Modal>
-
-      {/* Amount Modal */}
-      <Modal visible={showAmountModal} animationType="slide" transparent onRequestClose={() => setShowAmountModal(false)}>
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalSheet}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Select Loan Amount</Text>
-              <TouchableOpacity onPress={() => setShowAmountModal(false)}>
-                <Ionicons name="close" size={24} color="#0f172a" />
-              </TouchableOpacity>
-            </View>
-            <FlatList
-              data={amountOptions}
-              keyExtractor={(item) => item}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={styles.modalOptionItem}
-                  onPress={() => {
-                    setRequiredLoanAmount(item);
-                    setShowAmountModal(false);
-                  }}
-                >
-                  <Text style={styles.modalOptionText}>{item}</Text>
-                </TouchableOpacity>
-              )}
-            />
-          </View>
-        </View>
-      </Modal>
-
-      {/* Tenure Modal */}
-      <Modal visible={showTenureModal} animationType="slide" transparent onRequestClose={() => setShowTenureModal(false)}>
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalSheet}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Select Tenure</Text>
-              <TouchableOpacity onPress={() => setShowTenureModal(false)}>
-                <Ionicons name="close" size={24} color="#0f172a" />
-              </TouchableOpacity>
-            </View>
-            <FlatList
-              data={tenureOptions}
-              keyExtractor={(item) => item}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={styles.modalOptionItem}
-                  onPress={() => {
-                    setLoanTenure(item);
-                    setShowTenureModal(false);
-                  }}
-                >
-                  <Text style={styles.modalOptionText}>{item}</Text>
-                </TouchableOpacity>
-              )}
-            />
-          </View>
-        </View>
-      </Modal>
-
-      {/* Repayment Pattern Modal */}
-      <Modal visible={showRepaymentModal} animationType="slide" transparent onRequestClose={() => setShowRepaymentModal(false)}>
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalSheet}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Select Repayment Pattern</Text>
-              <TouchableOpacity onPress={() => setShowRepaymentModal(false)}>
-                <Ionicons name="close" size={24} color="#0f172a" />
-              </TouchableOpacity>
-            </View>
-            <FlatList
-              data={repaymentPatterns}
-              keyExtractor={(item) => item}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={styles.modalOptionItem}
-                  onPress={() => {
-                    setRepaymentPattern(item);
-                    setShowRepaymentModal(false);
-                  }}
-                >
-                  <Text style={styles.modalOptionText}>{item}</Text>
-                </TouchableOpacity>
-              )}
-            />
-          </View>
-        </View>
-      </Modal>
-
-      {/* Bank Modal */}
-      <Modal visible={showBankModal} animationType="slide" transparent onRequestClose={() => setShowBankModal(false)}>
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalSheet}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Select Agriculture Bank</Text>
-              <TouchableOpacity onPress={() => setShowBankModal(false)}>
-                <Ionicons name="close" size={24} color="#0f172a" />
-              </TouchableOpacity>
-            </View>
-            <FlatList
-              data={agriBanks}
-              keyExtractor={(item) => item}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={[styles.modalOptionItem, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}
-                  onPress={() => {
-                    setPrimaryAgriBank(item);
-                    setShowBankModal(false);
-                  }}
-                >
-                  <BankLogo bank={item} width={26} height={26} />
-                  <Text style={[styles.modalOptionText, { flex: 1 }]}>{item}</Text>
-                  {primaryAgriBank === item && (
+                  <View>
+                    <Text
+                      style={[
+                        styles.modalOptionText,
+                        city === item.city && styles.modalOptionTextSelected,
+                      ]}
+                    >
+                      {item.city}
+                    </Text>
+                    <Text style={styles.modalOptionSubText}>{item.state}</Text>
+                  </View>
+                  {city === item.city && (
                     <Ionicons name="checkmark-circle" size={20} color="#004aad" />
                   )}
                 </TouchableOpacity>
@@ -1669,11 +1517,145 @@ export const AgricultureLoanApplyScreen: React.FC<AgricultureLoanApplyScreenProp
           </View>
         </View>
       </Modal>
-    </View>
+
+      {/* Amount Modal */}
+
+      {/* Tenure Modal */}
+
+      {/* Experience Modal */}
+
+      {/* Salary Bank Modal */}
+      <Modal visible={showBankModal} transparent animationType="slide">
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Select Salary Bank Account</Text>
+              <TouchableOpacity onPress={() => setShowBankModal(false)}>
+                <Ionicons name="close" size={24} color="#0f172a" />
+              </TouchableOpacity>
+            </View>
+            <FlatList
+              data={bankOptions}
+              keyExtractor={(item) => item}
+              renderItem={({ item }) => (
+                <TouchableOpacity
+                  style={[
+                    styles.modalOption,
+                    salaryBankAccount === item && styles.modalOptionSelected,
+                  ]}
+                  onPress={() => {
+                    setSalaryBankAccount(item);
+                    setShowBankModal(false);
+                  }}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, gap: 10 }}>
+                    <BankLogo bank={item} width={26} height={26} />
+                    <Text
+                      style={[
+                        styles.modalOptionText,
+                        salaryBankAccount === item && styles.modalOptionTextSelected,
+                      ]}
+                    >
+                      {item}
+                    </Text>
+                  </View>
+                  {salaryBankAccount === item && (
+                    <Ionicons name="checkmark-circle" size={20} color="#004aad" />
+                  )}
+                </TouchableOpacity>
+              )}
+            />
+          </View>
+        </View>
+      </Modal>
+
+      {/* Company Type Modal */}
+      <Modal visible={showCompanyTypeModal} transparent animationType="slide">
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Select Company Type</Text>
+              <TouchableOpacity onPress={() => setShowCompanyTypeModal(false)}>
+                <Ionicons name="close" size={24} color="#0f172a" />
+              </TouchableOpacity>
+            </View>
+            <FlatList
+              data={companyTypeOptions}
+              keyExtractor={(item) => item}
+              renderItem={({ item }) => (
+                <TouchableOpacity
+                  style={[
+                    styles.modalOption,
+                    companyType === item && styles.modalOptionSelected,
+                  ]}
+                  onPress={() => {
+                    setCompanyType(item);
+                    setShowCompanyTypeModal(false);
+                  }}
+                >
+                  <Text
+                    style={[
+                      styles.modalOptionText,
+                      companyType === item && styles.modalOptionTextSelected,
+                    ]}
+                  >
+                    {item}
+                  </Text>
+                  {companyType === item && (
+                    <Ionicons name="checkmark-circle" size={20} color="#004aad" />
+                  )}
+                </TouchableOpacity>
+              )}
+            />
+          </View>
+        </View>
+      </Modal>
+
+      {/* Purpose Modal */}
+
+      {/* Existing EMI Modal */}
+
+      {/* CIBIL Modal */}
+    </View >
   );
 };
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: '#ffffff',
+  },
+  header: {
+    height: 56,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    backgroundColor: '#ffffff',
+    borderBottomWidth: 1,
+    borderBottomColor: '#f1f5f9',
+  },
+  backButton: {
+    width: 40,
+    height: 40,
+    justifyContent: 'center',
+    alignItems: 'flex-start',
+  },
+  headerCenter: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerLogo: {
+    width: 170,
+    height: 38,
+  },
+  headerPlaceholder: {
+    width: 40,
+  },
+  scrollContent: {
+    paddingBottom: 40,
+  },
   heroBannerImageContainer: {
     width: '100%',
     backgroundColor: '#ffffff',
@@ -1682,69 +1664,29 @@ const styles = StyleSheet.create({
   },
   heroBannerImage: {
     width: SCREEN_WIDTH,
-    height: Math.round(SCREEN_WIDTH * (341 / 1024)),
-  },
-
-  screen: {
-    flex: 1,
-    backgroundColor: '#f8fafc',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 10,
-    backgroundColor: '#ffffff',
-    borderBottomWidth: 1,
-    borderBottomColor: '#f1f5f9',
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerCenter: {
-    alignItems: 'center',
-  },
-  headerLogo: {
-    width: 140,
-    height: 42,
-  },
-  headerPlaceholder: {
-    width: 40,
-  },
-  scrollContent: {
-    paddingBottom: 40,
+    height: Math.round(SCREEN_WIDTH * (647 / 2048)),
   },
   heroBanner: {
+    width: '100%',
+    minHeight: 120,
     backgroundColor: '#002e75',
-    marginHorizontal: 14,
-    marginTop: 12,
-    borderRadius: 20,
-    padding: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    overflow: 'hidden',
+    paddingHorizontal: 18,
+    paddingVertical: 14,
     position: 'relative',
-    elevation: 3,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.12,
-    shadowRadius: 6,
+    overflow: 'hidden',
   },
   heroSunCircle: {
     position: 'absolute',
     right: -25,
     top: -20,
-    width: 150,
-    height: 150,
-    borderRadius: 75,
-    backgroundColor: '#ffd700',
-    opacity: 0.88,
+    width: 130,
+    height: 130,
+    borderRadius: 65,
+    backgroundColor: '#fbbf24',
+    opacity: 0.85,
   },
   heroContentLeft: {
     flex: 1,
@@ -1752,10 +1694,11 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   heroTitle: {
-    fontSize: 20,
-    fontWeight: '800',
+    fontSize: 21,
+    fontWeight: '900',
     color: '#ffffff',
     letterSpacing: -0.3,
+    marginBottom: 6,
   },
   heroTitleYellow: {
     color: '#ffd700',
@@ -1763,56 +1706,58 @@ const styles = StyleSheet.create({
   heroSubtitle: {
     fontSize: 12,
     color: '#e2e8f0',
-    marginTop: 4,
     lineHeight: 16,
+    fontWeight: '500',
   },
   heroGraphicRight: {
-    width: 82,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
-    zIndex: 3,
+    zIndex: 2,
+    marginLeft: 6,
+  },
+  avatarPillBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#001b44',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 8,
+    marginBottom: 4,
+    gap: 3,
+  },
+  avatarPillText: {
+    fontSize: 9,
+    fontWeight: '700',
+    color: '#ffffff',
   },
   avatarCircleFrame: {
     width: 68,
     height: 68,
     borderRadius: 34,
-    backgroundColor: 'rgba(0, 46, 117, 0.45)',
+    backgroundColor: '#1d4ed8',
     borderWidth: 2.5,
     borderColor: '#ffffff',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  avatarPillBadge: {
-    position: 'absolute',
-    top: -8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#001a45',
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#ffd700',
-    zIndex: 5,
-  },
-  avatarPillText: {
-    color: '#ffd700',
-    fontSize: 9,
-    fontWeight: '800',
-    marginLeft: 3,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 5,
+    elevation: 4,
   },
   thumbsUpBubble: {
     position: 'absolute',
-    bottom: -4,
-    right: 6,
+    bottom: -2,
+    right: -4,
     width: 24,
     height: 24,
     borderRadius: 12,
     backgroundColor: '#ffd700',
+    borderWidth: 1.5,
+    borderColor: '#ffffff',
     alignItems: 'center',
     justifyContent: 'center',
-    elevation: 3,
   },
   stepperContainer: {
     paddingVertical: 18,
@@ -1886,307 +1831,222 @@ const styles = StyleSheet.create({
   stepLineActive: {
     backgroundColor: '#10b981',
   },
-  errorBox: {
+  step5TitleCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fef2f2',
-    borderWidth: 1,
-    borderColor: '#fecaca',
-    padding: 10,
-    marginHorizontal: 14,
-    marginTop: 10,
-    borderRadius: 10,
+    marginHorizontal: 16,
+    marginBottom: 14,
+    gap: 10,
   },
-  errorText: {
-    color: '#dc2626',
-    fontSize: 12,
-    marginLeft: 8,
+  step5TitleIconWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: '#ffd700',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  step5TitleTextCol: {
     flex: 1,
-    fontWeight: '600',
   },
-  cardContainer: {
+  step5MainHeading: {
+    fontSize: 18,
+    fontWeight: '900',
+    color: '#000000',
+    marginBottom: 2,
+  },
+  step5SubHeading: {
+    fontSize: 12,
+    color: '#475569',
+    lineHeight: 16,
+  },
+  summaryCard: {
+    marginHorizontal: 16,
+    marginBottom: 14,
     backgroundColor: '#ffffff',
-    marginHorizontal: 14,
-    marginTop: 12,
-    borderRadius: 18,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: '#dbeafe',
     padding: 16,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 5,
     elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 3,
   },
-  stepHeaderRow: {
+  summaryCardHeader: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 16,
-    paddingBottom: 12,
+    marginBottom: 12,
+    paddingBottom: 8,
     borderBottomWidth: 1,
     borderBottomColor: '#f1f5f9',
   },
-  stepHeaderIconBox: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
-    backgroundColor: '#eff6ff',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-  },
-  stepHeaderTextCol: {
-    flex: 1,
-  },
-  stepHeaderTitle: {
+  summaryCardTitle: {
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '900',
     color: '#002e75',
   },
-  stepHeaderSubtitle: {
-    fontSize: 12,
-    color: '#64748b',
-    marginTop: 2,
-  },
-  fieldGroup: {
-    marginBottom: 14,
-  },
-  fieldLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#334155',
-    marginBottom: 6,
-  },
-  asterisk: {
-    color: '#dc2626',
-  },
-  inputWrapper: {
+  editBtnTouch: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f8fafc',
-    borderWidth: 1,
-    borderColor: '#cbd5e1',
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    height: 46,
+    paddingVertical: 2,
+    paddingHorizontal: 6,
   },
-  inputIconBox: {
+  editBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#004aad',
+  },
+  summaryTable: {
+    gap: 8,
+  },
+  summaryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 3,
+  },
+  rowLabelCol: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    width: 145,
+    gap: 6,
+  },
+  rowIcon: {
+    width: 18,
+  },
+  summaryLabel: {
+    fontSize: 12,
+    color: '#475569',
+    fontWeight: '600',
+    flexShrink: 1,
+  },
+  summaryColon: {
+    fontSize: 12,
+    color: '#0f172a',
+    fontWeight: '700',
     marginRight: 8,
   },
-  textInput: {
-    flex: 1,
-    fontSize: 14,
+  summaryValue: {
+    fontSize: 12,
     color: '#0f172a',
-    paddingVertical: 0,
+    fontWeight: '700',
+    flex: 1,
   },
-  rowTwoCols: {
+  summaryValueHighlight: {
+    fontSize: 14,
+    color: '#002e75',
+    fontWeight: '900',
+    flex: 1,
+  },
+  docGridRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    gap: 8,
   },
-  dropdownPickerBox: {
+  docGridCol: {
+    flex: 1,
+    gap: 8,
+  },
+  docBadgeBox: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     backgroundColor: '#f8fafc',
+    borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    height: 46,
+    borderColor: '#e2e8f0',
+    paddingHorizontal: 8,
+    paddingVertical: 8,
   },
-  dropdownPickerText: {
-    flex: 1,
-    fontSize: 13,
+  docBadgeText: {
+    fontSize: 10,
+    fontWeight: '700',
     color: '#0f172a',
+    flex: 1,
+    marginHorizontal: 6,
+    lineHeight: 13,
+  },
+  mandatoryRed: {
+    color: '#ef4444',
+    fontSize: 9,
+    fontWeight: '700',
+  },
+  optionalGray: {
+    color: '#94a3b8',
+    fontSize: 9,
     fontWeight: '500',
   },
-  dropdownPickerTextHighlight: {
-    flex: 1,
-    fontSize: 14,
-    color: '#004aad',
-    fontWeight: '800',
-  },
-  segmentRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  segmentButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 10,
-    paddingHorizontal: 8,
-    borderRadius: 10,
-    borderWidth: 1.5,
-    borderColor: '#e2e8f0',
-    backgroundColor: '#f8fafc',
-  },
-  segmentButtonActive: {
-    borderColor: '#004aad',
-    backgroundColor: '#eff6ff',
-  },
-  segmentButtonText: {
-    fontSize: 12,
-    color: '#64748b',
-    fontWeight: '600',
-    marginLeft: 6,
-  },
-  segmentButtonTextActive: {
-    color: '#004aad',
-    fontWeight: '700',
-  },
-  safetyStrip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#f0fdf4',
-    borderWidth: 1,
-    borderColor: '#bbf7d0',
-    padding: 10,
-    borderRadius: 10,
-    marginVertical: 10,
-  },
-  safetyIconBox: {
-    marginRight: 8,
-  },
-  safetyTextBox: {
-    flex: 1,
-  },
-  safetyTitle: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#166534',
-  },
-  safetyDesc: {
-    fontSize: 10,
-    color: '#15803d',
-    marginTop: 1,
-  },
-  consentRow: {
+  finalConfirmContainer: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    marginTop: 6,
-    marginBottom: 14,
+    marginHorizontal: 16,
+    marginBottom: 16,
+    paddingHorizontal: 4,
+    gap: 10,
   },
-  checkboxBox: {
-    width: 18,
-    height: 18,
-    borderRadius: 4,
+  finalCheckboxTouch: {
+    marginTop: 2,
+  },
+  finalCheckSquare: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
     borderWidth: 1.5,
     borderColor: '#94a3b8',
+    backgroundColor: '#ffffff',
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 2,
-    marginRight: 8,
-    backgroundColor: '#ffffff',
   },
-  checkboxBoxChecked: {
+  finalCheckSquareChecked: {
     backgroundColor: '#004aad',
     borderColor: '#004aad',
   },
-  consentText: {
+  finalConfirmText: {
     flex: 1,
+    fontSize: 12,
+    color: '#1e293b',
+    lineHeight: 18,
+  },
+  formCard: {
+    marginHorizontal: 16,
+    marginBottom: 14,
+    backgroundColor: '#f8fafc',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    padding: 16,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  docSubHeading: {
     fontSize: 11,
     color: '#64748b',
-    lineHeight: 16,
-  },
-  consentLink: {
-    color: '#004aad',
-    fontWeight: '700',
-    textDecorationLine: 'underline',
-  },
-  buttonRow: {
-    marginTop: 6,
-  },
-  continueButton: {
-    backgroundColor: '#ffd700',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 48,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: 12,
-    elevation: 2,
-  },
-  continueButtonText: {
-    color: '#002e75',
-    fontWeight: '800',
-    fontSize: 14,
-    marginRight: 6,
-    flexShrink: 1,
-    textAlign: 'center',
-  },
-  dualButtonRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 16,
-    gap: 10,
-  },
-  backStepButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    borderColor: '#cbd5e1',
-    backgroundColor: '#ffffff',
-  },
-  backStepButtonText: {
-    color: '#002e75',
-    fontWeight: '700',
-    fontSize: 14,
-    marginLeft: 4,
-  },
-  primaryActionButton: {
-    flex: 1,
-    backgroundColor: '#ffd700',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 48,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    elevation: 2,
-  },
-  primaryActionButtonText: {
-    color: '#002e75',
-    fontWeight: '800',
-    fontSize: 13.5,
-    marginRight: 6,
-    flexShrink: 1,
-    textAlign: 'center',
-  },
-  subSectionTitle: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: '#002e75',
-    marginTop: 10,
-    marginBottom: 10,
+    marginTop: 2,
   },
   uploadItemBox: {
+    backgroundColor: '#ffffff',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    padding: 12,
+    marginBottom: 10,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#f8fafc',
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    borderRadius: 12,
-    padding: 10,
-    marginBottom: 10,
   },
   uploadItemBoxDone: {
-    borderColor: '#bbf7d0',
+    borderColor: '#86efac',
     backgroundColor: '#f0fdf4',
   },
   uploadItemLeft: {
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
-    paddingRight: 6,
+    gap: 10,
   },
   uploadIconBadge: {
     width: 36,
@@ -2195,573 +2055,738 @@ const styles = StyleSheet.create({
     backgroundColor: '#e0f2fe',
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 10,
   },
   uploadIconBadgeDone: {
     backgroundColor: '#16a34a',
   },
   uploadItemTitle: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '700',
     color: '#0f172a',
   },
   uploadItemDesc: {
-    fontSize: 10,
+    fontSize: 11,
     color: '#64748b',
-    marginTop: 2,
+    marginTop: 1,
   },
   uploadActionPill: {
     flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: '#f8fafc',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#cbd5e1',
+    gap: 4,
+  },
+  uploadActionText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#004aad',
+  },
+  empTypeRow: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 4,
+    marginBottom: 16,
+  },
+  empTypeCard: {
+    flex: 1,
+    backgroundColor: '#ffffff',
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: '#e2e8f0',
+    padding: 12,
+  },
+  empTypeCardActive: {
+    borderColor: '#0284c7',
+    backgroundColor: '#f0f9ff',
+  },
+  empCardTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  empRadioOuter: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: '#94a3b8',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  empRadioOuterActive: {
+    borderColor: '#0284c7',
+  },
+  empRadioInner: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: '#0284c7',
+  },
+  empCardTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#000000',
+    marginBottom: 2,
+  },
+  empCardSub: {
+    fontSize: 11,
+    color: '#64748b',
+    lineHeight: 14,
+  },
+  inputGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 14,
+  },
+  inputIconCol: {
+    width: 38,
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+    marginTop: 18,
+  },
+  inputRightCol: {
+    flex: 1,
+  },
+  fieldLabel: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#000000',
+    marginBottom: 5,
+  },
+  requiredStar: {
+    color: '#ef4444',
+  },
+  inputBox: {
     backgroundColor: '#ffffff',
     borderWidth: 1,
     borderColor: '#cbd5e1',
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    borderRadius: 8,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    height: 44,
+    justifyContent: 'center',
   },
-  uploadActionText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#004aad',
-    marginLeft: 4,
-  },
-  summaryCard: {
-    backgroundColor: '#f8fafc',
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    padding: 12,
-    marginBottom: 14,
-  },
-  summaryCardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 8,
-    paddingBottom: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
-  },
-  summaryCardTitle: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: '#002e75',
-  },
-  editButtonPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#eff6ff',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#bfdbfe',
-  },
-  editButtonText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#004aad',
-    marginLeft: 4,
-  },
-  summaryTable: {
-    gap: 8,
-  },
-  summaryRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  rowLabelCol: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    width: 145,
-  },
-  rowIcon: {
-    marginRight: 6,
-  },
-  summaryLabel: {
-    fontSize: 12,
-    color: '#334155',
-    fontWeight: '600',
-  },
-  summaryColon: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#64748b',
-    marginRight: 8,
-  },
-  summaryValue: {
-    flex: 1,
-    fontSize: 12,
+  textInput: {
+    fontSize: 14,
     color: '#0f172a',
-    fontWeight: '700',
+    padding: 0,
+    margin: 0,
   },
-  summaryValueHighlight: {
-    flex: 1,
-    fontSize: 13,
-    color: '#004aad',
-    fontWeight: '800',
-  },
-  docsSummaryCard: {
-    backgroundColor: '#f8fafc',
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    padding: 12,
-    marginBottom: 14,
-  },
-  docsSummaryHeader: {
+  twoColRow: {
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 10,
-    paddingBottom: 6,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
+    gap: 10,
   },
-  docsSummaryTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  docsSummaryTitle: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: '#002e75',
-    marginLeft: 6,
-  },
-  editAddButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  editAddButtonText: {
-    fontSize: 11,
-    color: '#004aad',
-    fontWeight: '700',
-    marginLeft: 3,
-  },
-  docsGrid: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  docGridCol: {
+  halfColGroup: {
     flex: 1,
-    gap: 6,
-  },
-  docCheckItem: {
     flexDirection: 'row',
     alignItems: 'center',
+  },
+  twoColIconCol: {
+    width: 32,
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+    marginTop: 18,
+  },
+  twoColRight: {
+    flex: 1,
+  },
+  dropdownBox: {
     backgroundColor: '#ffffff',
     borderWidth: 1,
-    borderColor: '#e2e8f0',
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 7,
-  },
-  docCheckText: {
-    flex: 1,
-    fontSize: 10,
-    color: '#0f172a',
-    fontWeight: '600',
-    marginLeft: 5,
-  },
-  mandatoryBadge: {
-    color: '#dc2626',
-    fontSize: 9,
-  },
-  checkIconEnd: {
-    marginLeft: 4,
-  },
-  declarationRow: {
+    borderColor: '#cbd5e1',
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    height: 44,
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  dropdownText: {
+    fontSize: 13,
+    color: '#0f172a',
+    fontWeight: '500',
+    flex: 1,
+  },
+  requirementCard: {
+    marginHorizontal: 16,
+    marginBottom: 14,
+    backgroundColor: '#f8fafc',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    padding: 16,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  reqHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     marginBottom: 14,
   },
-  finalCheckbox: {
+  reqIconWrap: {
+    width: 28,
+    height: 28,
+    borderRadius: 6,
+    backgroundColor: '#fef3c7',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 8,
+  },
+  reqTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#000000',
+  },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: 16,
+    marginBottom: 12,
+    padding: 10,
+    backgroundColor: '#fef2f2',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#fecaca',
+    gap: 8,
+  },
+  errorText: {
+    fontSize: 12,
+    color: '#ef4444',
+    fontWeight: '600',
+    flex: 1,
+  },
+  checkboxContainer: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginHorizontal: 16,
+    marginBottom: 18,
+    paddingHorizontal: 4,
+  },
+  checkboxTouch: {
+    marginTop: 2,
+    marginRight: 10,
+  },
+  customBox: {
     width: 20,
     height: 20,
-    borderRadius: 5,
+    borderRadius: 4,
     borderWidth: 1.5,
     borderColor: '#94a3b8',
     backgroundColor: '#ffffff',
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 2,
-    marginRight: 8,
   },
-  finalCheckboxChecked: {
-    backgroundColor: '#004aad',
+  customBoxChecked: {
     borderColor: '#004aad',
   },
-  declarationText: {
+  agreementText: {
     flex: 1,
+    fontSize: 12,
+    color: '#334155',
+    lineHeight: 17,
+  },
+  linkText: {
+    color: '#004aad',
+    textDecorationLine: 'underline',
+  },
+  continueButton: {
+    marginHorizontal: 16,
+    minHeight: 52,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    backgroundColor: '#ffd700',
+    borderRadius: 26,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
+    elevation: 4,
+  },
+  continueText: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#000000',
+    marginRight: 8,
+    flexShrink: 1,
+    textAlign: 'center',
+  },
+  continueArrow: {
+    marginTop: 2,
+  },
+  step2BtnRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginHorizontal: 16,
+    marginTop: 6,
+  },
+  step2BackBtn: {
+    paddingHorizontal: 16,
+    height: 50,
+    borderRadius: 25,
+    borderWidth: 1.5,
+    borderColor: '#000000',
+    backgroundColor: '#ffffff',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  step2BackBtnText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#000000',
+  },
+  step2ContinueBtn: {
+    flex: 1,
+    minHeight: 50,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 25,
+    backgroundColor: '#ffd700',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  step2ContinueBtnText: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#000000',
+    flexShrink: 1,
+    textAlign: 'center',
+  },
+  // ================= POST-SUBMIT SUCCESS SCREEN STYLES (MATCHING REFERENCE IMAGE) =================
+  postSubmitContainer: {
+    marginHorizontal: 16,
+    marginTop: 8,
+    paddingBottom: 20,
+  },
+  celebrationHeroWrap: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 14,
+    marginBottom: 12,
+    position: 'relative',
+  },
+  confettiCluster: {
+    width: 140,
+    height: 94,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+    marginBottom: 12,
+  },
+  confettiDot: {
+    position: 'absolute',
+    width: 6,
+    height: 10,
+    borderRadius: 2,
+    transform: [{ rotate: '45deg' }],
+  },
+  scallopedGreenBadge: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: '#16a34a',
+    borderWidth: 3,
+    borderColor: '#22c55e',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#16a34a',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+    elevation: 6,
+  },
+  postSubmitTitle: {
+    fontSize: 22,
+    fontWeight: '900',
+    color: '#001b44',
+    textAlign: 'center',
+    letterSpacing: -0.3,
+    marginBottom: 6,
+    lineHeight: 28,
+  },
+  postSubmitSubtitle: {
+    fontSize: 13,
+    color: '#334155',
+    textAlign: 'center',
+    lineHeight: 18,
+    fontWeight: '500',
+  },
+  appMetaDualCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: '#e2e8f0',
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    marginBottom: 14,
+    overflow: 'hidden',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  appMetaLeftPill: {
+    flex: 1,
+    flexShrink: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  appMetaRightPill: {
+    flex: 1,
+    flexShrink: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  appMetaIconWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: '#eff6ff',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  appMetaLabel: {
+    fontSize: 10,
+    color: '#64748b',
+    fontWeight: '600',
+    marginBottom: 2,
+  },
+  appMetaIdVal: {
+    fontSize: 13,
+    fontWeight: '900',
+    color: '#002e75',
+    flexShrink: 1,
+  },
+  appMetaDateVal: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#0f172a',
+    lineHeight: 14,
+    flexShrink: 1,
+  },
+  appMetaDivider: {
+    width: 1,
+    height: 38,
+    backgroundColor: '#cbd5e1',
+    marginHorizontal: 8,
+  },
+  lifecycleCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: '#e2e8f0',
+    paddingVertical: 14,
+    paddingHorizontal: 10,
+    marginBottom: 14,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.03,
+    shadowRadius: 5,
+    elevation: 2,
+  },
+  lifecycleTrack: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+  },
+  lifecycleNode: {
+    alignItems: 'center',
+    width: 70,
+  },
+  lifecycleCircle: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: '#cbd5e1',
+    backgroundColor: '#ffffff',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 6,
+  },
+  lifecycleCircleDone: {
+    backgroundColor: '#16a34a',
+    borderColor: '#16a34a',
+  },
+  lifecycleLabelActive: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#16a34a',
+    textAlign: 'center',
+    lineHeight: 13,
+  },
+  lifecycleLabel: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: '#475569',
+    textAlign: 'center',
+    lineHeight: 13,
+  },
+  lifecycleLine: {
+    flex: 1,
+    height: 1.5,
+    backgroundColor: '#cbd5e1',
+    marginTop: 15,
+    marginHorizontal: 1,
+  },
+  managerCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: '#e2e8f0',
+    padding: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 14,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  managerLeftRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    gap: 10,
+  },
+  managerAvatarFrame: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: '#eff6ff',
+    borderWidth: 2,
+    borderColor: '#ffd700',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  managerAvatarImage: {
+    width: '100%',
+    height: '100%',
+  },
+  managerInfoCol: {
+    flex: 1,
+  },
+  managerRoleLabel: {
+    fontSize: 10,
+    color: '#64748b',
+    fontWeight: '600',
+    marginBottom: 1,
+  },
+  managerNameText: {
+    fontSize: 15,
+    fontWeight: '900',
+    color: '#002e75',
+    marginBottom: 2,
+  },
+  managerPhoneRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  managerPhoneText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#16a34a',
+  },
+  managerActionsCol: {
+    gap: 6,
+  },
+  mgrCallBtn: {
+    backgroundColor: '#ffd700',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minWidth: 88,
+  },
+  mgrCallBtnText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#000000',
+  },
+  mgrWhatsAppBtn: {
+    backgroundColor: '#22c55e',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minWidth: 88,
+  },
+  mgrWhatsAppBtnText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#ffffff',
+  },
+  whatsNextCard: {
+    backgroundColor: '#fffdf5',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#fef08a',
+    padding: 12,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    marginBottom: 16,
+  },
+  whatsNextBellWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#fef3c7',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 2,
+  },
+  whatsNextTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#000000',
+    marginBottom: 3,
+  },
+  whatsNextDesc: {
     fontSize: 11,
     color: '#475569',
     lineHeight: 16,
   },
-  declarationBold: {
-    fontWeight: '800',
-    color: '#0f172a',
-  },
-  submitBigButton: {
-    flex: 1,
-    backgroundColor: '#ffd700',
+  postSubmitBtnRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 48,
-    paddingVertical: 12,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    elevation: 3,
-  },
-  submitBigButtonDisabled: {
-    opacity: 0.65,
-  },
-  submitBigButtonText: {
-    color: '#002e75',
-    fontWeight: '800',
-    fontSize: 14,
-    marginRight: 6,
-    flexShrink: 1,
-    textAlign: 'center',
-  },
-  successScreenWrapper: {
-    marginHorizontal: 14,
-    marginTop: 10,
-  },
-  successCard: {
-    backgroundColor: '#ffffff',
-    borderRadius: 20,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: '#bbf7d0',
-    elevation: 3,
-    shadowColor: '#16a34a',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    alignItems: 'center',
-  },
-  successCelebrationBadge: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: '#16a34a',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 4,
-    marginBottom: 12,
-    elevation: 4,
-  },
-  successCardTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: '#0f172a',
-    textAlign: 'center',
-  },
-  successCardSubtitle: {
-    fontSize: 12,
-    color: '#475569',
-    textAlign: 'center',
-    marginTop: 4,
-    lineHeight: 18,
-    paddingHorizontal: 8,
-  },
-  applicationIdPillRow: {
-    flexDirection: 'row',
-    width: '100%',
-    gap: 8,
-    marginTop: 14,
-    marginBottom: 14,
-    overflow: 'hidden',
-  },
-  appIdBox: {
-    flex: 1,
-    flexShrink: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#eff6ff',
-    borderWidth: 1,
-    borderColor: '#bfdbfe',
-    borderRadius: 12,
-    padding: 10,
-    overflow: 'hidden',
-  },
-  appIdIconWrap: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
-    backgroundColor: '#ffffff',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 8,
-    flexShrink: 0,
-  },
-  appIdTextWrap: {
-    flex: 1,
-    flexShrink: 1,
-  },
-  appIdLabel: {
-    fontSize: 10,
-    color: '#64748b',
-    fontWeight: '600',
-  },
-  appIdValue: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: '#002e75',
-    flexShrink: 1,
-  },
-  appIdDateValue: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#0f172a',
-    flexShrink: 1,
-  },
-  lifecycleTrackerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    width: '100%',
-    paddingVertical: 12,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: '#f1f5f9',
-    marginBottom: 14,
-  },
-  lifecycleNode: {
-    alignItems: 'center',
-    flex: 1,
-  },
-  lifecycleCircle: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: '#f1f5f9',
-    borderWidth: 1.5,
-    borderColor: '#cbd5e1',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 4,
-  },
-  lifecycleCircleCompleted: {
-    backgroundColor: '#16a34a',
-    borderColor: '#16a34a',
-  },
-  lifecycleLabel: {
-    fontSize: 9,
-    color: '#64748b',
-    textAlign: 'center',
-    fontWeight: '600',
-  },
-  lifecycleLabelActive: {
-    color: '#16a34a',
-    fontWeight: '800',
-  },
-  lifecycleConnector: {
-    height: 2,
-    flex: 0.5,
-    backgroundColor: '#e2e8f0',
-    marginBottom: 16,
-  },
-  rmCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#eff6ff',
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#bfdbfe',
-    padding: 10,
-    width: '100%',
-    marginBottom: 14,
-  },
-  rmAvatarFrame: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    overflow: 'hidden',
-    borderWidth: 2,
-    borderColor: '#004aad',
-    marginRight: 10,
-  },
-  rmImage: {
-    width: '100%',
-    height: '100%',
-  },
-  rmInfoCol: {
-    flex: 1,
-  },
-  rmRoleLabel: {
-    fontSize: 10,
-    color: '#64748b',
-    fontWeight: '600',
-  },
-  rmName: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: '#002e75',
-  },
-  rmPhoneRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 2,
-  },
-  rmPhoneNumber: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#16a34a',
-    marginLeft: 4,
-  },
-  rmActionCol: {
-    gap: 6,
-  },
-  rmCallBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#ffd700',
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    borderRadius: 8,
-  },
-  rmCallBtnText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#002e75',
-    marginLeft: 4,
-  },
-  rmWhatsappBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#25d366',
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    borderRadius: 8,
-  },
-  rmWhatsappBtnText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#ffffff',
-    marginLeft: 4,
-  },
-  whatsNextCard: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    backgroundColor: '#fffbeb',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#fde68a',
-    padding: 10,
-    width: '100%',
-    marginBottom: 16,
-  },
-  whatsNextBellWrap: {
-    marginRight: 8,
-    marginTop: 2,
-  },
-  whatsNextTextWrap: {
-    flex: 1,
-  },
-  whatsNextTitle: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: '#92400e',
-  },
-  whatsNextDesc: {
-    fontSize: 11,
-    color: '#b45309',
-    marginTop: 2,
-    lineHeight: 15,
-  },
-  successActionsRow: {
-    flexDirection: 'row',
-    width: '100%',
     gap: 10,
+    marginTop: 4,
   },
   goHomeBtn: {
-    flex: 1,
+    width: 120,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 1.5,
+    borderColor: '#000000',
+    backgroundColor: '#ffffff',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#ffffff',
-    borderWidth: 1.5,
-    borderColor: '#cbd5e1',
-    paddingVertical: 12,
-    borderRadius: 12,
   },
   goHomeBtnText: {
     fontSize: 13,
-    fontWeight: '700',
-    color: '#002e75',
-    marginLeft: 6,
+    fontWeight: '800',
+    color: '#000000',
   },
-  trackAppBtn: {
-    flex: 1.2,
+  trackAppBtnYellow: {
+    flex: 1,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#ffd700',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#ffd700',
-    paddingVertical: 12,
-    borderRadius: 12,
-    elevation: 2,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
   },
-  trackAppBtnText: {
+  trackAppBtnYellowText: {
     fontSize: 13,
-    fontWeight: '800',
-    color: '#002e75',
-    marginLeft: 6,
+    fontWeight: '900',
+    color: '#000000',
   },
-  modalBackdrop: {
+  modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: 'rgba(0,0,0,0.5)',
     justifyContent: 'flex-end',
   },
-  modalSheet: {
+  modalContent: {
     backgroundColor: '#ffffff',
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
-    padding: 16,
     maxHeight: '75%',
+    padding: 20,
   },
   modalHeader: {
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
     paddingBottom: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#f1f5f9',
+    borderBottomColor: '#e2e8f0',
   },
   modalTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: '#002e75',
+    fontSize: 17,
+    fontWeight: '700',
+    color: '#0f172a',
   },
-  modalSearchBox: {
+  citySearchBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f8fafc',
-    borderWidth: 1,
-    borderColor: '#cbd5e1',
+    backgroundColor: '#f1f5f9',
     borderRadius: 10,
-    paddingHorizontal: 10,
+    paddingHorizontal: 12,
     height: 42,
-    marginVertical: 10,
+    marginBottom: 14,
+    gap: 8,
   },
-  modalSearchInput: {
+  citySearchInput: {
     flex: 1,
-    fontSize: 13,
+    fontSize: 14,
     color: '#0f172a',
-    marginLeft: 6,
-    paddingVertical: 0,
+    padding: 0,
   },
-  modalOptionItem: {
-    paddingVertical: 12,
+  modalOption: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: '#f1f5f9',
+    borderBottomColor: '#f8fafc',
+  },
+  modalOptionSelected: {
+    backgroundColor: '#eff6ff',
+    paddingHorizontal: 8,
+    borderRadius: 8,
   },
   modalOptionText: {
-    fontSize: 14,
+    fontSize: 15,
     color: '#1e293b',
-    fontWeight: '600',
+    fontWeight: '500',
+  },
+  modalOptionTextSelected: {
+    color: '#004aad',
+    fontWeight: '700',
+  },
+  modalOptionSubText: {
+    fontSize: 12,
+    color: '#64748b',
+    marginTop: 2,
   },
   // Step 4 exact reference styling
   step4BannerHeader: {

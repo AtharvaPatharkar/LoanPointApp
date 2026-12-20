@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
+import { UppercaseTextInput as TextInput } from './UppercaseTextInput';
+import { CityAutocompleteInput } from './CityAutocompleteInput';
 import {
   StyleSheet,
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
@@ -138,8 +139,12 @@ interface ProfileKycStepsContentProps {
   hideBasicFields?: boolean;
   initialState?: string;
   initialCity?: string;
+  initialEmploymentType?: 'Salaried' | 'Self Employed';
   controlledSubStep?: 1 | 2 | 3;
   onSubStepChange?: (subStep: 1 | 2 | 3) => void;
+  submitButtonLabel?: string;
+  customSection?: 'applicant' | 'address' | 'employment' | 'bank';
+  onCustomStepChange?: (nextStep: number) => void;
 }
 
 export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
@@ -150,12 +155,31 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
   hideBasicFields = false,
   initialState = '',
   initialCity = '',
+  initialEmploymentType,
   controlledSubStep,
   onSubStepChange,
+  submitButtonLabel,
+  customSection,
+  onCustomStepChange,
 }) => {
   const [internalStep, setInternalStep] = useState<1 | 2 | 3>(controlledSubStep ?? 1);
-  const step = controlledSubStep ?? internalStep;
+  const step: 1 | 2 | 3 | 4 =
+    customSection === 'employment'
+      ? 1
+      : customSection === 'applicant'
+      ? 2
+      : customSection === 'address'
+      ? 3
+      : customSection === 'bank'
+      ? 4
+      : controlledSubStep ?? internalStep;
   const setStep = (next: 1 | 2 | 3) => {
+    if (customSection && onCustomStepChange) {
+      if (customSection === 'applicant' && next === 3) onCustomStepChange(3);
+      else if (customSection === 'address' && next === 2) onCustomStepChange(2);
+      else if (customSection === 'employment' && next === 2) onCustomStepChange(5);
+      return;
+    }
     setInternalStep(next);
     onSubStepChange?.(next);
   };
@@ -177,10 +201,16 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
   const [name, setName] = useState<string>(user?.name || '');
   const [email, setEmail] = useState<string>(user?.email || '');
   const [employmentType, setEmploymentType] = useState<'Salaried' | 'Self Employed'>(
-    user?.employmentType === 'Self Employed' || user?.employmentType === 'Business Owner'
-      ? 'Self Employed'
-      : 'Salaried'
+    initialEmploymentType ??
+      (user?.employmentType === 'Self Employed' || user?.employmentType === 'Business Owner'
+        ? 'Self Employed'
+        : 'Salaried')
   );
+  useEffect(() => {
+    if (initialEmploymentType) {
+      setEmploymentType(initialEmploymentType);
+    }
+  }, [initialEmploymentType]);
   const [state, setState] = useState<string>(kyc.state || '');
   const [city, setCity] = useState<string>(user?.city || '');
 
@@ -275,18 +305,46 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
 
   // Auto-calculate Business Vintage from bizStartDate
   const bizVintage = React.useMemo(() => {
-    if (!bizStartDate) return 'Auto-calculated after selecting start date';
-    const parsed = Date.parse(bizStartDate);
-    if (isNaN(parsed)) return '—';
-    const diffMs = Date.now() - parsed;
-    if (diffMs < 0) return '0 Years';
-    const years = Math.floor(diffMs / (1000 * 60 * 60 * 24 * 365.25));
-    const months = Math.floor((diffMs % (1000 * 60 * 60 * 24 * 365.25)) / (1000 * 60 * 60 * 24 * 30.44));
+    if (!bizStartDate) return 'Auto-calculated after entering start date';
+    let parsedDate: Date | null = null;
+    const ddmmyyyy = bizStartDate.trim().match(/^(\d{2})-(\d{2})-(\d{4})$/);
+    if (ddmmyyyy) {
+      const d = Number(ddmmyyyy[1]);
+      const m = Number(ddmmyyyy[2]);
+      const y = Number(ddmmyyyy[3]);
+      if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+        parsedDate = new Date(y, m - 1, d);
+      }
+    } else {
+      const ts = Date.parse(bizStartDate);
+      if (!isNaN(ts)) parsedDate = new Date(ts);
+    }
+    if (!parsedDate || isNaN(parsedDate.getTime())) return '—';
+    const now = new Date();
+    if (parsedDate > now) return '0 Years 0 Months';
+    let years = now.getFullYear() - parsedDate.getFullYear();
+    let months = now.getMonth() - parsedDate.getMonth();
+    if (now.getDate() < parsedDate.getDate()) months -= 1;
+    if (months < 0) {
+      years -= 1;
+      months += 12;
+    }
+    if (years < 0) return '0 Years 0 Months';
     return `${years} Year(s) ${months} Month(s)`;
   }, [bizStartDate]);
 
   // Dropdown & Picker states
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
+  const formatDateInput = (text: string, prevText: string = ''): string => {
+    const digits = text.replace(/\D/g, '').slice(0, 8);
+    const isDeleting = text.length < prevText.length;
+    if (digits.length < 2) return digits;
+    if (digits.length === 2) return isDeleting ? digits : `${digits}-`;
+    if (digits.length < 4) return `${digits.slice(0, 2)}-${digits.slice(2)}`;
+    if (digits.length === 4) return isDeleting ? `${digits.slice(0, 2)}-${digits.slice(2)}` : `${digits.slice(0, 2)}-${digits.slice(2)}-`;
+    return `${digits.slice(0, 2)}-${digits.slice(2, 4)}-${digits.slice(4)}`;
+  };
+
   const [calendarTarget, setCalendarTarget] = useState<'dob' | 'spouseDob' | 'dateOfJoining' | 'bizStartDate' | null>(null);
 
   useEffect(() => {
@@ -532,8 +590,8 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
 
   return (
     <View>
-      {/* 3-Step Indicator (only shown when used standalone outside 6-step loan flow) */}
-      {controlledSubStep === undefined && (
+      {/* 3-Step Indicator (only shown when used standalone outside 6/7-step loan flow) */}
+      {controlledSubStep === undefined && customSection === undefined && (
         <View style={styles.stepBar}>
           {[
             { num: 1, label: 'Basic' },
@@ -561,7 +619,9 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
       {step === 1 && (
         <View>
           <Text style={styles.stepHeading}>
-            {controlledSubStep !== undefined
+            {customSection === 'employment'
+              ? 'Step 4: Employment Details'
+              : controlledSubStep !== undefined
               ? 'Step 2: Employment Details'
               : hideBasicFields
               ? 'Step 1: Employment Details'
@@ -584,6 +644,11 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
                 maxLength={100}
               />
 
+            </>
+          )}
+
+          {(!hideBasicFields || customSection === 'employment') && (
+            <>
               <Text style={styles.label}>Employment Type (Salaried / Self Employed) *</Text>
               <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('emp')}>
                 <Text style={styles.selectText}>{employmentType}</Text>
@@ -611,7 +676,9 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
               <Text style={styles.label}>4. Landmark</Text>
               <TextInput style={styles.input} value={officeLandmark} onChangeText={setOfficeLandmark} placeholder="Nearby landmark" />
 
-              <Text style={styles.label}>5. State (India)</Text>
+              {customSection === undefined && (
+                <>
+                  <Text style={styles.label}>5. State (India)</Text>
               <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('officeState')}>
                 <Text style={[styles.selectText, !officeState && { color: '#94a3b8' }]}>
                   {officeState || 'Select State'}
@@ -637,9 +704,15 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
                   </ScrollView>
                 </View>
               )}
+                </>
+              )}
 
               <Text style={styles.label}>City (All India Cities)</Text>
-              <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('officeCity')}>
+              {customSection !== undefined ? (
+                <CityAutocompleteInput value={officeCity} onChangeText={setOfficeCity} placeholder="Type city / district name" style={styles.input} />
+              ) : (
+                <>
+                  <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('officeCity')}>
                 <Text style={[styles.selectText, !officeCity && { color: '#94a3b8' }]}>
                   {officeCity || 'Select City'}
                 </Text>
@@ -666,6 +739,8 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
                   </ScrollView>
                 </View>
               )}
+                </>
+              )}
 
               <Text style={styles.label}>PIN Code (6-digit — auto-fills State &amp; City)</Text>
               <TextInput
@@ -690,12 +765,15 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
               <TextInput style={styles.input} value={designation} onChangeText={setDesignation} placeholder="e.g. Senior Executive" />
 
               <Text style={styles.label}>7. Applicant Date of Joining</Text>
-              <TouchableOpacity style={styles.selectBox} onPress={() => setCalendarTarget('dateOfJoining')}>
-                <Text style={[styles.selectText, !dateOfJoining && { color: '#94a3b8' }]}>
-                  {dateOfJoining || 'Select Date of Joining'}
-                </Text>
-                <Ionicons name="calendar-outline" size={16} color={colors.primary} />
-              </TouchableOpacity>
+              <TextInput
+                style={styles.input}
+                value={dateOfJoining}
+                onChangeText={(t) => setDateOfJoining(formatDateInput(t, dateOfJoining))}
+                placeholder="DD-MM-YYYY"
+                placeholderTextColor="#94a3b8"
+                keyboardType="numeric"
+                maxLength={10}
+              />
 
               <Text style={styles.label}>8. Monthly Income (₹)</Text>
               <TextInput
@@ -761,7 +839,9 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
               <Text style={styles.label}>6. Landmark</Text>
               <TextInput style={styles.input} value={bizLandmark} onChangeText={setBizLandmark} placeholder="Nearby landmark" />
 
-              <Text style={styles.label}>7. State (India)</Text>
+              {customSection === undefined && (
+                <>
+                  <Text style={styles.label}>7. State (India)</Text>
               <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('bizState')}>
                 <Text style={[styles.selectText, !bizState && { color: '#94a3b8' }]}>
                   {bizState || 'Select State'}
@@ -787,9 +867,15 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
                   </ScrollView>
                 </View>
               )}
+                </>
+              )}
 
               <Text style={styles.label}>City (All India Cities)</Text>
-              <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('bizCity')}>
+              {customSection !== undefined ? (
+                <CityAutocompleteInput value={bizCity} onChangeText={setBizCity} placeholder="Type city / district name" style={styles.input} />
+              ) : (
+                <>
+                  <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('bizCity')}>
                 <Text style={[styles.selectText, !bizCity && { color: '#94a3b8' }]}>
                   {bizCity || 'Select City'}
                 </Text>
@@ -815,6 +901,8 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
                     ))}
                   </ScrollView>
                 </View>
+              )}
+                </>
               )}
 
               <Text style={styles.label}>8. PIN Code (6-digit — auto-fills State &amp; City)</Text>
@@ -844,12 +932,15 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
               {renderDropdownOptions('bizPrem', PREMISES_TYPE_OPTIONS, bizPremises, setBizPremises)}
 
               <Text style={styles.label}>10. Business Start Date</Text>
-              <TouchableOpacity style={styles.selectBox} onPress={() => setCalendarTarget('bizStartDate')}>
-                <Text style={[styles.selectText, !bizStartDate && { color: '#94a3b8' }]}>
-                  {bizStartDate || 'Select Business Start Date'}
-                </Text>
-                <Ionicons name="calendar-outline" size={16} color={colors.primary} />
-              </TouchableOpacity>
+              <TextInput
+                style={styles.input}
+                value={bizStartDate}
+                onChangeText={(t) => setBizStartDate(formatDateInput(t, bizStartDate))}
+                placeholder="DD-MM-YYYY"
+                placeholderTextColor="#94a3b8"
+                keyboardType="numeric"
+                maxLength={10}
+              />
 
               <Text style={styles.label}>11. Business Vintage (Auto Calculated)</Text>
               <TextInput style={[styles.input, styles.disabledInput]} editable={false} value={bizVintage} />
@@ -894,7 +985,7 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
               <Text style={styles.cancelBtnText}>Cancel</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.nextBtn} onPress={() => setStep(2)}>
-              <Text style={styles.nextBtnText}>Next: Applicant Details →</Text>
+              <Text style={styles.nextBtnText}>{submitButtonLabel || 'Next: Applicant Details →'}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -904,16 +995,23 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
       {step === 2 && (
         <View>
           <Text style={styles.stepHeading}>
-            {controlledSubStep !== undefined ? 'Step 3: Applicant Details' : 'Step 2: Additional Applicant Details'}
+            {customSection === 'applicant'
+              ? 'Step 2: Applicant Details'
+              : controlledSubStep !== undefined
+              ? 'Step 3: Applicant Details'
+              : 'Step 2: Additional Applicant Details'}
           </Text>
 
           <Text style={styles.label}>1. Applicant Date of Birth</Text>
-          <TouchableOpacity style={styles.selectBox} onPress={() => setCalendarTarget('dob')}>
-            <Text style={[styles.selectText, !dob && { color: '#94a3b8' }]}>
-              {dob || 'Select Date of Birth'}
-            </Text>
-            <Ionicons name="calendar-outline" size={16} color={colors.primary} />
-          </TouchableOpacity>
+          <TextInput
+            style={styles.input}
+            value={dob}
+            onChangeText={(t) => setDob(formatDateInput(t, dob))}
+            placeholder="DD-MM-YYYY"
+            placeholderTextColor="#94a3b8"
+            keyboardType="numeric"
+            maxLength={10}
+          />
 
           <Text style={styles.label}>2. Applicant Gender</Text>
           <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('gender')}>
@@ -922,7 +1020,7 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
           </TouchableOpacity>
           {renderDropdownOptions('gender', GENDER_OPTIONS, gender, setGender)}
 
-          <Text style={styles.label}>3a. PAN Card Number</Text>
+          <Text style={styles.label}>3. PAN Card Number</Text>
           <TextInput
             style={styles.input}
             value={panNumber}
@@ -932,7 +1030,7 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
             maxLength={10}
           />
 
-          <Text style={styles.label}>3b. Aadhaar Card Number</Text>
+          <Text style={styles.label}>4. Aadhaar Card Number</Text>
           <TextInput
             style={styles.input}
             value={aadhaarNumber}
@@ -942,14 +1040,14 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
             maxLength={12}
           />
 
-          <Text style={styles.label}>4. Educational Qualification</Text>
+          <Text style={styles.label}>5. Educational Qualification</Text>
           <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('edu')}>
             <Text style={styles.selectText}>{education}</Text>
             <Ionicons name="chevron-down" size={16} color={colors.primary} />
           </TouchableOpacity>
           {renderDropdownOptions('edu', EDUCATION_OPTIONS, education, setEducation)}
 
-          <Text style={styles.label}>5. Mother&apos;s Name</Text>
+          <Text style={styles.label}>6. Mother&apos;s Name</Text>
           <TextInput
             style={styles.input}
             value={motherName}
@@ -957,7 +1055,7 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
             placeholder="Enter mother's full name"
           />
 
-          <Text style={styles.label}>6. Marital Status</Text>
+          <Text style={styles.label}>7. Marital Status</Text>
           <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('marital')}>
             <Text style={styles.selectText}>{maritalStatus}</Text>
             <Ionicons name="chevron-down" size={16} color={colors.primary} />
@@ -968,7 +1066,7 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
             <View style={styles.spouseBox}>
               <Text style={styles.spouseTitle}>Spouse / Husband Details (Required)</Text>
 
-              <Text style={styles.label}>7. Spouse / Husband Name</Text>
+              <Text style={styles.label}>a. Spouse / Husband Name</Text>
               <TextInput
                 style={styles.input}
                 value={spouseName}
@@ -976,15 +1074,18 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
                 placeholder="Enter spouse name"
               />
 
-              <Text style={styles.label}>8. Spouse Date of Birth</Text>
-              <TouchableOpacity style={styles.selectBox} onPress={() => setCalendarTarget('spouseDob')}>
-                <Text style={[styles.selectText, !spouseDob && { color: '#94a3b8' }]}>
-                  {spouseDob || 'Select Spouse DOB'}
-                </Text>
-                <Ionicons name="calendar-outline" size={16} color={colors.primary} />
-              </TouchableOpacity>
+              <Text style={styles.label}>b. Spouse Date of Birth</Text>
+              <TextInput
+                style={styles.input}
+                value={spouseDob}
+                onChangeText={(t) => setSpouseDob(formatDateInput(t, spouseDob))}
+                placeholder="DD-MM-YYYY"
+                placeholderTextColor="#94a3b8"
+                keyboardType="numeric"
+                maxLength={10}
+              />
 
-              <Text style={styles.label}>9. Spouse / Husband Profile</Text>
+              <Text style={styles.label}>c. Spouse / Husband Profile</Text>
               <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('spouseProf')}>
                 <Text style={styles.selectText}>{spouseProfile}</Text>
                 <Ionicons name="chevron-down" size={16} color={colors.primary} />
@@ -993,7 +1094,7 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
             </View>
           )}
 
-          <Text style={styles.label}>10. Number of Dependents</Text>
+          <Text style={styles.label}>8. Number of Dependents</Text>
           <TextInput
             style={styles.input}
             value={dependents}
@@ -1002,7 +1103,9 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
             keyboardType="numeric"
           />
 
-          <Text style={styles.subHeading}>Bank Account Details</Text>
+          {customSection !== 'applicant' && (
+            <>
+              <Text style={styles.subHeading}>Bank Account Details</Text>
 
           <Text style={styles.label}>1. Name of Bank (All Indian Banks)</Text>
           <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('bankName')}>
@@ -1042,13 +1145,15 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
             onChangeText={setAccountSince}
             placeholder="e.g. Jan 2019"
           />
+            </>
+          )}
 
           <View style={styles.navRow}>
             <TouchableOpacity style={styles.cancelBtn} onPress={() => setStep(1)}>
               <Text style={styles.cancelBtnText}>← Back</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.nextBtn} onPress={() => setStep(3)}>
-              <Text style={styles.nextBtnText}>Next: Address Details →</Text>
+              <Text style={styles.nextBtnText}>{submitButtonLabel || 'Next: Address Details →'}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -1058,7 +1163,11 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
       {step === 3 && (
         <View>
           <Text style={styles.stepHeading}>
-            {controlledSubStep !== undefined ? 'Step 4: Address Details' : 'Step 3: Address Details (KYC Form 3)'}
+            {customSection === 'address'
+              ? 'Step 3: Address Details'
+              : controlledSubStep !== undefined
+              ? 'Step 4: Address Details'
+              : 'Step 3: Address Details (KYC Form 3)'}
           </Text>
 
           <Text style={styles.subHeading}>Current Address</Text>
@@ -1071,7 +1180,9 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
           <Text style={styles.label}>Landmark</Text>
           <TextInput style={styles.input} value={currLandmark} onChangeText={setCurrLandmark} placeholder="Nearby landmark" />
 
-          <Text style={styles.label}>State (India)</Text>
+          {customSection === undefined && (
+            <>
+              <Text style={styles.label}>State (India)</Text>
           <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('currState')}>
             <Text style={[styles.selectText, !currState && { color: '#94a3b8' }]}>
               {currState || 'Select State'}
@@ -1097,9 +1208,24 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
               </ScrollView>
             </View>
           )}
+          {(bankName === 'Other Indian Bank' || bankName === 'Other' || (bankName !== '' && !(INDIAN_BANKS as readonly string[]).includes(bankName))) && (
+            <TextInput
+              style={[styles.input, { marginTop: 8 }]}
+              value={bankName === 'Other Indian Bank' || bankName === 'Other' ? '' : bankName}
+              onChangeText={setBankName}
+              placeholder="Enter your bank name"
+              placeholderTextColor="#94a3b8"
+            />
+          )}
+            </>
+          )}
 
           <Text style={styles.label}>City (All India)</Text>
-          <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('currCity')}>
+          {customSection !== undefined ? (
+            <CityAutocompleteInput value={currCity} onChangeText={setCurrCity} placeholder="Type city / district name" style={styles.input} />
+          ) : (
+            <>
+              <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('currCity')}>
             <Text style={[styles.selectText, !currCity && { color: '#94a3b8' }]}>
               {currCity || (currState ? 'Select City' : 'Select State first')}
             </Text>
@@ -1122,6 +1248,17 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
                 ))}
               </ScrollView>
             </View>
+          )}
+          {(bankName === 'Other Indian Bank' || bankName === 'Other' || (bankName !== '' && !(INDIAN_BANKS as readonly string[]).includes(bankName))) && (
+            <TextInput
+              style={[styles.input, { marginTop: 8 }]}
+              value={bankName === 'Other Indian Bank' || bankName === 'Other' ? '' : bankName}
+              onChangeText={setBankName}
+              placeholder="Enter your bank name"
+              placeholderTextColor="#94a3b8"
+            />
+          )}
+            </>
           )}
 
           <Text style={styles.label}>PIN Code (6-digit)</Text>
@@ -1221,6 +1358,15 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
               </ScrollView>
             </View>
           )}
+          {(bankName === 'Other Indian Bank' || bankName === 'Other' || (bankName !== '' && !(INDIAN_BANKS as readonly string[]).includes(bankName))) && (
+            <TextInput
+              style={[styles.input, { marginTop: 8 }]}
+              value={bankName === 'Other Indian Bank' || bankName === 'Other' ? '' : bankName}
+              onChangeText={setBankName}
+              placeholder="Enter your bank name"
+              placeholderTextColor="#94a3b8"
+            />
+          )}
 
           <Text style={styles.label}>City (All India)</Text>
           <TouchableOpacity
@@ -1251,6 +1397,15 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
               </ScrollView>
             </View>
           )}
+          {(bankName === 'Other Indian Bank' || bankName === 'Other' || (bankName !== '' && !(INDIAN_BANKS as readonly string[]).includes(bankName))) && (
+            <TextInput
+              style={[styles.input, { marginTop: 8 }]}
+              value={bankName === 'Other Indian Bank' || bankName === 'Other' ? '' : bankName}
+              onChangeText={setBankName}
+              placeholder="Enter your bank name"
+              placeholderTextColor="#94a3b8"
+            />
+          )}
 
           <Text style={styles.label}>PIN Code (6-digit)</Text>
           <TextInput
@@ -1264,7 +1419,9 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
           />
 
           {/* 2 Local References */}
-          <Text style={styles.subHeading}>Local Reference 1</Text>
+          {customSection !== 'address' && (
+            <>
+              <Text style={styles.subHeading}>Local Reference 1</Text>
           <Text style={styles.label}>1. Full Name</Text>
           <TextInput style={styles.input} value={ref1Name} onChangeText={setRef1Name} placeholder="Enter full name" />
 
@@ -1314,6 +1471,15 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
               </ScrollView>
             </View>
           )}
+          {(bankName === 'Other Indian Bank' || bankName === 'Other' || (bankName !== '' && !(INDIAN_BANKS as readonly string[]).includes(bankName))) && (
+            <TextInput
+              style={[styles.input, { marginTop: 8 }]}
+              value={bankName === 'Other Indian Bank' || bankName === 'Other' ? '' : bankName}
+              onChangeText={setBankName}
+              placeholder="Enter your bank name"
+              placeholderTextColor="#94a3b8"
+            />
+          )}
 
           <Text style={styles.label}>6. City</Text>
           <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('ref1City')}>
@@ -1342,6 +1508,15 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
                 ))}
               </ScrollView>
             </View>
+          )}
+          {(bankName === 'Other Indian Bank' || bankName === 'Other' || (bankName !== '' && !(INDIAN_BANKS as readonly string[]).includes(bankName))) && (
+            <TextInput
+              style={[styles.input, { marginTop: 8 }]}
+              value={bankName === 'Other Indian Bank' || bankName === 'Other' ? '' : bankName}
+              onChangeText={setBankName}
+              placeholder="Enter your bank name"
+              placeholderTextColor="#94a3b8"
+            />
           )}
 
           <Text style={styles.subHeading}>Local Reference 2</Text>
@@ -1394,6 +1569,15 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
               </ScrollView>
             </View>
           )}
+          {(bankName === 'Other Indian Bank' || bankName === 'Other' || (bankName !== '' && !(INDIAN_BANKS as readonly string[]).includes(bankName))) && (
+            <TextInput
+              style={[styles.input, { marginTop: 8 }]}
+              value={bankName === 'Other Indian Bank' || bankName === 'Other' ? '' : bankName}
+              onChangeText={setBankName}
+              placeholder="Enter your bank name"
+              placeholderTextColor="#94a3b8"
+            />
+          )}
 
           <Text style={styles.label}>6. City</Text>
           <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('ref2City')}>
@@ -1423,9 +1607,142 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
               </ScrollView>
             </View>
           )}
+          {(bankName === 'Other Indian Bank' || bankName === 'Other' || (bankName !== '' && !(INDIAN_BANKS as readonly string[]).includes(bankName))) && (
+            <TextInput
+              style={[styles.input, { marginTop: 8 }]}
+              value={bankName === 'Other Indian Bank' || bankName === 'Other' ? '' : bankName}
+              onChangeText={setBankName}
+              placeholder="Enter your bank name"
+              placeholderTextColor="#94a3b8"
+            />
+          )}
+            </>
+          )}
 
           <View style={styles.navRow}>
-            <TouchableOpacity style={styles.cancelBtn} onPress={() => setStep(2)}>
+            <TouchableOpacity
+              style={styles.cancelBtn}
+              onPress={() => (customSection === 'address' && onCustomStepChange ? onCustomStepChange(2) : setStep(2))}
+            >
+              <Text style={styles.cancelBtnText}>← Back</Text>
+            </TouchableOpacity>
+            {customSection === 'address' && onCustomStepChange ? (
+              <TouchableOpacity style={styles.nextBtn} onPress={() => onCustomStepChange(4)}>
+                <Text style={styles.nextBtnText}>Next →</Text>
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity
+                style={[styles.nextBtn, { backgroundColor: '#16a34a' }]}
+                onPress={handleFinalSave}
+                disabled={isSaving}
+              >
+                {isSaving ? (
+                  <ActivityIndicator size="small" color="#ffffff" />
+                ) : (
+                  <Text style={styles.nextBtnText}>{submitButtonLabel || 'Complete KYC'}</Text>
+                )}
+              </TouchableOpacity>
+            )}
+          </View>
+        </View>
+      )}
+
+      {/* ================= STEP 5 (7-Step Mode): BANK DETAILS ================= */}
+      {step === 4 && (
+        <View>
+          <Text style={styles.stepHeading}>Step 5: Bank Account Details</Text>
+
+          <Text style={styles.label}>1. Name of Bank (All Indian Banks)</Text>
+          <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('bankName')}>
+            <Text style={[styles.selectText, !bankName && { color: '#94a3b8' }]}>
+              {bankName || 'Select Bank'}
+            </Text>
+            <Ionicons name="chevron-down" size={16} color={colors.primary} />
+          </TouchableOpacity>
+          {activeDropdown === 'bankName' && (
+            <View style={styles.dropdownCard}>
+              <ScrollView style={{ maxHeight: 160 }} nestedScrollEnabled>
+                {INDIAN_BANKS.map((b) => (
+                  <TouchableOpacity
+                    key={b}
+                    style={styles.dropdownOption}
+                    onPress={() => {
+                      setBankName(b);
+                      setActiveDropdown(null);
+                    }}
+                  >
+                    <Text style={styles.dropdownText}>{b}</Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
+          )}
+          {(bankName === 'Other Indian Bank' || bankName === 'Other' || (bankName !== '' && !(INDIAN_BANKS as readonly string[]).includes(bankName))) && (
+            <TextInput
+              style={[styles.input, { marginTop: 8 }]}
+              value={bankName === 'Other Indian Bank' || bankName === 'Other' ? '' : bankName}
+              onChangeText={setBankName}
+              placeholder="Enter your bank name"
+              placeholderTextColor="#94a3b8"
+            />
+          )}
+
+          <Text style={styles.label}>2. Branch Name &amp; Details</Text>
+          <TextInput
+            style={styles.input}
+            value={branchDetails}
+            onChangeText={setBranchDetails}
+            placeholder="Search or enter branch name & IFSC"
+            placeholderTextColor="#94a3b8"
+          />
+
+          <Text style={styles.label}>3. Account Number</Text>
+          <TextInput
+            style={styles.input}
+            value={accountNumber}
+            onChangeText={setAccountNumber}
+            placeholder="Enter bank account number"
+            placeholderTextColor="#94a3b8"
+          />
+
+          <Text style={styles.label}>4. Account Type</Text>
+          <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('accountType')}>
+            <Text style={[styles.selectText, !accountType && { color: '#94a3b8' }]}>
+              {accountType || 'Select Account Type'}
+            </Text>
+            <Ionicons name="chevron-down" size={16} color={colors.primary} />
+          </TouchableOpacity>
+          {activeDropdown === 'accountType' && (
+            <View style={styles.dropdownCard}>
+              {['Savings Account', 'Current Account', 'Salary Account', 'CC/OD Account'].map((t) => (
+                <TouchableOpacity
+                  key={t}
+                  style={styles.dropdownOption}
+                  onPress={() => {
+                    setAccountType(t);
+                    setActiveDropdown(null);
+                  }}
+                >
+                  <Text style={styles.dropdownText}>{t}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
+
+          <Text style={styles.label}>5. Account Since</Text>
+          <TextInput
+            style={styles.input}
+            value={accountSince}
+            onChangeText={setAccountSince}
+            placeholder="e.g. Jan 2019"
+            placeholderTextColor="#94a3b8"
+          />
+
+          <View style={styles.navRow}>
+            <TouchableOpacity
+              style={styles.cancelBtn}
+              onPress={() => onCustomStepChange?.(4)}
+            >
               <Text style={styles.cancelBtnText}>← Back</Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -1436,7 +1753,7 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
               {isSaving ? (
                 <ActivityIndicator size="small" color="#ffffff" />
               ) : (
-                <Text style={styles.nextBtnText}>Complete KYC</Text>
+                <Text style={styles.nextBtnText}>Save & Continue →</Text>
               )}
             </TouchableOpacity>
           </View>
@@ -1444,31 +1761,6 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
       )}
 
       {/* Calendar Picker Modal for DOB, Spouse DOB & Date of Joining */}
-      <CalendarPickerModal
-        visible={calendarTarget !== null}
-        title={
-          calendarTarget === 'spouseDob'
-            ? 'Select Spouse Date of Birth'
-            : calendarTarget === 'dateOfJoining'
-            ? 'Select Date of Joining'
-            : calendarTarget === 'bizStartDate'
-            ? 'Select Business Start Date'
-            : 'Select Applicant Date of Birth'
-        }
-        onClose={() => setCalendarTarget(null)}
-        onSelectDate={(selectedDate) => {
-          if (calendarTarget === 'spouseDob') {
-            setSpouseDob(selectedDate);
-          } else if (calendarTarget === 'dateOfJoining') {
-            setDateOfJoining(selectedDate);
-          } else if (calendarTarget === 'bizStartDate') {
-            setBizStartDate(selectedDate);
-          } else {
-            setDob(selectedDate);
-          }
-          setCalendarTarget(null);
-        }}
-      />
     </View>
   );
 };
@@ -1547,6 +1839,7 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     color: '#0f172a',
     fontWeight: '600',
+    textTransform: 'uppercase',
   },
   dropdownCard: {
     backgroundColor: '#ffffff',
@@ -1569,6 +1862,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
     color: '#0f172a',
+    textTransform: 'uppercase',
   },
   spouseBox: {
     backgroundColor: '#f0f9ff',

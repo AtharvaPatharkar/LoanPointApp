@@ -3,7 +3,6 @@ import {
   StyleSheet,
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   ScrollView,
   KeyboardAvoidingView,
@@ -40,6 +39,7 @@ import { DocumentViewPreviewModal } from '../common/DocumentViewPreviewModal';
 import { DocumentItem } from '../../types';
 import { documentService } from '../../services/documentService';
 import { Platform } from 'react-native';
+import { UppercaseTextInput as TextInput } from '../common/UppercaseTextInput';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -66,14 +66,14 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
   onSuccess,
   onCancel,
 }) => {
-  // Current step state: 1: Basic Details, 2: Employment, 3: Loan Details, 4: Documents, 5: Submit
-  const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5 | 6>(1);
-  useLoanStepBackHandler(currentStep, () => { setFormError(null); setCurrentStep((prev) => (prev - 1) as 1 | 2 | 3 | 4 | 5 | 6); });
+
+  const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5 | 6 | 7>(1);
+  useLoanStepBackHandler(currentStep, () => { setFormError(null); setCurrentStep((prev) => (prev - 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7); });
   const scrollViewRef = useRef<any>(null);
   useEffect(() => { scrollViewRef.current?.scrollTo({ y: 0, animated: false }); }, [currentStep]);
   const [step1SavedData, setStep1SavedData] = useState<LoanStep1Data | null>(null);
 
-  // Check previous application for this loan type
+
   const [existingPastApp, setExistingPastApp] = useState<LoanApplication | null>(null);
 
   useEffect(() => {
@@ -116,7 +116,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
   const [loanTenure, setLoanTenure] = useState<string>('');
   const [isAgreedStep1, setIsAgreedStep1] = useState<boolean>(true);
 
-  // ---------------- STEP 2: Employment Details ----------------
+  // ---------------- STEP 2–5: KYC (Applicant, Address, Employment, Bank) ----------------
   const [employmentType, setEmploymentType] = useState<'Salaried' | 'Self-Employed'>(getUserEmploymentType(user));
   const [companyName, setCompanyName] = useState<string>(user?.companyName || '');
   const [workExperience, setWorkExperience] = useState<string>(user?.workExperience || '');
@@ -126,7 +126,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
   const [salaryBankAccount, setSalaryBankAccount] = useState<string>(user?.salaryBank || '');
   const [companyType, setCompanyType] = useState<string>(user?.companyType || '');
 
-  // ---------------- STEP 3: Loan Details ----------------
+  // ---------------- Legacy / Additional Profile Sync State ----------------
   const [detailedLoanAmount, setDetailedLoanAmount] = useState<string>(user?.requiredLoanAmount || '');
   const [detailedTenure, setDetailedTenure] = useState<string>('');
   const [loanPurpose, setLoanPurpose] = useState<string>(user?.loanPurpose || '');
@@ -157,7 +157,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
     if (!cibilScoreRange && user.cibilScoreRange) setCibilScoreRange(user.cibilScoreRange);
   }, [user]);
 
-  // ---------------- STEP 4: Documents (Pre-fill ONLY if authentic document exists in database) ----------------
+  // ---------------- STEP 6: Documents (Pre-fill ONLY if authentic document exists in database) ----------------
   const [panNumber, setPanNumber] = useState<string>(user?.panNumber || '');
   const [aadhaarNumber, setAadhaarNumber] = useState<string>(user?.aadhaarNumber || '');
   const [uploadedDocs, setUploadedDocs] = useState<UploadedDocState>({
@@ -170,7 +170,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
     photograph: isUserDocUploaded(user, 'passport_photo', ['photo', 'passport']),
   });
 
-  // ---------------- STEP 5: Final Confirmation Checkbox & Submitted Data ----------------
+  // ---------------- STEP 7: Final Confirmation Checkbox & Submitted Data ----------------
   const [isFinalConfirmed, setIsFinalConfirmed] = useState<boolean>(true);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [submittedApp, setSubmittedApp] = useState<LoanApplication | null>(null);
@@ -371,53 +371,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
   // Error validation
   const [formError, setFormError] = useState<string | null>(null);
 
-  // Options for Dropdowns
-  const incomeRanges = [
-    'Ã¢â€šÂ¹15,000 - Ã¢â€šÂ¹25,000',
-    'Ã¢â€šÂ¹25,000 - Ã¢â€šÂ¹50,000',
-    'Ã¢â€šÂ¹50,000 - Ã¢â€šÂ¹75,000',
-    'Ã¢â€šÂ¹75,000 - Ã¢â€šÂ¹1,00,000',
-    'Ã¢â€šÂ¹1,20,000',
-    'Ã¢â€šÂ¹1,00,000 - Ã¢â€šÂ¹1,50,000',
-    'Above Ã¢â€šÂ¹1,50,000',
-  ];
-
-  const amountOptions = [
-    'Ã¢â€šÂ¹50,000',
-    'Ã¢â€šÂ¹1,00,000',
-    'Ã¢â€šÂ¹2,00,000',
-    'Ã¢â€šÂ¹3,00,000',
-    'Ã¢â€šÂ¹5,00,000',
-    'Ã¢â€šÂ¹7,50,000',
-    'Ã¢â€šÂ¹10,00,000',
-    'Ã¢â€šÂ¹15,00,000',
-    'Ã¢â€šÂ¹20,00,000',
-    'Ã¢â€šÂ¹25,00,000',
-    'Ã¢â€šÂ¹30,00,000',
-    'Ã¢â€šÂ¹40,00,000',
-    'Ã¢â€šÂ¹50,00,000',
-    'Custom',
-  ];
-
-  const tenureOptions = [
-    '1 Year (12 Months)',
-    '2 Years (24 Months)',
-    '3 Years (36 Months)',
-    '4 Years (48 Months)',
-    '5 Years (60 Months)',
-    '6 Years (72 Months)',
-    '7 Years (84 Months)',
-    'Custom',
-  ];
-
-  const experienceOptions = [
-    'Less than 1 Year',
-    '1 - 2 Years',
-    '2 - 3 Years',
-    '3 - 5 Years',
-    '5 - 10 Years',
-    'More than 10 Years',
-  ];
+  
 
   const bankOptions = [
     'State Bank of India (SBI)',
@@ -447,38 +401,9 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
     'Other',
   ];
 
-  const purposeOptions = [
-    'Debt Consolidation',
-    'Medical Emergency',
-    'Home Renovation / Repair',
-    'Wedding / Family Function',
-    'Travel / Vacation',
-    'Higher Education',
-    'Business Expansion',
-    'Two Wheeler / Car Purchase',
-    'Consumer Electronics / Household',
-    'Personal / Other Needs',
-    'Custom',
-  ];
 
-  const existingEmiOptions = [
-    'No Existing EMI',
-    'Below Ã¢â€šÂ¹5,000 / month',
-    'Ã¢â€šÂ¹5,000 - Ã¢â€šÂ¹10,000 / month',
-    'Ã¢â€šÂ¹10,000 - Ã¢â€šÂ¹20,000 / month',
-    'Ã¢â€šÂ¹20,000 - Ã¢â€šÂ¹50,000 / month',
-    'Above Ã¢â€šÂ¹50,000 / month',
-    'Custom',
-  ];
 
-  const cibilOptions = [
-    '750 and Above (Excellent)',
-    '700 - 749 (Good)',
-    '650 - 699 (Average)',
-    'Below 650 (Needs Improvement)',
-    'New to Credit (No CIBIL History)',
-    'Custom',
-  ];
+
 
   const [customLoanAmount, setCustomLoanAmount] = useState<string>('');
   const [customTenure, setCustomTenure] = useState<string>('');
@@ -592,7 +517,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
       photograph: isUserDocUploaded(user, 'passport_photo', ['photo', 'passport']),
     });
 
-    setCurrentStep(6);
+    setCurrentStep(7);
   };
 
   // Step 5 Final Submit Handler
@@ -672,11 +597,12 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
 
   const stepsList = [
     { num: 1, label: 'Basic Details' },
-    { num: 2, label: 'Employment' },
-    { num: 3, label: 'Applicant' },
-    { num: 4, label: 'Address' },
-    { num: 5, label: 'Documents' },
-    { num: 6, label: 'Submit' },
+    { num: 2, label: 'Applicant' },
+    { num: 3, label: 'Address' },
+    { num: 4, label: 'Employment' },
+    { num: 5, label: 'Bank Details' },
+    { num: 6, label: 'Documents' },
+    { num: 7, label: 'Submit' },
   ];
 
   return (
@@ -690,7 +616,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
               onCancel();
             } else if (currentStep > 1) {
               setFormError(null);
-              setCurrentStep((prev) => (prev - 1) as 1 | 2 | 3 | 4 | 5 | 6);
+              setCurrentStep((prev) => (prev - 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7);
             } else {
               onCancel();
             }
@@ -799,6 +725,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
               initialData={step1SavedData || undefined}
               defaultLoanType="personal"
               defaultLoanTypeName="Personal Loan"
+              hideState={true}
               onSaveAndContinue={(data) => {
                 setStep1SavedData(data);
                 setFullName(data.fullName);
@@ -816,7 +743,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
             />
           )}
 
-          {(currentStep === 2 || currentStep === 3 || currentStep === 4) && (
+          {(currentStep === 2 || currentStep === 3 || currentStep === 4 || currentStep === 5) && (
             <View style={styles.formCard}>
               <ProfileKycStepsContent
                 user={user}
@@ -824,8 +751,17 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                 hideBasicFields={true}
                 initialState={step1SavedData?.state || user?.kycDetails?.state || ''}
                 initialCity={step1SavedData?.city || city || ''}
-                controlledSubStep={currentStep === 2 ? 1 : currentStep === 3 ? 2 : 3}
-                onSubStepChange={(sub) => setCurrentStep((sub + 1) as 2 | 3 | 4)}
+                initialEmploymentType={step1SavedData?.employmentType === 'Self Employed' ? 'Self Employed' : step1SavedData?.employmentType === 'Salaried' ? 'Salaried' : undefined}
+                customSection={
+                  currentStep === 2
+                    ? 'applicant'
+                    : currentStep === 3
+                    ? 'address'
+                    : currentStep === 4
+                    ? 'employment'
+                    : 'bank'
+                }
+                onCustomStepChange={(next) => setCurrentStep(next as 1 | 2 | 3 | 4 | 5 | 6 | 7)}
                 onCancel={() => setCurrentStep(1)}
                 onSaveProfile={async (data: ProfileKycFormData) => {
                   setEmploymentType(data.employmentType === 'Self Employed' ? 'Self-Employed' : 'Salaried');
@@ -851,22 +787,21 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                       // continue
                     }
                   }
-                  setCurrentStep(5);
+                  setCurrentStep(6);
                 }}
               />
             </View>
           )}
 
-
-          {currentStep === 5 && (
+          {currentStep === 6 && (
             <View style={styles.formCard}>
-              {/* Header: Step 5  Upload Documents */}
+              {/* Header: Step 6 – Upload Documents */}
               <View style={styles.step4BannerHeader}>
                 <View style={styles.step4UploadIconBox}>
                   <Feather name="upload" size={26} color="#000000" />
                 </View>
                 <View style={styles.step4BannerTextCol}>
-                  <Text style={styles.step4BannerTitle}>Step 5 Upload Documents</Text>
+                  <Text style={styles.step4BannerTitle}>Step 6 – Upload Documents</Text>
                   <Text style={styles.step4BannerSubtitle}>
                     Upload clear and valid documents for faster loan approval
                   </Text>
@@ -1023,7 +958,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                   style={styles.step2BackBtn}
                   onPress={() => {
                     setFormError(null);
-                    setCurrentStep(4);
+                    setCurrentStep(5);
                   }}
                   activeOpacity={0.8}
                 >
@@ -1043,7 +978,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
             </View>
           )}
 
-          {currentStep === 6 && (
+          {currentStep === 7 && (
             <>
               {!submittedApp ? (
                 <>
@@ -1509,46 +1444,6 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
       </KeyboardAvoidingView>
 
       {/* Income Modal */}
-      <Modal visible={showIncomeModal} transparent animationType="slide">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Select Monthly Income Range</Text>
-              <TouchableOpacity onPress={() => setShowIncomeModal(false)}>
-                <Ionicons name="close" size={24} color="#0f172a" />
-              </TouchableOpacity>
-            </View>
-            <FlatList
-              data={incomeRanges}
-              keyExtractor={(item) => item}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={[
-                    styles.modalOption,
-                    monthlyIncome === item && styles.modalOptionSelected,
-                  ]}
-                  onPress={() => {
-                    setMonthlyIncome(item);
-                    setShowIncomeModal(false);
-                  }}
-                >
-                  <Text
-                    style={[
-                      styles.modalOptionText,
-                      monthlyIncome === item && styles.modalOptionTextSelected,
-                    ]}
-                  >
-                    {item}
-                  </Text>
-                  {monthlyIncome === item && (
-                    <Ionicons name="checkmark-circle" size={20} color="#004aad" />
-                  )}
-                </TouchableOpacity>
-              )}
-            />
-          </View>
-        </View>
-      </Modal>
 
       {/* Document View Preview Modal */}
       <DocumentViewPreviewModal
@@ -1624,140 +1519,10 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
       </Modal>
 
       {/* Amount Modal */}
-      <Modal visible={showAmountModal} transparent animationType="slide">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Select Loan Amount</Text>
-              <TouchableOpacity onPress={() => setShowAmountModal(false)}>
-                <Ionicons name="close" size={24} color="#0f172a" />
-              </TouchableOpacity>
-            </View>
-            <FlatList
-              data={amountOptions}
-              keyExtractor={(item) => item}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={[
-                    styles.modalOption,
-                    (currentStep === 3 ? detailedLoanAmount : loanAmount) === item && styles.modalOptionSelected,
-                  ]}
-                  onPress={() => {
-                    if (currentStep === 3) {
-                      setDetailedLoanAmount(item);
-                    } else {
-                      setLoanAmount(item);
-                      setDetailedLoanAmount(item);
-                    }
-                    setShowAmountModal(false);
-                  }}
-                >
-                  <Text
-                    style={[
-                      styles.modalOptionText,
-                      (currentStep === 3 ? detailedLoanAmount : loanAmount) === item && styles.modalOptionTextSelected,
-                    ]}
-                  >
-                    {item}
-                  </Text>
-                  {(currentStep === 3 ? detailedLoanAmount : loanAmount) === item && (
-                    <Ionicons name="checkmark-circle" size={20} color="#004aad" />
-                  )}
-                </TouchableOpacity>
-              )}
-            />
-          </View>
-        </View>
-      </Modal>
 
       {/* Tenure Modal */}
-      <Modal visible={showTenureModal} transparent animationType="slide">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Select Loan Tenure</Text>
-              <TouchableOpacity onPress={() => setShowTenureModal(false)}>
-                <Ionicons name="close" size={24} color="#0f172a" />
-              </TouchableOpacity>
-            </View>
-            <FlatList
-              data={tenureOptions}
-              keyExtractor={(item) => item}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={[
-                    styles.modalOption,
-                    (currentStep === 3 ? detailedTenure : loanTenure) === item && styles.modalOptionSelected,
-                  ]}
-                  onPress={() => {
-                    if (currentStep === 3) {
-                      setDetailedTenure(item);
-                    } else {
-                      setLoanTenure(item);
-                      setDetailedTenure(item);
-                    }
-                    setShowTenureModal(false);
-                  }}
-                >
-                  <Text
-                    style={[
-                      styles.modalOptionText,
-                      (currentStep === 3 ? detailedTenure : loanTenure) === item && styles.modalOptionTextSelected,
-                    ]}
-                  >
-                    {item}
-                  </Text>
-                  {(currentStep === 3 ? detailedTenure : loanTenure) === item && (
-                    <Ionicons name="checkmark-circle" size={20} color="#004aad" />
-                  )}
-                </TouchableOpacity>
-              )}
-            />
-          </View>
-        </View>
-      </Modal>
 
       {/* Experience Modal */}
-      <Modal visible={showExpModal} transparent animationType="slide">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Select Work Experience</Text>
-              <TouchableOpacity onPress={() => setShowExpModal(false)}>
-                <Ionicons name="close" size={24} color="#0f172a" />
-              </TouchableOpacity>
-            </View>
-            <FlatList
-              data={experienceOptions}
-              keyExtractor={(item) => item}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={[
-                    styles.modalOption,
-                    workExperience === item && styles.modalOptionSelected,
-                  ]}
-                  onPress={() => {
-                    setWorkExperience(item);
-                    setShowExpModal(false);
-                  }}
-                >
-                  <Text
-                    style={[
-                      styles.modalOptionText,
-                      workExperience === item && styles.modalOptionTextSelected,
-                    ]}
-                  >
-                    {item}
-                  </Text>
-                  {workExperience === item && (
-                    <Ionicons name="checkmark-circle" size={20} color="#004aad" />
-                  )}
-                </TouchableOpacity>
-              )}
-            />
-          </View>
-        </View>
-      </Modal>
 
       {/* Salary Bank Modal */}
       <Modal visible={showBankModal} transparent animationType="slide">
@@ -1847,130 +1612,10 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
       </Modal>
 
       {/* Purpose Modal */}
-      <Modal visible={showPurposeModal} transparent animationType="slide">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Select Purpose of Loan</Text>
-              <TouchableOpacity onPress={() => setShowPurposeModal(false)}>
-                <Ionicons name="close" size={24} color="#0f172a" />
-              </TouchableOpacity>
-            </View>
-            <FlatList
-              data={purposeOptions}
-              keyExtractor={(item) => item}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={[
-                    styles.modalOption,
-                    loanPurpose === item && styles.modalOptionSelected,
-                  ]}
-                  onPress={() => {
-                    setLoanPurpose(item);
-                    setShowPurposeModal(false);
-                  }}
-                >
-                  <Text
-                    style={[
-                      styles.modalOptionText,
-                      loanPurpose === item && styles.modalOptionTextSelected,
-                    ]}
-                  >
-                    {item}
-                  </Text>
-                  {loanPurpose === item && (
-                    <Ionicons name="checkmark-circle" size={20} color="#004aad" />
-                  )}
-                </TouchableOpacity>
-              )}
-            />
-          </View>
-        </View>
-      </Modal>
 
       {/* Existing EMI Modal */}
-      <Modal visible={showExistingEmiModal} transparent animationType="slide">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Existing Monthly EMI Obligations</Text>
-              <TouchableOpacity onPress={() => setShowExistingEmiModal(false)}>
-                <Ionicons name="close" size={24} color="#0f172a" />
-              </TouchableOpacity>
-            </View>
-            <FlatList
-              data={existingEmiOptions}
-              keyExtractor={(item) => item}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={[
-                    styles.modalOption,
-                    existingEmi === item && styles.modalOptionSelected,
-                  ]}
-                  onPress={() => {
-                    setExistingEmi(item);
-                    setShowExistingEmiModal(false);
-                  }}
-                >
-                  <Text
-                    style={[
-                      styles.modalOptionText,
-                      existingEmi === item && styles.modalOptionTextSelected,
-                    ]}
-                  >
-                    {item}
-                  </Text>
-                  {existingEmi === item && (
-                    <Ionicons name="checkmark-circle" size={20} color="#004aad" />
-                  )}
-                </TouchableOpacity>
-              )}
-            />
-          </View>
-        </View>
-      </Modal>
 
       {/* CIBIL Modal */}
-      <Modal visible={showCibilModal} transparent animationType="slide">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Select CIBIL / Credit Score Range</Text>
-              <TouchableOpacity onPress={() => setShowCibilModal(false)}>
-                <Ionicons name="close" size={24} color="#0f172a" />
-              </TouchableOpacity>
-            </View>
-            <FlatList
-              data={cibilOptions}
-              keyExtractor={(item) => item}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={[
-                    styles.modalOption,
-                    cibilScoreRange === item && styles.modalOptionSelected,
-                  ]}
-                  onPress={() => {
-                    setCibilScoreRange(item);
-                    setShowCibilModal(false);
-                  }}
-                >
-                  <Text
-                    style={[
-                      styles.modalOptionText,
-                      cibilScoreRange === item && styles.modalOptionTextSelected,
-                    ]}
-                  >
-                    {item}
-                  </Text>
-                  {cibilScoreRange === item && (
-                    <Ionicons name="checkmark-circle" size={20} color="#004aad" />
-                  )}
-                </TouchableOpacity>
-              )}
-            />
-          </View>
-        </View>
-      </Modal>
     </View >
   );
 };

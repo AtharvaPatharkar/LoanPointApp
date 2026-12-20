@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { UppercaseTextInput as TextInput } from '../common/UppercaseTextInput';
 import {
   StyleSheet,
   Dimensions,
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   ScrollView,
   Share,
@@ -77,6 +77,7 @@ export const OffersReferralScreen: React.FC<OffersReferralScreenProps> = ({
   const [friendName, setFriendName] = useState<string>('');
   const [friendMobile, setFriendMobile] = useState<string>('');
   const [selectedLoan, setSelectedLoan] = useState<string>('Home Loan');
+  const [showLoanDropdown, setShowLoanDropdown] = useState<boolean>(false);
   const [friendLoanAmount, setFriendLoanAmount] = useState<string>('');
   const [friendCity, setFriendCity] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -1340,27 +1341,31 @@ export const OffersReferralScreen: React.FC<OffersReferralScreenProps> = ({
           />
         </View>
 
-        {/* Referral & Earnings Summary Strip below Banner */}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', width: '100%', marginBottom: 12, backgroundColor: '#ffffff', paddingHorizontal: 14, paddingVertical: 14, borderTopWidth: 1, borderBottomWidth: 1, borderColor: '#e2e8f0', gap: 8 }}>
-          <View style={{ minWidth: '18%', alignItems: 'center', flex: 1 }}>
-            <Text style={{ fontSize: 16, fontWeight: '800', color: '#0f172a' }}>{statsTotalReferrals}</Text>
-            <Text style={{ fontSize: 10, color: '#64748b', textAlign: 'center', marginTop: 2 }}>Total Referrals</Text>
+        {/* Referral & Earnings Summary Boxes below Banner */}
+        <View style={{ width: '100%', paddingHorizontal: 14, marginBottom: 12, gap: 10 }}>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={{ flex: 1, backgroundColor: '#ffffff', borderRadius: 12, paddingVertical: 12, paddingHorizontal: 10, alignItems: 'center', borderWidth: 1, borderColor: '#e2e8f0', shadowColor: '#0f172a', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.04, shadowRadius: 3, elevation: 1 }}>
+              <Text style={{ fontSize: 18, fontWeight: '800', color: '#0f172a' }}>{statsTotalReferrals}</Text>
+              <Text style={{ fontSize: 11, fontWeight: '600', color: '#64748b', textAlign: 'center', marginTop: 3 }}>Total Referrals</Text>
+            </View>
+            <View style={{ flex: 1, backgroundColor: '#f0f9ff', borderRadius: 12, paddingVertical: 12, paddingHorizontal: 10, alignItems: 'center', borderWidth: 1, borderColor: '#bae6fd', shadowColor: '#0284c7', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 3, elevation: 1 }}>
+              <Text style={{ fontSize: 18, fontWeight: '800', color: '#0284c7' }}>{statsApplicationsLogin}</Text>
+              <Text style={{ fontSize: 11, fontWeight: '600', color: '#0369a1', textAlign: 'center', marginTop: 3 }}>Apps Login</Text>
+            </View>
           </View>
-          <View style={{ minWidth: '18%', alignItems: 'center', flex: 1 }}>
-            <Text style={{ fontSize: 16, fontWeight: '800', color: '#0284c7' }}>{statsApplicationsLogin}</Text>
-            <Text style={{ fontSize: 10, color: '#64748b', textAlign: 'center', marginTop: 2 }}>Apps Login</Text>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={{ flex: 1, backgroundColor: '#f5f3ff', borderRadius: 12, paddingVertical: 12, paddingHorizontal: 10, alignItems: 'center', borderWidth: 1, borderColor: '#ddd6fe', shadowColor: '#7c3aed', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 3, elevation: 1 }}>
+              <Text style={{ fontSize: 18, fontWeight: '800', color: '#7c3aed' }}>{statsLoansApproved}</Text>
+              <Text style={{ fontSize: 11, fontWeight: '600', color: '#6d28d9', textAlign: 'center', marginTop: 3 }}>Loans Approved</Text>
+            </View>
+            <View style={{ flex: 1, backgroundColor: '#ecfdf5', borderRadius: 12, paddingVertical: 12, paddingHorizontal: 10, alignItems: 'center', borderWidth: 1, borderColor: '#a7f3d0', shadowColor: '#059669', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 3, elevation: 1 }}>
+              <Text style={{ fontSize: 18, fontWeight: '800', color: '#059669' }}>{statsLoansDisbursed}</Text>
+              <Text style={{ fontSize: 11, fontWeight: '600', color: '#047857', textAlign: 'center', marginTop: 3 }}>Loans Disbursed</Text>
+            </View>
           </View>
-          <View style={{ minWidth: '18%', alignItems: 'center', flex: 1 }}>
-            <Text style={{ fontSize: 16, fontWeight: '800', color: '#7c3aed' }}>{statsLoansApproved}</Text>
-            <Text style={{ fontSize: 10, color: '#64748b', textAlign: 'center', marginTop: 2 }}>Loans Approved</Text>
-          </View>
-          <View style={{ minWidth: '18%', alignItems: 'center', flex: 1 }}>
-            <Text style={{ fontSize: 16, fontWeight: '800', color: '#059669' }}>{statsLoansDisbursed}</Text>
-            <Text style={{ fontSize: 10, color: '#64748b', textAlign: 'center', marginTop: 2 }}>Loans Disbursed</Text>
-          </View>
-          <View style={{ minWidth: '22%', alignItems: 'center', flex: 1 }}>
-            <Text style={{ fontSize: 16, fontWeight: '800', color: '#b45309' }}>{statsTotalEarnings}</Text>
-            <Text style={{ fontSize: 10, color: '#64748b', textAlign: 'center', marginTop: 2 }}>Total Earnings</Text>
+          <View style={{ width: '100%', backgroundColor: '#fffbeb', borderRadius: 12, paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: '#fde68a', shadowColor: '#b45309', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.06, shadowRadius: 3, elevation: 1 }}>
+            <Text style={{ fontSize: 13, fontWeight: '700', color: '#92400e' }}>Total Earnings</Text>
+            <Text style={{ fontSize: 20, fontWeight: '800', color: '#b45309' }}>{statsTotalEarnings}</Text>
           </View>
         </View>
 
@@ -1494,63 +1499,115 @@ export const OffersReferralScreen: React.FC<OffersReferralScreenProps> = ({
             </View>
           </View>
 
-          {/* Field 3: Which Loan Required? */}
+          {/* Field 3: Which Loan Required? (Dropdown) */}
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>
               Which Loan Required? <Text style={{ color: '#dc2626' }}>*</Text>
             </Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.loanChipsRow}
+            <TouchableOpacity
+              style={[styles.inputBoxWrap, { justifyContent: 'space-between', paddingRight: 12 }]}
+              onPress={() => setShowLoanDropdown((prev) => !prev)}
+              activeOpacity={0.8}
             >
-              {loanOptions.map((opt) => {
-                const isSelected = selectedLoan === opt.label;
-                return (
-                  <TouchableOpacity
-                    key={opt.label}
-                    style={[
-                      styles.loanChip,
-                      isSelected && styles.loanChipSelected,
-                    ]}
-                    onPress={() => setSelectedLoan(opt.label)}
-                    activeOpacity={0.8}
-                  >
-                    <LoanIcon
-                      type={opt.product}
-                      size={18}
-                      containerSize={26}
-                      borderRadius={13}
-                      useAssetImage={true}
-                      style={{ marginRight: 6 }}
-                    />
-                    <Text
-                      style={[
-                        styles.loanChipText,
-                        isSelected && styles.loanChipTextSelected,
-                      ]}
-                    >
-                      {opt.label}
-                    </Text>
-                    <View
-                      style={[
-                        styles.chipRateTag,
-                        isSelected && styles.chipRateTagSelected,
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.chipRateText,
-                          isSelected && styles.chipRateTextSelected,
-                        ]}
-                      >
-                        {opt.rate}
+              <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+                {(() => {
+                  const activeOpt = loanOptions.find((o) => o.label === selectedLoan) || loanOptions[0];
+                  return (
+                    <>
+                      <LoanIcon
+                        type={activeOpt.product}
+                        size={18}
+                        containerSize={26}
+                        borderRadius={13}
+                        useAssetImage={true}
+                        style={{ marginRight: 8 }}
+                      />
+                      <Text style={{ fontSize: 14, fontWeight: '600', color: '#0f172a' }}>
+                        {selectedLoan || 'Select Loan Type'}
                       </Text>
-                    </View>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
+                    </>
+                  );
+                })()}
+              </View>
+              <Ionicons
+                name={showLoanDropdown ? 'chevron-up' : 'chevron-down'}
+                size={18}
+                color="#64748b"
+              />
+            </TouchableOpacity>
+
+            {showLoanDropdown && (
+              <View
+                style={{
+                  marginTop: 6,
+                  backgroundColor: '#ffffff',
+                  borderRadius: 12,
+                  borderWidth: 1,
+                  borderColor: '#cbd5e1',
+                  maxHeight: 260,
+                  overflow: 'hidden',
+                  shadowColor: '#000',
+                  shadowOffset: { width: 0, height: 2 },
+                  shadowOpacity: 0.08,
+                  shadowRadius: 6,
+                  elevation: 3,
+                }}
+              >
+                <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={true}>
+                  {loanOptions.map((opt, idx) => {
+                    const isSelected = selectedLoan === opt.label;
+                    return (
+                      <TouchableOpacity
+                        key={opt.label}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          paddingVertical: 11,
+                          paddingHorizontal: 12,
+                          backgroundColor: isSelected ? '#eff6ff' : '#ffffff',
+                          borderBottomWidth: idx < loanOptions.length - 1 ? 1 : 0,
+                          borderBottomColor: '#f1f5f9',
+                        }}
+                        onPress={() => {
+                          setSelectedLoan(opt.label);
+                          setShowLoanDropdown(false);
+                        }}
+                        activeOpacity={0.75}
+                      >
+                        <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+                          <LoanIcon
+                            type={opt.product}
+                            size={18}
+                            containerSize={26}
+                            borderRadius={13}
+                            useAssetImage={true}
+                            style={{ marginRight: 10 }}
+                          />
+                          <Text
+                            style={{
+                              fontSize: 13.5,
+                              fontWeight: isSelected ? '700' : '500',
+                              color: isSelected ? '#002e75' : '#1e293b',
+                            }}
+                          >
+                            {opt.label}
+                          </Text>
+                        </View>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                          <Text style={{ fontSize: 11, fontWeight: '700', color: '#059669' }}>
+                            {opt.rate}
+                          </Text>
+                          {isSelected && (
+                            <Ionicons name="checkmark-circle" size={18} color="#002e75" />
+                          )}
+                        </View>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
+              </View>
+            )}
           </View>
 
           {/* Field 4: Approximate Loan Amount (Optional) */}

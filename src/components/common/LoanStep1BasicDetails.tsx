@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
+import { UppercaseTextInput as TextInput } from './UppercaseTextInput';
+import { CityAutocompleteInput } from './CityAutocompleteInput';
 import {
   StyleSheet,
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
@@ -49,6 +50,9 @@ interface LoanStep1BasicDetailsProps {
   defaultLoanType: LoanType;
   defaultLoanTypeName: string;
   initialData?: Partial<LoanStep1Data>;
+  hideState?: boolean;
+  hideApplyAndClose?: boolean;
+  hideLoanFields?: boolean;
   onSaveAndContinue: (data: LoanStep1Data) => void;
   onApplyAndClose: (newApp: LoanApplication) => void;
 }
@@ -58,6 +62,9 @@ export const LoanStep1BasicDetails: React.FC<LoanStep1BasicDetailsProps> = ({
   defaultLoanType,
   defaultLoanTypeName,
   initialData,
+  hideState = false,
+  hideApplyAndClose = false,
+  hideLoanFields = false,
   onSaveAndContinue,
   onApplyAndClose,
 }) => {
@@ -142,14 +149,21 @@ export const LoanStep1BasicDetails: React.FC<LoanStep1BasicDetailsProps> = ({
       Alert.alert('Required', 'Verified 10-digit Mobile Number is required.');
       return false;
     }
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      Alert.alert('Required', 'Please enter a valid Email ID.');
+      return false;
+    }
     if (!city.trim()) {
       Alert.alert('Required', 'Please select or enter your City / District.');
       return false;
     }
-    const amt = Number(loanAmount.replace(/\D/g, ''));
-    if (!amt || amt < 10000) {
-      Alert.alert('Required', 'Please enter a valid Loan Amount Required (min ₹10,000).');
-      return false;
+    if (!hideLoanFields) {
+      const amt = Number(loanAmount.replace(/\D/g, ''));
+      if (!amt || amt < 10000) {
+        Alert.alert('Required', 'Please enter a valid Loan Amount Required (min ₹10,000).');
+        return false;
+      }
     }
     return true;
   };
@@ -256,12 +270,9 @@ export const LoanStep1BasicDetails: React.FC<LoanStep1BasicDetailsProps> = ({
         </View>
       </View>
 
-      {/* 3. EMAIL ID (OPTIONAL) */}
+      {/* 3. EMAIL ID (REQUIRED) */}
       <View style={styles.fieldGroup}>
-        <View style={styles.labelRow}>
-          <Text style={styles.label}>3. Email ID</Text>
-          <Text style={styles.optionalTag}>Optional</Text>
-        </View>
+        <Text style={styles.label}>3. Email ID *</Text>
         <View style={styles.inputBox}>
           <Ionicons name="mail-outline" size={16} color={colors.primary} style={styles.icon} />
           <TextInput
@@ -313,6 +324,7 @@ export const LoanStep1BasicDetails: React.FC<LoanStep1BasicDetailsProps> = ({
       </View>
 
       {/* 5. STATE & CITY / DISTRICT (ALL INDIA) */}
+      {!hideState && (
       <View style={styles.fieldGroup}>
         <Text style={styles.label}>5. State (India) *</Text>
         <TouchableOpacity
@@ -354,9 +366,17 @@ export const LoanStep1BasicDetails: React.FC<LoanStep1BasicDetailsProps> = ({
           </View>
         )}
       </View>
+      )}
 
       <View style={styles.fieldGroup}>
         <Text style={styles.label}>City / District *</Text>
+        {hideState ? (
+          <CityAutocompleteInput
+            value={city}
+            onChangeText={setCity}
+            placeholder="Type city / district name"
+          />
+        ) : (
         <View style={styles.inputBox}>
           <Ionicons name="location-outline" size={16} color={colors.primary} style={styles.icon} />
           <TextInput
@@ -381,6 +401,7 @@ export const LoanStep1BasicDetails: React.FC<LoanStep1BasicDetailsProps> = ({
             <Ionicons name={showCityDropdown ? 'chevron-up' : 'chevron-down'} size={16} color={colors.primary} />
           </TouchableOpacity>
         </View>
+        )}
         {showCityDropdown && citySuggestions.length > 0 && (
           <View style={styles.dropdownCard}>
             <ScrollView style={{ maxHeight: 160 }} nestedScrollEnabled>
@@ -403,30 +424,34 @@ export const LoanStep1BasicDetails: React.FC<LoanStep1BasicDetailsProps> = ({
         )}
       </View>
 
-      {/* 6. LOAN TYPE REQUIRED (READ-ONLY) */}
-      <View style={styles.fieldGroup}>
-        <Text style={styles.label}>6. Loan Type Required</Text>
-        <View style={[styles.inputBox, styles.readOnlyBox]}>
-          <Ionicons name="cash-outline" size={16} color={colors.primary} style={styles.icon} />
-          <Text style={styles.readOnlyText}>{loanTypeName}</Text>
-        </View>
-      </View>
+      {!hideLoanFields && (
+        <>
+          {/* 6. LOAN TYPE REQUIRED (READ-ONLY) */}
+          <View style={styles.fieldGroup}>
+            <Text style={styles.label}>6. Loan Type Required</Text>
+            <View style={[styles.inputBox, styles.readOnlyBox]}>
+              <Ionicons name="cash-outline" size={16} color={colors.primary} style={styles.icon} />
+              <Text style={styles.readOnlyText}>{loanTypeName}</Text>
+            </View>
+          </View>
 
-      {/* 7. LOAN AMOUNT REQUIRED */}
-      <View style={styles.fieldGroup}>
-        <Text style={styles.label}>7. Loan Amount Required (₹) *</Text>
-        <View style={styles.inputBox}>
-          <Text style={styles.currency}>₹</Text>
-          <TextInput
-            style={[styles.input, loanAmount.trim() ? { borderColor: '#f59e0b', borderWidth: 1.5 } : undefined]}
-            value={loanAmount}
-            onChangeText={(t) => setLoanAmount(t.replace(/\D/g, ''))}
-            placeholder="e.g. 500000"
-            placeholderTextColor="#94a3b8"
-            keyboardType="numeric"
-          />
-        </View>
-      </View>
+          {/* 7. LOAN AMOUNT REQUIRED */}
+          <View style={styles.fieldGroup}>
+            <Text style={styles.label}>7. Loan Amount Required (₹) *</Text>
+            <View style={styles.inputBox}>
+              <Text style={styles.currency}>₹</Text>
+              <TextInput
+                style={[styles.input, loanAmount.trim() ? { borderColor: '#f59e0b', borderWidth: 1.5 } : undefined]}
+                value={loanAmount}
+                onChangeText={(t) => setLoanAmount(t.replace(/\D/g, ''))}
+                placeholder="e.g. 500000"
+                placeholderTextColor="#94a3b8"
+                keyboardType="numeric"
+              />
+            </View>
+          </View>
+        </>
+      )}
 
       {/* 8. REFERRAL CODE */}
       <View style={styles.fieldGroup}>
@@ -460,21 +485,23 @@ export const LoanStep1BasicDetails: React.FC<LoanStep1BasicDetailsProps> = ({
           <Ionicons name="arrow-forward" size={16} color="#ffffff" />
         </TouchableOpacity>
 
-        <TouchableOpacity
-          style={styles.secondaryBtn}
-          onPress={handleApplyAndClose}
-          disabled={isSubmitting}
-          activeOpacity={0.85}
-        >
-          {isSubmitting ? (
-            <ActivityIndicator size="small" color="#075665" />
-          ) : (
-            <>
-              <Ionicons name="checkmark-done-circle-outline" size={18} color="#075665" />
-              <Text style={styles.secondaryBtnText}>APPLY LOAN & CLOSE</Text>
-            </>
-          )}
-        </TouchableOpacity>
+        {!hideApplyAndClose && (
+          <TouchableOpacity
+            style={styles.secondaryBtn}
+            onPress={handleApplyAndClose}
+            disabled={isSubmitting}
+            activeOpacity={0.85}
+          >
+            {isSubmitting ? (
+              <ActivityIndicator size="small" color="#075665" />
+            ) : (
+              <>
+                <Ionicons name="checkmark-done-circle-outline" size={18} color="#075665" />
+                <Text style={styles.secondaryBtnText}>APPLY LOAN & CLOSE</Text>
+              </>
+            )}
+          </TouchableOpacity>
+        )}
       </View>
     </View>
   );
@@ -590,6 +617,7 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     fontWeight: '600',
     color: '#0f172a',
+    textTransform: 'uppercase',
   },
   dropdownSub: {
     fontSize: 11.5,

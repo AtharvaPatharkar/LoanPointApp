@@ -9,7 +9,6 @@ import {
   ScrollView,
   Switch,
   Modal,
-  TextInput,
   ActivityIndicator,
   Keyboard,
   KeyboardAvoidingView,
@@ -24,6 +23,8 @@ import { authService } from '../../services/authService';
 import { dbSyncService } from '../../services/dbSyncService';
 import { cityLocationService } from '../../services/cityLocationService';
 import { ProfileKycStepsContent, ProfileKycFormData } from '../common/ProfileKycStepsContent';
+import { UppercaseTextInput as TextInput } from '../common/UppercaseTextInput';
+import { LoanStep1BasicDetails, LoanStep1Data } from '../common/LoanStep1BasicDetails';
 import { COMPANY_INFO } from '../../data/mockData';
 import { colors } from '../../theme/colors';
 import {
@@ -58,7 +59,12 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
   // Edit Profile Modal State
   const [isEditModalOpen, setIsEditModalOpen] = useState<boolean>(false);
-  const [profileStep, setProfileStep] = useState<number>(1); // Step 1: Contact & City, Step 2: Work & Income, Step 3: Identity / KYC
+  const [profileStep, setProfileStep] = useState<number>(1); // Step 1: Basic, Step 2: Applicant, Step 3: Address, Step 4: Employment, Step 5: Bank
+  const [bankNameInput, setBankNameInput] = useState<string>(user?.salaryBank || '');
+  const [bankBranchInput, setBankBranchInput] = useState<string>('');
+  const [bankAccountNoInput, setBankAccountNoInput] = useState<string>('');
+  const [bankAccountTypeInput, setBankAccountTypeInput] = useState<string>('SAVINGS ACCOUNT');
+  const [bankAccountSinceInput, setBankAccountSinceInput] = useState<string>('');
   const [editEmail, setEditEmail] = useState<string>(user?.email || '');
   const [editCity, setEditCity] = useState<string>(user?.city || '');
   const [editEmploymentType, setEditEmploymentType] = useState<
@@ -166,7 +172,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     setShowEmploymentDropdown(false);
     setShowCityPicker(false);
     setIsCitySelected(false);
-    setProfileStep(targetStep);
+    setProfileStep(1);
     setIsEditModalOpen(true);
   };
 
@@ -855,10 +861,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 <Text style={styles.editModalTitle}>Complete Your KYC</Text>
                 <Text style={styles.editModalSub}>
                   {profileStep === 1
-                    ? 'Step 1 of 3: Personal & Contact'
+                    ? 'Step 1 of 5: Basic Details'
                     : profileStep === 2
-                    ? 'Step 2 of 3: Employment & Income'
-                    : 'Step 3 of 3: KYC & Identity Verification'}
+                    ? 'Step 2 of 5: Applicant Details'
+                    : profileStep === 3
+                    ? 'Step 3 of 5: Address Details'
+                    : profileStep === 4
+                    ? 'Step 4 of 5: Employment Details'
+                    : 'Step 5 of 5: Bank Details'}
                 </Text>
               </View>
               <TouchableOpacity
@@ -876,10 +886,145 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               contentContainerStyle={{ paddingBottom: 120 }}
               keyboardShouldPersistTaps="handled"
             >
+              {profileStep === 1 ? (
+                <LoanStep1BasicDetails
+                  user={user}
+                  defaultLoanType="personal"
+                  defaultLoanTypeName="Personal Loan"
+                  hideState={true}
+                  hideApplyAndClose={true}
+                  hideLoanFields={true}
+                  onSaveAndContinue={() => {
+                    setProfileStep(2);
+                  }}
+                  onApplyAndClose={() => {
+                    setIsEditModalOpen(false);
+                  }}
+                />
+              ) : profileStep === 5 ? (
+                <View style={{ padding: 16, gap: 12 }}>
+                  <Text style={{ fontSize: 16, fontWeight: '800', color: '#0f172a', marginBottom: 4 }}>
+                    Bank Account Details
+                  </Text>
+                  <View>
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>1. Name of Bank *</Text>
+                    <TextInput
+                      style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, color: '#0f172a', backgroundColor: '#ffffff' }}
+                      value={bankNameInput}
+                      onChangeText={setBankNameInput}
+                      placeholder="E.G. STATE BANK OF INDIA"
+                      placeholderTextColor="#94a3b8"
+                    />
+                  </View>
+                  <View>
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>2. Branch Name & Details</Text>
+                    <TextInput
+                      style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, color: '#0f172a', backgroundColor: '#ffffff' }}
+                      value={bankBranchInput}
+                      onChangeText={setBankBranchInput}
+                      placeholder="E.G. PUNE MAIN BRANCH"
+                      placeholderTextColor="#94a3b8"
+                    />
+                  </View>
+                  <View>
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>3. Account Number</Text>
+                    <TextInput
+                      style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, color: '#0f172a', backgroundColor: '#ffffff' }}
+                      value={bankAccountNoInput}
+                      onChangeText={setBankAccountNoInput}
+                      placeholder="ENTER ACCOUNT NUMBER"
+                      placeholderTextColor="#94a3b8"
+                      keyboardType="number-pad"
+                    />
+                  </View>
+                  <View>
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>4. Account Type</Text>
+                    <TextInput
+                      style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, color: '#0f172a', backgroundColor: '#ffffff' }}
+                      value={bankAccountTypeInput}
+                      onChangeText={setBankAccountTypeInput}
+                      placeholder="SAVINGS ACCOUNT / CURRENT ACCOUNT"
+                      placeholderTextColor="#94a3b8"
+                    />
+                  </View>
+                  <View>
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>5. Account Since</Text>
+                    <TextInput
+                      style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, color: '#0f172a', backgroundColor: '#ffffff' }}
+                      value={bankAccountSinceInput}
+                      onChangeText={setBankAccountSinceInput}
+                      placeholder="E.G. 2019"
+                      placeholderTextColor="#94a3b8"
+                    />
+                  </View>
+                  <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
+                    <TouchableOpacity
+                      style={{ flex: 1, borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 12, paddingVertical: 13, alignItems: 'center', backgroundColor: '#ffffff' }}
+                      onPress={() => setProfileStep(4)}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={{ fontSize: 14, fontWeight: '700', color: '#334155' }}>Back</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={{ flex: 2, borderRadius: 12, paddingVertical: 13, alignItems: 'center', backgroundColor: '#002e75' }}
+                      disabled={isSaving}
+                      activeOpacity={0.85}
+                      onPress={async () => {
+                        setIsSaving(true);
+                        try {
+                          const updatedProfile = {
+                            ...(user || {}),
+                            salaryBank: bankNameInput.trim() || user?.salaryBank || '',
+                            isKycCompleted: true,
+                          };
+                          await dbSyncService.updateUserProfile(updatedProfile as UserProfile);
+                          if (onUpdateUser) onUpdateUser(updatedProfile as UserProfile);
+                          setIsEditModalOpen(false);
+                        } finally {
+                          setIsSaving(false);
+                        }
+                      }}
+                    >
+                      {isSaving ? (
+                        <ActivityIndicator size="small" color="#ffffff" />
+                      ) : (
+                        <Text style={{ fontSize: 14, fontWeight: '800', color: '#ffffff' }}>Save & Complete KYC</Text>
+                      )}
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              ) : (
               <ProfileKycStepsContent
                 user={user}
                 isSaving={isSaving}
-                onCancel={() => setIsEditModalOpen(false)}
+                controlledSubStep={
+                  profileStep === 2 ? 2 : profileStep === 3 ? 3 : 1
+                }
+                submitButtonLabel={
+                  profileStep === 2
+                    ? 'Save & Next: Address Details →'
+                    : profileStep === 3
+                    ? 'Save & Next: Employment Details →'
+                    : 'Save & Next: Bank Details →'
+                }
+                onSubStepChange={(nextSubStep: number) => {
+                  if (profileStep === 2) {
+                    setProfileStep(nextSubStep < 2 ? 1 : 3);
+                  } else if (profileStep === 3) {
+                    setProfileStep(nextSubStep < 3 ? 2 : 4);
+                  } else if (profileStep === 4) {
+                    setProfileStep(nextSubStep < 1 ? 3 : 5);
+                  } else if (profileStep === 5) {
+                    if (nextSubStep < 4) setProfileStep(4);
+                  }
+                }}
+                onCancel={() => {
+                  if (profileStep > 1) {
+                    setProfileStep(profileStep - 1);
+                  } else {
+                    setIsEditModalOpen(false);
+                  }
+                }}
                 onSaveProfile={async (data: ProfileKycFormData) => {
                   setIsSaving(true);
                   try {
@@ -955,12 +1100,17 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     if (onUpdateUser) {
                       onUpdateUser(updatedProfile);
                     }
-                    setIsEditModalOpen(false);
+                    if (profileStep < 5) {
+                      setProfileStep(profileStep + 1);
+                    } else {
+                      setIsEditModalOpen(false);
+                    }
                   } finally {
                     setIsSaving(false);
                   }
                 }}
               />
+              )}
             </ScrollView>
           </View>
         </KeyboardAvoidingView>
