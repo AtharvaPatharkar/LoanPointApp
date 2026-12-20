@@ -132,6 +132,8 @@ class LoanService {
     moratoriumPeriod?: string;
     // Personal Loan extras
     existingEmi?: string;
+    hasExistingLoan?: string;
+    existingLoans?: Array<Record<string, any>>;
   }): Promise<LoanApplication> {
     const category = this.getCategoryById(params.loanType);
     const categoryTitle = category ? category.title : 'Loan';

@@ -1328,75 +1328,10 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
             placeholder="Nearby landmark"
           />
 
-          <Text style={styles.label}>State (India)</Text>
-          <TouchableOpacity
-            style={[styles.selectBox, sameAsCurrent && styles.disabledInput]}
-            disabled={sameAsCurrent}
-            onPress={() => toggleDropdown('permState')}
-          >
-            <Text style={[styles.selectText, !permState && { color: '#94a3b8' }]}>
-              {permState || 'Select State'}
-            </Text>
-            <Ionicons name="chevron-down" size={16} color={colors.primary} />
-          </TouchableOpacity>
-          {activeDropdown === 'permState' && !sameAsCurrent && (
-            <View style={styles.dropdownCard}>
-              <ScrollView style={{ maxHeight: 150 }} nestedScrollEnabled>
-                {cityLocationService.getStates().map((st) => (
-                  <TouchableOpacity
-                    key={`perm-st-${st}`}
-                    style={styles.dropdownOption}
-                    onPress={() => {
-                      setPermState(st);
-                      setPermCity('');
-                      setActiveDropdown('permCity');
-                    }}
-                  >
-                    <Text style={styles.dropdownText}>{st}</Text>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-            </View>
-          )}
-          {(bankName === 'Other Indian Bank' || bankName === 'Other' || (bankName !== '' && !(INDIAN_BANKS as readonly string[]).includes(bankName))) && (
-            <TextInput
-              style={[styles.input, { marginTop: 8 }]}
-              value={bankName === 'Other Indian Bank' || bankName === 'Other' ? '' : bankName}
-              onChangeText={setBankName}
-              placeholder="Enter your bank name"
-              placeholderTextColor="#94a3b8"
-            />
-          )}
-
-          <Text style={styles.label}>City (All India)</Text>
-          <TouchableOpacity
-            style={[styles.selectBox, sameAsCurrent && styles.disabledInput]}
-            disabled={sameAsCurrent}
-            onPress={() => toggleDropdown('permCity')}
-          >
-            <Text style={[styles.selectText, !permCity && { color: '#94a3b8' }]}>
-              {permCity || (permState ? 'Select City' : 'Select State first')}
-            </Text>
-            <Ionicons name="chevron-down" size={16} color={colors.primary} />
-          </TouchableOpacity>
-          {activeDropdown === 'permCity' && !sameAsCurrent && (
-            <View style={styles.dropdownCard}>
-              <ScrollView style={{ maxHeight: 150 }} nestedScrollEnabled>
-                {(permState ? cityLocationService.getDistrictsByState(permState) : []).map((ct) => (
-                  <TouchableOpacity
-                    key={`perm-ct-${ct.city}`}
-                    style={styles.dropdownOption}
-                    onPress={() => {
-                      setPermCity(ct.city);
-                      setActiveDropdown(null);
-                    }}
-                  >
-                    <Text style={styles.dropdownText}>{ct.city}</Text>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-            </View>
-          )}
+          <Text style={styles.label}>City / District</Text>
+          <View style={sameAsCurrent ? { opacity: 0.6 } : undefined} pointerEvents={sameAsCurrent ? 'none' : 'auto'}>
+            <CityAutocompleteInput value={permCity} onChangeText={setPermCity} placeholder="Type city / district name" style={styles.input} />
+          </View>
           {(bankName === 'Other Indian Bank' || bankName === 'Other' || (bankName !== '' && !(INDIAN_BANKS as readonly string[]).includes(bankName))) && (
             <TextInput
               style={[styles.input, { marginTop: 8 }]}
@@ -1914,14 +1849,16 @@ const styles = StyleSheet.create({
   },
   nextBtn: {
     flex: 2,
-    backgroundColor: '#075665',
-    paddingVertical: 13,
-    borderRadius: 10,
+    minHeight: 50,
+    backgroundColor: '#ffd700',
+    paddingVertical: 12,
+    borderRadius: 25,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   nextBtnText: {
     fontSize: 13.5,
     fontWeight: '800',
-    color: '#ffffff',
+    color: '#000000',
   },
 });
