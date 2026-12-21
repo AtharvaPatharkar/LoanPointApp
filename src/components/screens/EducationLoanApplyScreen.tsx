@@ -186,6 +186,14 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
   const [refRelationSearch, setRefRelationSearch] = useState<string>('');
   const [openExistingBankIdx, setOpenExistingBankIdx] = useState<number | null>(null);
   const [openExistingLoanTypeIdx, setOpenExistingLoanTypeIdx] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    setHasExistingLoan(user.hasExistingLoan === 'YES' ? 'YES' : 'NO');
+    if (Array.isArray(user.existingLoans) && user.existingLoans.length > 0) {
+      setExistingLoans(user.existingLoans);
+    }
+  }, [user?.id, user?.hasExistingLoan, user?.existingLoans]);
   const [hasExistingLoan, setHasExistingLoan] = useState<'NO' | 'YES'>(
     user?.hasExistingLoan === 'YES' ? 'YES' : 'NO'
   );
