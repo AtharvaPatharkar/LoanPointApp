@@ -152,6 +152,25 @@ export class DbSyncService {
   }
 
   /**
+   * Update an individual KYC step (1-8) independently via Backend API
+   */
+  public async updateKycStep(step: number, payload: Record<string, any>): Promise<UserProfile> {
+    try {
+      const res = await apiRequest(`/user/kyc/step/${step}`, {
+        method: 'PUT',
+        body: payload,
+      });
+      if (!res?.user) {
+        throw new Error('Server did not return updated user profile');
+      }
+      return res.user as UserProfile;
+    } catch (err) {
+      console.warn(`API KYC step ${step} update error:`, err instanceof Error ? err.message : 'Unknown error');
+      throw err;
+    }
+  }
+
+  /**
    * Save or append a document to user's documents
    */
   public async saveUserDocument(mobile: string, documentItem: DocumentItem): Promise<DocumentItem[]> {

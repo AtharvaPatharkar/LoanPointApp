@@ -338,6 +338,7 @@ export function buildAppRouter(): Router {
   // User Profile Routes (Authenticated)
   router.register('GET', '/api/v1/user/profile', userController.handleGetProfile, { auth: true });
   router.register('PUT', '/api/v1/user/profile', userController.handleUpdateProfile, { auth: true });
+  router.register('PUT', '/api/v1/user/kyc/step/:step', userController.handleUpdateKycStep, { auth: true });
   router.register('POST', '/api/v1/user/documents', userController.handleSaveDocument, { auth: true });
   router.register('DELETE', '/api/v1/user/documents/:id', userController.handleDeleteDocument, { auth: true });
 

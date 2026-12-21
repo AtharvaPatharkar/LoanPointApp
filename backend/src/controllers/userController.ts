@@ -63,6 +63,29 @@ export async function handleUpdateProfile(req: AuthenticatedRequest, res: Server
   }
 }
 
+export async function handleUpdateKycStep(req: AuthenticatedRequest, res: ServerResponse) {
+  if (!req.user) {
+    return sendError(res, 401, 'Unauthorized');
+  }
+
+  const stepNum = Number(req.params?.step);
+  if (!Number.isInteger(stepNum) || stepNum < 1 || stepNum > 8) {
+    return sendError(res, 400, 'Invalid KYC step. Must be between 1 and 8.');
+  }
+
+  const body = req.parsedBody || {};
+  try {
+    const user = await userService.updateKycStep(req.user.userId, stepNum, body);
+    if (!user) {
+      return sendError(res, 404, 'User profile not found');
+    }
+    return sendSuccess(res, { user }, `KYC step ${stepNum} saved successfully`);
+  } catch (err: any) {
+    logProfileError(`PUT /user/kyc/step/${stepNum}`, req.user.mobile, err);
+    return sendError(res, 500, err.message || `Failed to save KYC step ${stepNum}`);
+  }
+}
+
 export async function handleGetAllUsers(req: AuthenticatedRequest, res: ServerResponse) {
   try {
     const users = await userService.getAllUsers();

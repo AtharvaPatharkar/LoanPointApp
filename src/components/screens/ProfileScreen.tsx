@@ -949,7 +949,15 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   hideState={true}
                   hideApplyAndClose={true}
                   hideLoanFields={true}
-                  onSaveAndContinue={() => {
+                  onSaveAndContinue={async () => {
+                    if (user?.mobile && onUpdateUser) {
+                      try {
+                        const fresh = await dbSyncService.getUserByMobile(user.mobile);
+                        if (fresh) onUpdateUser(fresh);
+                      } catch {
+                        // keep existing user if refresh fails
+                      }
+                    }
                     Alert.alert('Saved', 'Step saved successfully!');
                     setProfileStep(2);
                   }}
@@ -1075,12 +1083,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       onPress={async () => {
                         setIsSaving(true);
                         try {
-                          const updatedProfile = {
-                            ...(user || {}),
-                            salaryBank: bankNameInput.trim() || user?.salaryBank || '',
-                          };
-                          await dbSyncService.updateUserProfile(updatedProfile as UserProfile);
-                          if (onUpdateUser) onUpdateUser(updatedProfile as UserProfile);
+                          const freshUser = await dbSyncService.updateKycStep(5, {
+                            salaryBank: bankNameInput.trim(),
+                            bankBranchName: bankBranchInput.trim(),
+                            bankAccountNumber: bankAccountNoInput.trim(),
+                            bankAccountType: bankAccountTypeInput.trim(),
+                            bankAccountSince: bankAccountSinceInput.trim(),
+                          });
+                          if (onUpdateUser) onUpdateUser(freshUser);
                           Alert.alert('Saved', 'Step saved successfully!');
                           setProfileStep(6);
                         } catch (err: any) {
@@ -1163,8 +1173,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       onPress={async () => {
                         setIsSaving(true);
                         try {
-                          const updatedProfile = {
-                            ...(user || {}),
+                          const freshUser = await dbSyncService.updateKycStep(6, {
                             ref1Name: ref1Name.trim().toUpperCase(),
                             ref1Mobile: ref1Mobile.replace(/\D/g, '').slice(-10),
                             ref1Relation: ref1Relation.trim().toUpperCase(),
@@ -1175,9 +1184,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                             ref2Relation: ref2Relation.trim().toUpperCase(),
                             ref2Designation: ref2Designation.trim().toUpperCase(),
                             ref2City: ref2City.trim().toUpperCase(),
-                          };
-                          await dbSyncService.updateUserProfile(updatedProfile as UserProfile);
-                          if (onUpdateUser) onUpdateUser(updatedProfile as UserProfile);
+                          });
+                          if (onUpdateUser) onUpdateUser(freshUser);
                           Alert.alert('Saved', 'Step saved successfully!');
                           setProfileStep(7);
                         } catch (err: any) {
@@ -1262,13 +1270,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       onPress={async () => {
                         setIsSaving(true);
                         try {
-                          const updatedProfile = {
-                            ...(user || {}),
+                          const freshUser = await dbSyncService.updateKycStep(7, {
                             hasExistingLoan,
                             existingLoans: hasExistingLoan === 'YES' ? existingLoans : [],
-                          };
-                          await dbSyncService.updateUserProfile(updatedProfile as UserProfile);
-                          if (onUpdateUser) onUpdateUser(updatedProfile as UserProfile);
+                          });
+                          if (onUpdateUser) onUpdateUser(freshUser);
                           Alert.alert('Saved', 'Step saved successfully!');
                           setProfileStep(8);
                         } catch (err: any) {
@@ -1342,12 +1348,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       onPress={async () => {
                         setIsSaving(true);
                         try {
-                          const updatedProfile = {
-                            ...(user || {}),
-                            isKycCompleted: true,
-                          };
-                          await dbSyncService.updateUserProfile(updatedProfile as UserProfile);
-                          if (onUpdateUser) onUpdateUser(updatedProfile as UserProfile);
+                          const freshUser = await dbSyncService.updateKycStep(8, {});
+                          if (onUpdateUser) onUpdateUser(freshUser);
                           Alert.alert('KYC Submitted', 'Your KYC has been submitted successfully!');
                           setIsEditModalOpen(false);
                         } catch (err: any) {
@@ -1369,6 +1371,68 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     profileStep === 2 ? 2 : profileStep === 3 ? 3 : 1
                   }
                   submitButtonLabel="Save & Next"
+                  onSaveSubStep={async (subStep, data) => {
+                    setIsSaving(true);
+                    try {
+                      if (subStep === 2) {
+                        const freshUser = await dbSyncService.updateKycStep(2, {
+                          dob: data.dob,
+                          gender: data.gender,
+                          panNumber: data.panNumber,
+                          aadhaarNumber: data.aadhaarNumber,
+                          educationalQualification: data.education,
+                          mothersName: data.motherName,
+                          maritalStatus: data.maritalStatus,
+                          spouseName: data.spouseName,
+                          spouseDob: data.spouseDob,
+                          spouseProfile: data.spouseProfile,
+                          numberOfDependents: data.dependents,
+                        });
+                        if (onUpdateUser) onUpdateUser(freshUser);
+                        return true;
+                      }
+                      if (subStep === 1) {
+                        const freshUser = await dbSyncService.updateKycStep(4, {
+                          companyName: data.employmentType === 'Self Employed' ? data.businessName : data.officeName,
+                          companyType: data.businessType,
+                          industrySector: data.businessCategory,
+                          isGstRegistered: data.hasGst,
+                          gstin: data.gstNumber,
+                          hasUdyamNumber: data.hasUdyam,
+                          udyamRegNumber: data.udyamNumber,
+                          businessAddressLine1: data.bizLine1,
+                          businessAddressLine2: data.bizLine2,
+                          businessLandmark: data.bizLandmark,
+                          businessState: data.bizState,
+                          businessCity: data.bizCity,
+                          businessPincode: data.bizPin,
+                          businessPremises: data.bizPremises,
+                          businessStartDate: data.bizStartDate,
+                          officialBusinessEmail: data.bizEmail,
+                          monthlyIncome: data.employmentType === 'Self Employed' ? data.bizMonthlyIncome : undefined,
+                          employmentAddressLine1: data.officeLine1,
+                          employmentAddressLine2: data.officeLine2,
+                          employmentLandmark: data.officeLandmark,
+                          employmentState: data.officeState,
+                          employmentCity: data.officeCity,
+                          employmentPin: data.officePin,
+                          employmentApplicantDesignation: data.employmentType === 'Self Employed' ? data.selfEmpDesignation : data.designation,
+                          employmentApplicantDateOfJoining: data.dateOfJoining,
+                          employmentReportingAuthName: data.reportingAuthName,
+                          employmentReportingAuthMobile: data.reportingAuthMobile,
+                          employmentReportingAuthDesignation: data.reportingAuthDesignation,
+                        });
+                        if (onUpdateUser) onUpdateUser(freshUser);
+                        return true;
+                      }
+                      return true;
+                    } catch (err: any) {
+                      Alert.alert('Save Failed', err?.message || 'Unable to save step details.');
+                      return false;
+                    } finally {
+                      setIsSaving(false);
+                    }
+                  }}
                   onSubStepChange={(nextSubStep: number) => {
                     if (profileStep === 2) {
                       if (nextSubStep >= 2) Alert.alert('Saved', 'Step saved successfully!');
@@ -1393,83 +1457,33 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   onSaveProfile={async (data: ProfileKycFormData) => {
                     setIsSaving(true);
                     try {
-                      const updatedProfile = {
-                        ...(user || {}),
-                        name: data.name || user?.name || '',
-                        email: data.email || user?.email || '',
-                        employmentType: data.employmentType,
-                        city: data.city || user?.city || '',
-                        state: data.state || user?.state || '',
-                        pincode: data.currPin || user?.pincode || '',
-                        currentAddressLine1: data.currLine1 || user?.currentAddressLine1 || '',
-                        currentAddressLine2: data.currLine2 || user?.currentAddressLine2 || '',
-                        currentLandmark: data.currLandmark || user?.currentLandmark || '',
-                        currentState: data.currState || data.state || user?.currentState || user?.state || '',
-                        currentCity: data.currCity || user?.currentCity || user?.city || '',
-                        currentPincode: data.currPin || user?.currentPincode || user?.pincode || '',
-                        residenceType: data.residenceType || user?.residenceType || '',
-                        residenceSince: data.residenceSince || user?.residenceSince || '',
-                        permanentAddressLine1: data.permLine1 || user?.permanentAddressLine1 || '',
-                        permanentAddressLine2: data.permLine2 || user?.permanentAddressLine2 || '',
-                        permanentLandmark: data.permLandmark || user?.permanentLandmark || '',
-                        permanentState: data.permState || data.state || user?.permanentState || '',
-                        permanentCity: data.permCity || user?.permanentCity || '',
-                        permanentPincode: data.permPin || user?.permanentPincode || '',
-                        dob: data.dob || user?.dob || '',
-                        gender: data.gender || user?.gender || '',
-                        panNumber: data.panNumber || user?.panNumber || '',
-                        aadhaarNumber: data.aadhaarNumber || user?.aadhaarNumber || '',
-                        salaryBank: data.bankName || user?.salaryBank || '',
-                        educationalQualification: data.education || user?.educationalQualification || '',
-                        mothersName: data.motherName || user?.mothersName || '',
-                        maritalStatus: data.maritalStatus || user?.maritalStatus || '',
-                        spouseName: data.spouseName || user?.spouseName || '',
-                        spouseDob: data.spouseDob || user?.spouseDob || '',
-                        spouseProfile: data.spouseProfile || user?.spouseProfile || '',
-                        numberOfDependents: data.dependents || user?.numberOfDependents || '',
-                        bankBranchName: data.branchDetails || user?.bankBranchName || '',
-                        bankAccountNumber: data.accountNumber || user?.bankAccountNumber || '',
-                        bankAccountType: data.accountType || user?.bankAccountType || '',
-                        bankAccountSince: data.accountSince || user?.bankAccountSince || '',
-                        businessAddressLine1: data.bizLine1 || user?.businessAddressLine1 || '',
-                        businessAddressLine2: data.bizLine2 || user?.businessAddressLine2 || '',
-                        businessLandmark: data.bizLandmark || user?.businessLandmark || '',
-                        businessState: data.bizState || user?.businessState || '',
-                        businessCity: data.bizCity || user?.businessCity || '',
-                        businessPincode: data.bizPin || user?.businessPincode || '',
-                        businessPremises: data.bizPremises || user?.businessPremises || '',
-                        businessStartDate: data.bizStartDate || user?.businessStartDate || '',
-                        monthlyBusinessIncome: data.bizMonthlyIncome ? Number(data.bizMonthlyIncome) : user?.monthlyBusinessIncome,
-                        officialBusinessEmail: data.bizEmail || user?.officialBusinessEmail || '',
-                        ...(data.employmentType === 'Salaried' ? {
-                          employmentAddressLine1: data.officeLine1 || user?.employmentAddressLine1 || '',
-                          employmentAddressLine2: data.officeLine2 || user?.employmentAddressLine2 || '',
-                          employmentLandmark: data.officeLandmark || user?.employmentLandmark || '',
-                          employmentState: data.officeState || user?.employmentState || '',
-                          employmentCity: data.officeCity || user?.employmentCity || '',
-                          employmentPin: data.officePin || user?.employmentPin || '',
-                          employmentApplicantDesignation: data.designation || user?.employmentApplicantDesignation || '',
-                          employmentApplicantDateOfJoining: data.dateOfJoining || user?.employmentApplicantDateOfJoining || '',
-                          employmentReportingAuthName: data.reportingAuthName || user?.employmentReportingAuthName || '',
-                          employmentReportingAuthMobile: data.reportingAuthMobile || user?.employmentReportingAuthMobile || '',
-                          employmentReportingAuthDesignation: data.reportingAuthDesignation || user?.employmentReportingAuthDesignation || '',
-                        } : {}),
-                        kycDetails: data,
-                        isKycCompleted: Boolean(data.panNumber && data.aadhaarNumber && data.currLine1),
-                      } as UserProfile;
-                      try {
-                        await dbSyncService.updateUserProfile(updatedProfile);
-                      } catch {
-                        // continue updating local state
-                      }
+                      const freshUser = await dbSyncService.updateKycStep(3, {
+                        currentAddressLine1: data.currLine1,
+                        currentAddressLine2: data.currLine2,
+                        currentLandmark: data.currLandmark,
+                        currentState: data.currState || data.state,
+                        currentCity: data.currCity,
+                        currentPincode: data.currPin,
+                        residenceType: data.residenceType,
+                        residenceSince: data.residenceSince,
+                        permanentAddressLine1: data.permLine1,
+                        permanentAddressLine2: data.permLine2,
+                        permanentLandmark: data.permLandmark,
+                        permanentState: data.permState || data.state,
+                        permanentCity: data.permCity,
+                        permanentPincode: data.permPin,
+                      });
                       if (onUpdateUser) {
-                        onUpdateUser(updatedProfile);
+                        onUpdateUser(freshUser);
                       }
+                      Alert.alert('Saved', 'Step saved successfully!');
                       if (profileStep < 5) {
                         setProfileStep(profileStep + 1);
                       } else {
                         setIsEditModalOpen(false);
                       }
+                    } catch (err: any) {
+                      Alert.alert('Save Failed', err?.message || 'Unable to save address details.');
                     } finally {
                       setIsSaving(false);
                     }

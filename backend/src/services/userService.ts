@@ -487,6 +487,156 @@ export class UserService {
       updatedAt: row.updated_at ? new Date(row.updated_at).toISOString() : undefined,
     };
   }
+
+  public async updateKycStep(
+    userId: string,
+    step: number,
+    payload: Record<string, any>
+  ): Promise<any | null> {
+    const sql = getDb();
+
+    if (step === 1) {
+      const fullName = payload.name !== undefined ? payload.name : payload.fullName;
+      await sql`
+        UPDATE users
+        SET full_name = CASE WHEN ${fullName !== undefined} THEN ${String(fullName ?? '')} ELSE full_name END,
+            email = CASE WHEN ${payload.email !== undefined} THEN ${String(payload.email ?? '')} ELSE email END,
+            employment_type = CASE WHEN ${payload.employmentType !== undefined} THEN ${String(payload.employmentType ?? '')} ELSE employment_type END,
+            state = CASE WHEN ${payload.state !== undefined} THEN ${String(payload.state ?? '')} ELSE state END,
+            city = CASE WHEN ${payload.city !== undefined} THEN ${String(payload.city ?? '')} ELSE city END,
+            required_loan_amount = CASE WHEN ${payload.requiredLoanAmount !== undefined} THEN ${String(payload.requiredLoanAmount ?? '')} ELSE required_loan_amount END,
+            updated_at = NOW()
+        WHERE id = ${userId};
+      `;
+    } else if (step === 2) {
+      const cleanAadhaar =
+        payload.aadhaarNumber !== undefined
+          ? String(payload.aadhaarNumber ?? '').replace(/\D/g, '')
+          : undefined;
+      await sql`
+        UPDATE users
+        SET dob = CASE WHEN ${payload.dob !== undefined} THEN ${String(payload.dob ?? '')} ELSE dob END,
+            gender = CASE WHEN ${payload.gender !== undefined} THEN ${String(payload.gender ?? '')} ELSE gender END,
+            pan_number = CASE WHEN ${payload.panNumber !== undefined} THEN ${String(payload.panNumber ?? '')} ELSE pan_number END,
+            aadhaar_number = CASE WHEN ${cleanAadhaar !== undefined} THEN ${cleanAadhaar ?? ''} ELSE aadhaar_number END,
+            educational_qualification = CASE WHEN ${payload.educationalQualification !== undefined} THEN ${String(payload.educationalQualification ?? '')} ELSE educational_qualification END,
+            mothers_name = CASE WHEN ${payload.mothersName !== undefined} THEN ${String(payload.mothersName ?? '')} ELSE mothers_name END,
+            marital_status = CASE WHEN ${payload.maritalStatus !== undefined} THEN ${String(payload.maritalStatus ?? '')} ELSE marital_status END,
+            spouse_name = CASE WHEN ${payload.spouseName !== undefined} THEN ${String(payload.spouseName ?? '')} ELSE spouse_name END,
+            spouse_dob = CASE WHEN ${payload.spouseDob !== undefined} THEN ${String(payload.spouseDob ?? '')} ELSE spouse_dob END,
+            spouse_profile = CASE WHEN ${payload.spouseProfile !== undefined} THEN ${String(payload.spouseProfile ?? '')} ELSE spouse_profile END,
+            number_of_dependents = CASE WHEN ${payload.numberOfDependents !== undefined} THEN ${String(payload.numberOfDependents ?? '')} ELSE number_of_dependents END,
+            updated_at = NOW()
+        WHERE id = ${userId};
+      `;
+    } else if (step === 3) {
+      await sql`
+        UPDATE users
+        SET current_address_line1 = CASE WHEN ${payload.currentAddressLine1 !== undefined} THEN ${String(payload.currentAddressLine1 ?? '')} ELSE current_address_line1 END,
+            current_address_line2 = CASE WHEN ${payload.currentAddressLine2 !== undefined} THEN ${String(payload.currentAddressLine2 ?? '')} ELSE current_address_line2 END,
+            current_landmark = CASE WHEN ${payload.currentLandmark !== undefined} THEN ${String(payload.currentLandmark ?? '')} ELSE current_landmark END,
+            current_state = CASE WHEN ${payload.currentState !== undefined} THEN ${String(payload.currentState ?? '')} ELSE current_state END,
+            current_city = CASE WHEN ${payload.currentCity !== undefined} THEN ${String(payload.currentCity ?? '')} ELSE current_city END,
+            current_pincode = CASE WHEN ${payload.currentPincode !== undefined} THEN ${String(payload.currentPincode ?? '')} ELSE current_pincode END,
+            residence_type = CASE WHEN ${payload.residenceType !== undefined} THEN ${String(payload.residenceType ?? '')} ELSE residence_type END,
+            residence_since = CASE WHEN ${payload.residenceSince !== undefined} THEN ${String(payload.residenceSince ?? '')} ELSE residence_since END,
+            permanent_address_line1 = CASE WHEN ${payload.permanentAddressLine1 !== undefined} THEN ${String(payload.permanentAddressLine1 ?? '')} ELSE permanent_address_line1 END,
+            permanent_address_line2 = CASE WHEN ${payload.permanentAddressLine2 !== undefined} THEN ${String(payload.permanentAddressLine2 ?? '')} ELSE permanent_address_line2 END,
+            permanent_landmark = CASE WHEN ${payload.permanentLandmark !== undefined} THEN ${String(payload.permanentLandmark ?? '')} ELSE permanent_landmark END,
+            permanent_state = CASE WHEN ${payload.permanentState !== undefined} THEN ${String(payload.permanentState ?? '')} ELSE permanent_state END,
+            permanent_city = CASE WHEN ${payload.permanentCity !== undefined} THEN ${String(payload.permanentCity ?? '')} ELSE permanent_city END,
+            permanent_pincode = CASE WHEN ${payload.permanentPincode !== undefined} THEN ${String(payload.permanentPincode ?? '')} ELSE permanent_pincode END,
+            updated_at = NOW()
+        WHERE id = ${userId};
+      `;
+    } else if (step === 4) {
+      await sql`
+        UPDATE users
+        SET company_name = CASE WHEN ${payload.companyName !== undefined} THEN ${String(payload.companyName ?? '')} ELSE company_name END,
+            company_type = CASE WHEN ${payload.companyType !== undefined} THEN ${String(payload.companyType ?? '')} ELSE company_type END,
+            industry_sector = CASE WHEN ${payload.industrySector !== undefined} THEN ${String(payload.industrySector ?? '')} ELSE industry_sector END,
+            is_gst_registered = CASE WHEN ${payload.isGstRegistered !== undefined} THEN ${String(payload.isGstRegistered ?? '')} ELSE is_gst_registered END,
+            gstin = CASE WHEN ${payload.gstin !== undefined} THEN ${String(payload.gstin ?? '')} ELSE gstin END,
+            has_udyam_number = CASE WHEN ${payload.hasUdyamNumber !== undefined} THEN ${String(payload.hasUdyamNumber ?? '')} ELSE has_udyam_number END,
+            udyam_reg_number = CASE WHEN ${payload.udyamRegNumber !== undefined} THEN ${String(payload.udyamRegNumber ?? '')} ELSE udyam_reg_number END,
+            business_address_line1 = CASE WHEN ${payload.businessAddressLine1 !== undefined} THEN ${String(payload.businessAddressLine1 ?? '')} ELSE business_address_line1 END,
+            business_address_line2 = CASE WHEN ${payload.businessAddressLine2 !== undefined} THEN ${String(payload.businessAddressLine2 ?? '')} ELSE business_address_line2 END,
+            business_landmark = CASE WHEN ${payload.businessLandmark !== undefined} THEN ${String(payload.businessLandmark ?? '')} ELSE business_landmark END,
+            business_state = CASE WHEN ${payload.businessState !== undefined} THEN ${String(payload.businessState ?? '')} ELSE business_state END,
+            business_city = CASE WHEN ${payload.businessCity !== undefined} THEN ${String(payload.businessCity ?? '')} ELSE business_city END,
+            business_pincode = CASE WHEN ${payload.businessPincode !== undefined} THEN ${String(payload.businessPincode ?? '')} ELSE business_pincode END,
+            business_premises = CASE WHEN ${payload.businessPremises !== undefined} THEN ${String(payload.businessPremises ?? '')} ELSE business_premises END,
+            business_start_date = CASE WHEN ${payload.businessStartDate !== undefined} THEN ${String(payload.businessStartDate ?? '')} ELSE business_start_date END,
+            official_business_email = CASE WHEN ${payload.officialBusinessEmail !== undefined} THEN ${String(payload.officialBusinessEmail ?? '')} ELSE official_business_email END,
+            monthly_income = CASE WHEN ${payload.monthlyIncome !== undefined} THEN ${Number(payload.monthlyIncome) || 0} ELSE monthly_income END,
+            employment_address_line1 = CASE WHEN ${payload.employmentAddressLine1 !== undefined} THEN ${String(payload.employmentAddressLine1 ?? '')} ELSE employment_address_line1 END,
+            employment_address_line2 = CASE WHEN ${payload.employmentAddressLine2 !== undefined} THEN ${String(payload.employmentAddressLine2 ?? '')} ELSE employment_address_line2 END,
+            employment_landmark = CASE WHEN ${payload.employmentLandmark !== undefined} THEN ${String(payload.employmentLandmark ?? '')} ELSE employment_landmark END,
+            employment_state = CASE WHEN ${payload.employmentState !== undefined} THEN ${String(payload.employmentState ?? '')} ELSE employment_state END,
+            employment_city = CASE WHEN ${payload.employmentCity !== undefined} THEN ${String(payload.employmentCity ?? '')} ELSE employment_city END,
+            employment_pin = CASE WHEN ${payload.employmentPin !== undefined} THEN ${String(payload.employmentPin ?? '')} ELSE employment_pin END,
+            employment_applicant_designation = CASE WHEN ${payload.employmentApplicantDesignation !== undefined} THEN ${String(payload.employmentApplicantDesignation ?? '')} ELSE employment_applicant_designation END,
+            employment_applicant_date_of_joining = CASE WHEN ${payload.employmentApplicantDateOfJoining !== undefined} THEN ${String(payload.employmentApplicantDateOfJoining ?? '')} ELSE employment_applicant_date_of_joining END,
+            employment_reporting_auth_name = CASE WHEN ${payload.employmentReportingAuthName !== undefined} THEN ${String(payload.employmentReportingAuthName ?? '')} ELSE employment_reporting_auth_name END,
+            employment_reporting_auth_mobile = CASE WHEN ${payload.employmentReportingAuthMobile !== undefined} THEN ${String(payload.employmentReportingAuthMobile ?? '')} ELSE employment_reporting_auth_mobile END,
+            employment_reporting_auth_designation = CASE WHEN ${payload.employmentReportingAuthDesignation !== undefined} THEN ${String(payload.employmentReportingAuthDesignation ?? '')} ELSE employment_reporting_auth_designation END,
+            updated_at = NOW()
+        WHERE id = ${userId};
+      `;
+    } else if (step === 5) {
+      const salaryBank = payload.salaryBank !== undefined ? payload.salaryBank : payload.bankName;
+      await sql`
+        UPDATE users
+        SET salary_bank = CASE WHEN ${salaryBank !== undefined} THEN ${String(salaryBank ?? '')} ELSE salary_bank END,
+            bank_branch_name = CASE WHEN ${payload.bankBranchName !== undefined} THEN ${String(payload.bankBranchName ?? '')} ELSE bank_branch_name END,
+            bank_account_number = CASE WHEN ${payload.bankAccountNumber !== undefined} THEN ${String(payload.bankAccountNumber ?? '')} ELSE bank_account_number END,
+            bank_account_type = CASE WHEN ${payload.bankAccountType !== undefined} THEN ${String(payload.bankAccountType ?? '')} ELSE bank_account_type END,
+            bank_account_since = CASE WHEN ${payload.bankAccountSince !== undefined} THEN ${String(payload.bankAccountSince ?? '')} ELSE bank_account_since END,
+            updated_at = NOW()
+        WHERE id = ${userId};
+      `;
+    } else if (step === 6) {
+      await sql`
+        UPDATE users
+        SET ref1_name = CASE WHEN ${payload.ref1Name !== undefined} THEN ${String(payload.ref1Name ?? '')} ELSE ref1_name END,
+            ref1_mobile = CASE WHEN ${payload.ref1Mobile !== undefined} THEN ${String(payload.ref1Mobile ?? '')} ELSE ref1_mobile END,
+            ref1_relation = CASE WHEN ${payload.ref1Relation !== undefined} THEN ${String(payload.ref1Relation ?? '')} ELSE ref1_relation END,
+            ref1_designation = CASE WHEN ${payload.ref1Designation !== undefined} THEN ${String(payload.ref1Designation ?? '')} ELSE ref1_designation END,
+            ref1_city = CASE WHEN ${payload.ref1City !== undefined} THEN ${String(payload.ref1City ?? '')} ELSE ref1_city END,
+            ref2_name = CASE WHEN ${payload.ref2Name !== undefined} THEN ${String(payload.ref2Name ?? '')} ELSE ref2_name END,
+            ref2_mobile = CASE WHEN ${payload.ref2Mobile !== undefined} THEN ${String(payload.ref2Mobile ?? '')} ELSE ref2_mobile END,
+            ref2_relation = CASE WHEN ${payload.ref2Relation !== undefined} THEN ${String(payload.ref2Relation ?? '')} ELSE ref2_relation END,
+            ref2_designation = CASE WHEN ${payload.ref2Designation !== undefined} THEN ${String(payload.ref2Designation ?? '')} ELSE ref2_designation END,
+            ref2_city = CASE WHEN ${payload.ref2City !== undefined} THEN ${String(payload.ref2City ?? '')} ELSE ref2_city END,
+            updated_at = NOW()
+        WHERE id = ${userId};
+      `;
+    } else if (step === 7) {
+      const hasLoan = payload.hasExistingLoan !== undefined ? String(payload.hasExistingLoan || 'NO') : undefined;
+      const loansJson =
+        payload.existingLoans !== undefined
+          ? JSON.stringify(Array.isArray(payload.existingLoans) ? payload.existingLoans : [])
+          : undefined;
+      await sql`
+        UPDATE users
+        SET has_existing_loan = CASE WHEN ${hasLoan !== undefined} THEN ${hasLoan ?? 'NO'} ELSE has_existing_loan END,
+            existing_loans = CASE WHEN ${loansJson !== undefined} THEN ${loansJson ?? '[]'}::jsonb ELSE existing_loans END,
+            updated_at = NOW()
+        WHERE id = ${userId};
+      `;
+    } else if (step === 8) {
+      await sql`
+        UPDATE users
+        SET is_kyc_completed = TRUE,
+            updated_at = NOW()
+        WHERE id = ${userId};
+      `;
+    } else {
+      throw new Error(`Invalid KYC step: ${step}`);
+    }
+
+    return await this.getProfileByUserId(userId);
+  }
 }
 
 export const userService = new UserService();

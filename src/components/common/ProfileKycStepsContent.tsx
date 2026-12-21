@@ -142,6 +142,7 @@ interface ProfileKycStepsContentProps {
   initialEmploymentType?: 'Salaried' | 'Self Employed';
   controlledSubStep?: 1 | 2 | 3;
   onSubStepChange?: (subStep: 1 | 2 | 3) => void;
+  onSaveSubStep?: (subStep: 1 | 2 | 3, data: ProfileKycFormData) => Promise<boolean>;
   submitButtonLabel?: string;
   hideNavigationButtons?: boolean;
   customSection?: 'applicant' | 'address' | 'employment' | 'bank';
@@ -159,6 +160,7 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
   initialEmploymentType,
   controlledSubStep,
   onSubStepChange,
+  onSaveSubStep,
   submitButtonLabel,
   hideNavigationButtons = false,
   customSection,
@@ -175,12 +177,20 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
       : customSection === 'bank'
       ? 4
       : controlledSubStep ?? internalStep;
-  const setStep = (next: 1 | 2 | 3) => {
+  const setStep = async (next: 1 | 2 | 3) => {
     if (customSection && onCustomStepChange) {
       if (customSection === 'applicant' && next === 3) onCustomStepChange(3);
       else if (customSection === 'address' && next === 2) onCustomStepChange(2);
       else if (customSection === 'employment' && next === 2) onCustomStepChange(5);
       return;
+    }
+    if (
+      controlledSubStep !== undefined &&
+      onSaveSubStep &&
+      ((controlledSubStep === 2 && next === 3) || (controlledSubStep === 1 && next === 2))
+    ) {
+      const ok = await onSaveSubStep(controlledSubStep, buildFormData());
+      if (!ok) return;
     }
     setInternalStep(next);
     onSubStepChange?.(next);
@@ -475,8 +485,7 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
     }
   };
 
-  const handleFinalSave = () => {
-    onSaveProfile({
+  const buildFormData = (): ProfileKycFormData => ({
       name: name.trim(),
       email: email.trim(),
       employmentType,
@@ -559,7 +568,10 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
       ref2Designation: ref2Designation.trim(),
       ref2State,
       ref2City,
-    });
+  });
+
+  const handleFinalSave = () => {
+    onSaveProfile(buildFormData());
   };
 
   const renderDropdownOptions = (
