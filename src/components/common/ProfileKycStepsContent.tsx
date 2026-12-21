@@ -193,6 +193,7 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
         if (!ok) return;
       }
     }
+    
     setInternalStep(next);
     onSubStepChange?.(next);
   };
