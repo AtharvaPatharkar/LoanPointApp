@@ -143,6 +143,7 @@ interface ProfileKycStepsContentProps {
   controlledSubStep?: 1 | 2 | 3;
   onSubStepChange?: (subStep: 1 | 2 | 3) => void;
   onSaveSubStep?: (subStep: 1 | 2 | 3, data: ProfileKycFormData) => Promise<boolean>;
+  formDataRef?: React.MutableRefObject<(() => ProfileKycFormData) | null>;
   submitButtonLabel?: string;
   hideNavigationButtons?: boolean;
   customSection?: 'applicant' | 'address' | 'employment' | 'bank';
@@ -161,6 +162,7 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
   controlledSubStep,
   onSubStepChange,
   onSaveSubStep,
+  formDataRef,
   submitButtonLabel,
   hideNavigationButtons = false,
   customSection,
@@ -184,13 +186,12 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
       else if (customSection === 'employment' && next === 2) onCustomStepChange(5);
       return;
     }
-    if (
-      controlledSubStep !== undefined &&
-      onSaveSubStep &&
-      ((controlledSubStep === 2 && next === 3) || (controlledSubStep === 1 && next === 2))
-    ) {
-      const ok = await onSaveSubStep(controlledSubStep, buildFormData());
-      if (!ok) return;
+    if (onSaveSubStep) {
+      const activeSubStep = controlledSubStep ?? internalStep;
+      if ((activeSubStep === 2 && next === 3) || (activeSubStep === 1 && next === 2)) {
+        const ok = await onSaveSubStep(activeSubStep, buildFormData());
+        if (!ok) return;
+      }
     }
     setInternalStep(next);
     onSubStepChange?.(next);
@@ -573,6 +574,10 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
   const handleFinalSave = () => {
     onSaveProfile(buildFormData());
   };
+
+  if (formDataRef) {
+    formDataRef.current = buildFormData;
+  }
 
   const renderDropdownOptions = (
     key: string,

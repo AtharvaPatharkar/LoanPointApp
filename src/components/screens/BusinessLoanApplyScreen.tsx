@@ -564,8 +564,98 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
     setCurrentStep(9);
   };
 
+  const kycFormGetterRef = useRef<(() => ProfileKycFormData) | null>(null);
+
   const handleSaveKycStep = async () => {
     if (isSavingKycStep || isSubmitting || isApplyingAndClosing) return;
+    if (currentStep === 2 || currentStep === 3 || currentStep === 4 || currentStep === 5) {
+      const formData = kycFormGetterRef.current?.();
+      if (formData) {
+        setIsSavingKycStep(true);
+        try {
+          let freshUser: UserProfile;
+          if (currentStep === 2) {
+            freshUser = await dbSyncService.updateKycStep(2, {
+              dob: formData.dob,
+              gender: formData.gender,
+              panNumber: formData.panNumber,
+              aadhaarNumber: formData.aadhaarNumber,
+              educationalQualification: formData.education,
+              mothersName: formData.motherName,
+              maritalStatus: formData.maritalStatus,
+              spouseName: formData.spouseName,
+              spouseDob: formData.spouseDob,
+              spouseProfile: formData.spouseProfile,
+              numberOfDependents: formData.dependents,
+            });
+          } else if (currentStep === 3) {
+            freshUser = await dbSyncService.updateKycStep(3, {
+              currentAddressLine1: formData.currLine1,
+              currentAddressLine2: formData.currLine2,
+              currentLandmark: formData.currLandmark,
+              currentState: formData.currState || formData.state,
+              currentCity: formData.currCity,
+              currentPincode: formData.currPin,
+              residenceType: formData.residenceType,
+              residenceSince: formData.residenceSince,
+              permanentAddressLine1: formData.permLine1,
+              permanentAddressLine2: formData.permLine2,
+              permanentLandmark: formData.permLandmark,
+              permanentState: formData.permState || formData.state,
+              permanentCity: formData.permCity,
+              permanentPincode: formData.permPin,
+            });
+          } else if (currentStep === 4) {
+            freshUser = await dbSyncService.updateKycStep(4, {
+              companyName: formData.employmentType === 'Self Employed' ? formData.businessName : formData.officeName,
+              companyType: formData.businessType,
+              industrySector: formData.businessCategory,
+              isGstRegistered: formData.hasGst,
+              gstin: formData.gstNumber,
+              hasUdyamNumber: formData.hasUdyam,
+              udyamRegNumber: formData.udyamNumber,
+              businessAddressLine1: formData.bizLine1,
+              businessAddressLine2: formData.bizLine2,
+              businessLandmark: formData.bizLandmark,
+              businessState: formData.bizState,
+              businessCity: formData.bizCity,
+              businessPincode: formData.bizPin,
+              businessPremises: formData.bizPremises,
+              businessStartDate: formData.bizStartDate,
+              officialBusinessEmail: formData.bizEmail,
+              monthlyIncome: formData.employmentType === 'Self Employed' ? formData.bizMonthlyIncome : undefined,
+              employmentAddressLine1: formData.officeLine1,
+              employmentAddressLine2: formData.officeLine2,
+              employmentLandmark: formData.officeLandmark,
+              employmentState: formData.officeState,
+              employmentCity: formData.officeCity,
+              employmentPin: formData.officePin,
+              employmentApplicantDesignation: formData.employmentType === 'Self Employed' ? formData.selfEmpDesignation : formData.designation,
+              employmentApplicantDateOfJoining: formData.dateOfJoining,
+              employmentReportingAuthName: formData.reportingAuthName,
+              employmentReportingAuthMobile: formData.reportingAuthMobile,
+              employmentReportingAuthDesignation: formData.reportingAuthDesignation,
+            });
+          } else {
+            freshUser = await dbSyncService.updateKycStep(5, {
+              salaryBank: formData.bankName,
+              bankBranchName: formData.branchDetails,
+              bankAccountNumber: formData.accountNumber,
+              bankAccountType: formData.accountType,
+              bankAccountSince: formData.accountSince,
+            });
+          }
+          onUserUpdated?.(freshUser);
+          Alert.alert('Saved', 'Step saved successfully!');
+          setCurrentStep((prev) => (prev + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9);
+        } catch (err: any) {
+          Alert.alert('Save Failed', err?.message || 'Unable to save details. Please try again.');
+        } finally {
+          setIsSavingKycStep(false);
+        }
+        return;
+      }
+    }
     if (currentStep === 6) {
       setIsSavingKycStep(true);
       try {
@@ -903,6 +993,7 @@ export const BusinessLoanApplyScreen: React.FC<BusinessLoanApplyScreenProps> = (
                 isSaving={false}
                 submitButtonLabel="Continue →"
                 hideNavigationButtons={true}
+                formDataRef={kycFormGetterRef}
                 hideBasicFields={true}
                 initialState={step1SavedData?.state || user?.kycDetails?.state || ''}
                 initialCity={step1SavedData?.city || city || ''}
