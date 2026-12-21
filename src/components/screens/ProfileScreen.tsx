@@ -949,17 +949,25 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   hideState={true}
                   hideApplyAndClose={true}
                   hideLoanFields={true}
-                  onSaveAndContinue={async () => {
-                    if (user?.mobile && onUpdateUser) {
-                      try {
-                        const fresh = await dbSyncService.getUserByMobile(user.mobile);
-                        if (fresh) onUpdateUser(fresh);
-                      } catch {
-                        // keep existing user if refresh fails
-                      }
+                  skipInternalProfileSync={true}
+                  onSaveAndContinue={async (data) => {
+                    setIsSaving(true);
+                    try {
+                      const freshUser = await dbSyncService.updateKycStep(1, {
+                        name: data.fullName,
+                        email: data.email,
+                        employmentType: data.employmentType,
+                        state: data.state,
+                        city: data.city,
+                      });
+                      if (onUpdateUser) onUpdateUser(freshUser);
+                      Alert.alert('Saved', 'Step saved successfully!');
+                      setProfileStep(2);
+                    } catch (err: any) {
+                      Alert.alert('Save Failed', err?.message || 'Unable to save basic details.');
+                    } finally {
+                      setIsSaving(false);
                     }
-                    Alert.alert('Saved', 'Step saved successfully!');
-                    setProfileStep(2);
                   }}
                   onApplyAndClose={() => {
                     setIsEditModalOpen(false);

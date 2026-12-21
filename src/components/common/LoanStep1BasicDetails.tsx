@@ -53,6 +53,7 @@ interface LoanStep1BasicDetailsProps {
   hideState?: boolean;
   hideApplyAndClose?: boolean;
   hideLoanFields?: boolean;
+  skipInternalProfileSync?: boolean;
   onSaveAndContinue: (data: LoanStep1Data) => void;
   onApplyAndClose: (newApp: LoanApplication) => void;
 }
@@ -65,6 +66,7 @@ export const LoanStep1BasicDetails: React.FC<LoanStep1BasicDetailsProps> = ({
   hideState = false,
   hideApplyAndClose = false,
   hideLoanFields = false,
+  skipInternalProfileSync = false,
   onSaveAndContinue,
   onApplyAndClose,
 }) => {
@@ -184,7 +186,7 @@ export const LoanStep1BasicDetails: React.FC<LoanStep1BasicDetailsProps> = ({
   const handleSaveAndContinue = () => {
     if (!validateFields()) return;
     const payload = buildPayload();
-    if (user) {
+    if (!skipInternalProfileSync && user) {
       dbSyncService
         .updateUserProfile({
           ...user,
