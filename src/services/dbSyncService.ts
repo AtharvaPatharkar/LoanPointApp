@@ -152,6 +152,21 @@ export class DbSyncService {
   }
 
   /**
+   * Fetch an individual KYC step (1-8) independently via Backend API
+   */
+  public async getKycStep(step: number): Promise<Record<string, any>> {
+    try {
+      const res = await apiRequest(`/user/kyc/step/${step}`, {
+        method: 'GET',
+      });
+      return (res?.data || {}) as Record<string, any>;
+    } catch (err) {
+      console.warn(`API KYC step ${step} fetch error:`, err instanceof Error ? err.message : 'Unknown error');
+      throw err;
+    }
+  }
+
+  /**
    * Update an individual KYC step (1-8) independently via Backend API
    */
   public async updateKycStep(step: number, payload: Record<string, any>): Promise<UserProfile> {

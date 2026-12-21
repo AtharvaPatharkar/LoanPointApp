@@ -570,7 +570,6 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
       setIsSavingKycStep(true);
       try {
         const payload: Partial<UserProfile> = {
-          ...(user || {}),
           ref1Name: ref1Name.trim().toUpperCase(),
           ref1Mobile: ref1Mobile.replace(/\D/g, '').slice(-10),
           ref1Relation: ref1Relation.trim().toUpperCase(),
@@ -582,8 +581,8 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
           ref2Designation: ref2Designation.trim().toUpperCase(),
           ref2City: ref2City.trim().toUpperCase(),
         };
-        const updated = await dbSyncService.updateUserProfile(payload as UserProfile);
-        onUserUpdated?.({ ...(user || {}), ...(typeof updated === 'object' && updated ? updated : {}) } as UserProfile);
+        const updated = await dbSyncService.updateKycStep(6, payload as Record<string, any>);
+        onUserUpdated?.(updated);
         Alert.alert('Saved', 'Step saved successfully!');
         setCurrentStep(7);
       } catch (err: any) {
@@ -597,7 +596,6 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
       setIsSavingKycStep(true);
       try {
         const payload: Partial<UserProfile> = {
-          ...(user || {}),
           hasExistingLoan,
           existingLoans: hasExistingLoan === 'YES' ? existingLoans : [],
           existingEmi:
@@ -605,8 +603,11 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
               ? String(existingLoans.reduce((sum, l) => sum + (Number(l.emi) || 0), 0))
               : existingEmi.trim() || user?.existingEmi,
         };
-        const updated = await dbSyncService.updateUserProfile(payload as UserProfile);
-        onUserUpdated?.({ ...(user || {}), ...(typeof updated === 'object' && updated ? updated : {}) } as UserProfile);
+        const updated = await dbSyncService.updateKycStep(7, {
+          hasExistingLoan,
+          existingLoans: hasExistingLoan === 'YES' ? existingLoans : [],
+        });
+        onUserUpdated?.(updated);
         Alert.alert('Saved', 'Step saved successfully!');
         setCurrentStep(8);
       } catch (err: any) {
@@ -618,9 +619,8 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
     }
     setIsSavingKycStep(true);
     try {
-      const payload: Partial<UserProfile> = { ...(user || {}) };
-      const updated = await dbSyncService.updateUserProfile(payload as UserProfile);
-      onUserUpdated?.({ ...(user || {}), ...(typeof updated === 'object' && updated ? updated : {}) } as UserProfile);
+      const updated = await dbSyncService.updateKycStep(8, {});
+      onUserUpdated?.(updated);
       Alert.alert('Saved', 'Step saved successfully!');
       if (currentStep < 9) {
         setCurrentStep((prev) => (prev + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9);

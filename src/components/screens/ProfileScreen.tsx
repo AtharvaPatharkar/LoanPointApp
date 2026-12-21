@@ -64,6 +64,24 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   // Edit Profile Modal State
   const [isEditModalOpen, setIsEditModalOpen] = useState<boolean>(false);
   const [profileStep, setProfileStep] = useState<number>(1); // Steps 1-8
+
+  useEffect(() => {
+    if (!isEditModalOpen || !user?.mobile || !onUpdateUser) return;
+    let cancelled = false;
+    dbSyncService
+      .getKycStep(profileStep)
+      .then((stepData) => {
+        if (!cancelled && stepData && Object.keys(stepData).length > 0) {
+          onUpdateUser({ ...user, ...stepData } as UserProfile);
+        }
+      })
+      .catch(() => {
+        // fallback to existing user state if step fetch fails
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isEditModalOpen, profileStep]);
   const [bankNameInput, setBankNameInput] = useState<string>(user?.salaryBank || '');
   const [bankBranchInput, setBankBranchInput] = useState<string>('');
   const [bankAccountNoInput, setBankAccountNoInput] = useState<string>('');

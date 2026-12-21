@@ -637,6 +637,192 @@ export class UserService {
 
     return await this.getProfileByUserId(userId);
   }
+
+  public async getKycStep(userId: string, step: number): Promise<Record<string, any> | null> {
+    const sql = getDb();
+
+    if (step === 1) {
+      const rows = (await sql`
+        SELECT full_name, email, employment_type, state, city, required_loan_amount
+        FROM users WHERE id = ${userId} LIMIT 1;
+      `) as any[];
+      if (!rows?.length) return null;
+      const r = rows[0];
+      return {
+        name: r.full_name || '',
+        email: r.email || '',
+        employmentType: r.employment_type || 'Salaried',
+        state: r.state || '',
+        city: r.city || '',
+        requiredLoanAmount: r.required_loan_amount || '',
+      };
+    }
+
+    if (step === 2) {
+      const rows = (await sql`
+        SELECT dob, gender, pan_number, aadhaar_number, educational_qualification,
+               mothers_name, marital_status, spouse_name, spouse_dob, spouse_profile,
+               number_of_dependents
+        FROM users WHERE id = ${userId} LIMIT 1;
+      `) as any[];
+      if (!rows?.length) return null;
+      const r = rows[0];
+      return {
+        dob: r.dob || '',
+        gender: r.gender || '',
+        panNumber: r.pan_number || '',
+        aadhaarNumber: r.aadhaar_number || '',
+        educationalQualification: r.educational_qualification || '',
+        mothersName: r.mothers_name || '',
+        maritalStatus: r.marital_status || '',
+        spouseName: r.spouse_name || '',
+        spouseDob: r.spouse_dob || '',
+        spouseProfile: r.spouse_profile || '',
+        numberOfDependents: r.number_of_dependents || '',
+      };
+    }
+
+    if (step === 3) {
+      const rows = (await sql`
+        SELECT current_address_line1, current_address_line2, current_landmark,
+               current_state, current_city, current_pincode, residence_type, residence_since,
+               permanent_address_line1, permanent_address_line2, permanent_landmark,
+               permanent_state, permanent_city, permanent_pincode
+        FROM users WHERE id = ${userId} LIMIT 1;
+      `) as any[];
+      if (!rows?.length) return null;
+      const r = rows[0];
+      return {
+        currentAddressLine1: r.current_address_line1 || '',
+        currentAddressLine2: r.current_address_line2 || '',
+        currentLandmark: r.current_landmark || '',
+        currentState: r.current_state || '',
+        currentCity: r.current_city || '',
+        currentPincode: r.current_pincode || '',
+        residenceType: r.residence_type || '',
+        residenceSince: r.residence_since || '',
+        permanentAddressLine1: r.permanent_address_line1 || '',
+        permanentAddressLine2: r.permanent_address_line2 || '',
+        permanentLandmark: r.permanent_landmark || '',
+        permanentState: r.permanent_state || '',
+        permanentCity: r.permanent_city || '',
+        permanentPincode: r.permanent_pincode || '',
+      };
+    }
+
+    if (step === 4) {
+      const rows = (await sql`
+        SELECT company_name, company_type, industry_sector, is_gst_registered, gstin,
+               has_udyam_number, udyam_reg_number, business_address_line1, business_address_line2,
+               business_landmark, business_state, business_city, business_pincode,
+               business_premises, business_start_date, official_business_email, monthly_income,
+               employment_address_line1, employment_address_line2, employment_landmark,
+               employment_state, employment_city, employment_pin,
+               employment_applicant_designation, employment_applicant_date_of_joining,
+               employment_reporting_auth_name, employment_reporting_auth_mobile,
+               employment_reporting_auth_designation
+        FROM users WHERE id = ${userId} LIMIT 1;
+      `) as any[];
+      if (!rows?.length) return null;
+      const r = rows[0];
+      return {
+        companyName: r.company_name || '',
+        companyType: r.company_type || '',
+        industrySector: r.industry_sector || '',
+        isGstRegistered: r.is_gst_registered || '',
+        gstin: r.gstin || '',
+        hasUdyamNumber: r.has_udyam_number || '',
+        udyamRegNumber: r.udyam_reg_number || '',
+        businessAddressLine1: r.business_address_line1 || '',
+        businessAddressLine2: r.business_address_line2 || '',
+        businessLandmark: r.business_landmark || '',
+        businessState: r.business_state || '',
+        businessCity: r.business_city || '',
+        businessPincode: r.business_pincode || '',
+        businessPremises: r.business_premises || '',
+        businessStartDate: r.business_start_date || '',
+        officialBusinessEmail: r.official_business_email || '',
+        monthlyIncome: r.monthly_income !== null && r.monthly_income !== undefined ? Number(r.monthly_income) : undefined,
+        employmentAddressLine1: r.employment_address_line1 || '',
+        employmentAddressLine2: r.employment_address_line2 || '',
+        employmentLandmark: r.employment_landmark || '',
+        employmentState: r.employment_state || '',
+        employmentCity: r.employment_city || '',
+        employmentPin: r.employment_pin || '',
+        employmentApplicantDesignation: r.employment_applicant_designation || '',
+        employmentApplicantDateOfJoining: r.employment_applicant_date_of_joining || '',
+        employmentReportingAuthName: r.employment_reporting_auth_name || '',
+        employmentReportingAuthMobile: r.employment_reporting_auth_mobile || '',
+        employmentReportingAuthDesignation: r.employment_reporting_auth_designation || '',
+      };
+    }
+
+    if (step === 5) {
+      const rows = (await sql`
+        SELECT salary_bank, bank_branch_name, bank_account_number, bank_account_type, bank_account_since
+        FROM users WHERE id = ${userId} LIMIT 1;
+      `) as any[];
+      if (!rows?.length) return null;
+      const r = rows[0];
+      return {
+        salaryBank: r.salary_bank || '',
+        bankBranchName: r.bank_branch_name || '',
+        bankAccountNumber: r.bank_account_number || '',
+        bankAccountType: r.bank_account_type || '',
+        bankAccountSince: r.bank_account_since || '',
+      };
+    }
+
+    if (step === 6) {
+      const rows = (await sql`
+        SELECT ref1_name, ref1_mobile, ref1_relation, ref1_designation, ref1_city,
+               ref2_name, ref2_mobile, ref2_relation, ref2_designation, ref2_city
+        FROM users WHERE id = ${userId} LIMIT 1;
+      `) as any[];
+      if (!rows?.length) return null;
+      const r = rows[0];
+      return {
+        ref1Name: r.ref1_name || '',
+        ref1Mobile: r.ref1_mobile || '',
+        ref1Relation: r.ref1_relation || '',
+        ref1Designation: r.ref1_designation || '',
+        ref1City: r.ref1_city || '',
+        ref2Name: r.ref2_name || '',
+        ref2Mobile: r.ref2_mobile || '',
+        ref2Relation: r.ref2_relation || '',
+        ref2Designation: r.ref2_designation || '',
+        ref2City: r.ref2_city || '',
+      };
+    }
+
+    if (step === 7) {
+      const rows = (await sql`
+        SELECT has_existing_loan, existing_loans
+        FROM users WHERE id = ${userId} LIMIT 1;
+      `) as any[];
+      if (!rows?.length) return null;
+      const r = rows[0];
+      return {
+        hasExistingLoan: r.has_existing_loan || 'NO',
+        existingLoans: Array.isArray(r.existing_loans) ? r.existing_loans : [],
+      };
+    }
+
+    if (step === 8) {
+      const rows = (await sql`
+        SELECT documents, is_kyc_completed
+        FROM users WHERE id = ${userId} LIMIT 1;
+      `) as any[];
+      if (!rows?.length) return null;
+      const r = rows[0];
+      return {
+        documents: Array.isArray(r.documents) ? r.documents : [],
+        isKycCompleted: Boolean(r.is_kyc_completed),
+      };
+    }
+
+    throw new Error(`Invalid KYC step: ${step}`);
+  }
 }
 
 export const userService = new UserService();
