@@ -865,7 +865,8 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
               defaultLoanType="education"
               defaultLoanTypeName="Education Loan"
               hideState={true}
-              onSaveAndContinue={(data) => {
+              skipInternalProfileSync={true}
+              onSaveAndContinue={async (data) => {
                 setStep1SavedData(data);
                 setFullName(data.fullName);
                 setEmailId(data.email);
@@ -873,6 +874,19 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
                 setLoanAmount(data.loanAmount);
                 if (data.loanAmount) {
                   setDetailedLoanAmount(data.loanAmount);
+                }
+                try {
+                  const freshUser = await dbSyncService.updateKycStep(1, {
+                    name: data.fullName,
+                    email: data.email,
+                    employmentType: data.employmentType,
+                    state: data.state,
+                    city: data.city,
+                    requiredLoanAmount: data.loanAmount,
+                  });
+                  onUserUpdated?.(freshUser);
+                } catch {
+                  // continue
                 }
                 setCurrentStep(2);
               }}
@@ -921,9 +935,73 @@ export const EducationLoanApplyScreen: React.FC<EducationLoanApplyScreenProps> =
                   if (data.aadhaarNumber) setAadhaarNumber(data.aadhaarNumber);
                   if (user) {
                     try {
-                      const updated = buildUpdatedUserProfile(user, data, { preserveBasicFields: true });
-                      await dbSyncService.updateUserProfile(updated);
-                      onUserUpdated?.({ ...user, ...updated });
+                      await dbSyncService.updateKycStep(2, {
+                        dob: data.dob,
+                        gender: data.gender,
+                        panNumber: data.panNumber,
+                        aadhaarNumber: data.aadhaarNumber,
+                        educationalQualification: data.education,
+                        mothersName: data.motherName,
+                        maritalStatus: data.maritalStatus,
+                        spouseName: data.spouseName,
+                        spouseDob: data.spouseDob,
+                        spouseProfile: data.spouseProfile,
+                        numberOfDependents: data.dependents,
+                      });
+                      await dbSyncService.updateKycStep(3, {
+                        currentAddressLine1: data.currLine1,
+                        currentAddressLine2: data.currLine2,
+                        currentLandmark: data.currLandmark,
+                        currentState: data.currState || data.state,
+                        currentCity: data.currCity,
+                        currentPincode: data.currPin,
+                        residenceType: data.residenceType,
+                        residenceSince: data.residenceSince,
+                        permanentAddressLine1: data.permLine1,
+                        permanentAddressLine2: data.permLine2,
+                        permanentLandmark: data.permLandmark,
+                        permanentState: data.permState || data.state,
+                        permanentCity: data.permCity,
+                        permanentPincode: data.permPin,
+                      });
+                      await dbSyncService.updateKycStep(4, {
+                        companyName: data.employmentType === 'Self Employed' ? data.businessName : data.officeName,
+                        companyType: data.businessType,
+                        industrySector: data.businessCategory,
+                        isGstRegistered: data.hasGst,
+                        gstin: data.gstNumber,
+                        hasUdyamNumber: data.hasUdyam,
+                        udyamRegNumber: data.udyamNumber,
+                        businessAddressLine1: data.bizLine1,
+                        businessAddressLine2: data.bizLine2,
+                        businessLandmark: data.bizLandmark,
+                        businessState: data.bizState,
+                        businessCity: data.bizCity,
+                        businessPincode: data.bizPin,
+                        businessPremises: data.bizPremises,
+                        businessStartDate: data.bizStartDate,
+                        officialBusinessEmail: data.bizEmail,
+                        monthlyIncome: data.employmentType === 'Self Employed' ? data.bizMonthlyIncome : undefined,
+                        employmentAddressLine1: data.officeLine1,
+                        employmentAddressLine2: data.officeLine2,
+                        employmentLandmark: data.officeLandmark,
+                        employmentState: data.officeState,
+                        employmentCity: data.officeCity,
+                        employmentPin: data.officePin,
+                        employmentApplicantDesignation: data.employmentType === 'Self Employed' ? data.selfEmpDesignation : data.designation,
+                        employmentApplicantDateOfJoining: data.dateOfJoining,
+                        employmentReportingAuthName: data.reportingAuthName,
+                        employmentReportingAuthMobile: data.reportingAuthMobile,
+                        employmentReportingAuthDesignation: data.reportingAuthDesignation,
+                      });
+                      const freshUser = await dbSyncService.updateKycStep(5, {
+                        salaryBank: data.bankName,
+                        bankBranchName: data.branchDetails,
+                        bankAccountNumber: data.accountNumber,
+                        bankAccountType: data.accountType,
+                        bankAccountSince: data.accountSince,
+                      });
+                      onUserUpdated?.(freshUser);
                     } catch {
                       // continue
                     }
