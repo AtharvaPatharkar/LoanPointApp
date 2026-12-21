@@ -227,8 +227,7 @@ export interface UserProfile {
     otherLoanType?: string;
     loanAmount: string;
     emi: string;
-    totalEmi: string;
-    emiPaid: string;
+    currentBalance: string;
   }>;
   loanPurpose?: string;
   requiredLoanAmount?: string;

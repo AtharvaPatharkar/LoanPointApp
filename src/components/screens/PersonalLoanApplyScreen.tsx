@@ -197,13 +197,12 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
       otherLoanType?: string;
       loanAmount: string;
       emi: string;
-      totalEmi: string;
-      emiPaid: string;
+      currentBalance: string;
     }>
   >(
     Array.isArray(user?.existingLoans) && user.existingLoans.length > 0
       ? user.existingLoans
-      : [{ bankNbfc: '', otherBankNbfc: '', loanType: '', otherLoanType: '', loanAmount: '', emi: user?.existingEmi || '', totalEmi: '', emiPaid: '' }]
+      : [{ bankNbfc: '', otherBankNbfc: '', loanType: '', otherLoanType: '', loanAmount: '', emi: user?.existingEmi || '', currentBalance: '' }]
   );
 
   const [isFinalConfirmed, setIsFinalConfirmed] = useState<boolean>(true);
@@ -560,14 +559,6 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
   const handleSaveKycStep = async () => {
     if (isSavingKycStep || isSubmitting || isApplyingAndClosing) return;
     if (currentStep === 6) {
-      if (!ref1Name.trim() || ref1Mobile.replace(/\D/g, '').length !== 10 || !ref1Relation.trim() || !ref1Designation.trim() || !ref1City.trim()) {
-        Alert.alert('Required', 'Please complete all Reference 1 details with a valid 10-digit mobile number.');
-        return;
-      }
-      if (!ref2Name.trim() || ref2Mobile.replace(/\D/g, '').length !== 10 || !ref2Relation.trim() || !ref2Designation.trim() || !ref2City.trim()) {
-        Alert.alert('Required', 'Please complete all Reference 2 details with a valid 10-digit mobile number.');
-        return;
-      }
       setIsSavingKycStep(true);
       try {
         const payload: Partial<UserProfile> = {
@@ -640,12 +631,6 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
       Alert.alert('Required', 'Please complete Step 1 Basic Details before applying.');
       return;
     }
-    if (!ref1Name.trim() || ref1Mobile.replace(/\D/g, '').length !== 10 || !ref1Relation.trim() || !ref1Designation.trim() || !ref1City.trim() ||
-        !ref2Name.trim() || ref2Mobile.replace(/\D/g, '').length !== 10 || !ref2Relation.trim() || !ref2Designation.trim() || !ref2City.trim()) {
-      setCurrentStep(6);
-      Alert.alert('Required', 'Please complete Step 6 Local References before applying.');
-      return;
-    }
     if (!uploadedDocs.panCard || !uploadedDocs.aadhaarCard) {
       setCurrentStep(8);
       Alert.alert('Required', 'Please upload PAN Card and Aadhaar Card in Step 8 before applying.');
@@ -715,8 +700,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                 loanType: (l.loanType === 'OTHER' ? l.otherLoanType || 'OTHER' : l.loanType).trim().toUpperCase(),
                 loanAmount: l.loanAmount,
                 emi: l.emi,
-                totalEmi: l.totalEmi,
-                emiPaid: l.emiPaid,
+                currentBalance: l.currentBalance,
               }))
             : [],
         purpose: `PERSONAL LOAN | ${companyName.trim().toUpperCase()} (${companyType.toUpperCase()}) | BANK: ${salaryBankAccount.toUpperCase()} | PURPOSE: ${loanPurpose.toUpperCase()} | EXISTING EMI: ${hasExistingLoan === 'YES' ? existingLoans.reduce((sum, l) => sum + (Number(l.emi) || 0), 0) : existingEmi} | CIBIL: ${cibilScoreRange.toUpperCase()}`,
@@ -1083,9 +1067,9 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                             placeholderTextColor="#94a3b8"
                           />
                           <ScrollView style={{ maxHeight: 150 }} nestedScrollEnabled>
-                            {relationOptions.map((opt) => (
+                            {relationOptions.map((opt, optIdx) => (
                               <TouchableOpacity
-                                key={opt}
+                                key={`rel-${refItem.idx}-${optIdx}`}
                                 style={{ paddingVertical: 9, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: '#f1f5f9', backgroundColor: refItem.relation === opt ? '#eff6ff' : '#ffffff' }}
                                 onPress={() => {
                                   refItem.setRelation(opt);
@@ -1150,9 +1134,9 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                     Do you have any existing loan?
                   </Text>
                   <View style={{ flexDirection: 'row', gap: 10 }}>
-                    {(['NO', 'YES'] as const).map((opt) => (
+                    {(['NO', 'YES'] as const).map((opt, optIdx) => (
                       <TouchableOpacity
-                        key={opt}
+                        key={`has-loan-${optIdx}`}
                         style={{
                           flex: 1,
                           paddingVertical: 11,
@@ -1212,148 +1196,89 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                           <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>
                             Bank / NBFC
                           </Text>
-                          <TouchableOpacity
-                            style={{
-                              borderWidth: 1,
-                              borderColor: '#cbd5e1',
-                              borderRadius: 10,
-                              paddingHorizontal: 12,
-                              paddingVertical: 10,
-                              backgroundColor: '#ffffff',
-                              flexDirection: 'row',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
+                          <TextInput
+                            style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, fontSize: 14, color: '#0f172a', backgroundColor: '#ffffff' }}
+                            value={loanItem.bankNbfc}
+                            onChangeText={(t) => {
+                              setExistingLoans((prev) =>
+                                prev.map((item, i) => (i === idx ? { ...item, bankNbfc: t } : item))
+                              );
+                              setOpenExistingBankIdx(t.trim().length > 0 ? idx : null);
                             }}
-                            onPress={() => {
-                              setOpenExistingBankIdx(openExistingBankIdx === idx ? null : idx);
-                              setOpenExistingLoanTypeIdx(null);
-                            }}
-                            activeOpacity={0.8}
-                          >
-                            <Text style={{ fontSize: 14, color: loanItem.bankNbfc ? '#0f172a' : '#94a3b8' }}>
-                              {loanItem.bankNbfc || 'SELECT BANK / NBFC'}
-                            </Text>
-                            <Ionicons name={openExistingBankIdx === idx ? 'chevron-up' : 'chevron-down'} size={18} color="#64748b" />
-                          </TouchableOpacity>
-                          {openExistingBankIdx === idx && (
-                            <View style={{ marginTop: 4, backgroundColor: '#ffffff', borderRadius: 10, borderWidth: 1, borderColor: '#cbd5e1', maxHeight: 180, overflow: 'hidden' }}>
-                              <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={true}>
-                                {[
-                                  'STATE BANK OF INDIA (SBI)',
-                                  'HDFC BANK',
-                                  'ICICI BANK',
-                                  'AXIS BANK',
-                                  'KOTAK MAHINDRA BANK',
-                                  'INDUSIND BANK',
-                                  'BAJAJ FINSERV',
-                                  'TATA CAPITAL',
-                                  'IDFC FIRST BANK',
-                                  'YES BANK',
-                                  'BANK OF BARODA',
-                                  'PUNJAB NATIONAL BANK',
-                                  'OTHER',
-                                ].map((opt) => (
-                                  <TouchableOpacity
-                                    key={opt}
-                                    style={{ paddingVertical: 10, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: '#f1f5f9', backgroundColor: loanItem.bankNbfc === opt ? '#eff6ff' : '#ffffff' }}
-                                    onPress={() => {
-                                      setExistingLoans((prev) =>
-                                        prev.map((item, i) => (i === idx ? { ...item, bankNbfc: opt } : item))
-                                      );
-                                      setOpenExistingBankIdx(null);
-                                    }}
-                                  >
-                                    <Text style={{ fontSize: 13, fontWeight: loanItem.bankNbfc === opt ? '700' : '500', color: '#0f172a' }}>{opt}</Text>
-                                  </TouchableOpacity>
-                                ))}
-                              </ScrollView>
-                            </View>
-                          )}
-                          {loanItem.bankNbfc === 'OTHER' && (
-                            <TextInput
-                              style={{ marginTop: 8, borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, fontSize: 14, color: '#0f172a', backgroundColor: '#ffffff' }}
-                              value={loanItem.otherBankNbfc || ''}
-                              onChangeText={(t) =>
-                                setExistingLoans((prev) =>
-                                  prev.map((item, i) => (i === idx ? { ...item, otherBankNbfc: t } : item))
-                                )
-                              }
-                              placeholder="ENTER OTHER BANK / NBFC NAME"
-                              placeholderTextColor="#94a3b8"
-                            />
-                          )}
+                            placeholder="TYPE BANK / NBFC NAME"
+                            placeholderTextColor="#94a3b8"
+                          />
+                          {openExistingBankIdx === idx && loanItem.bankNbfc.trim().length > 0 && (() => {
+                            const query = loanItem.bankNbfc.trim().toUpperCase();
+                            const suggestions = [
+                              'STATE BANK OF INDIA (SBI)',
+                              'HDFC BANK',
+                              'ICICI BANK',
+                              'AXIS BANK',
+                              'KOTAK MAHINDRA BANK',
+                              'INDUSIND BANK',
+                              'BAJAJ FINSERV',
+                              'TATA CAPITAL',
+                              'IDFC FIRST BANK',
+                              'YES BANK',
+                              'BANK OF BARODA',
+                              'PUNJAB NATIONAL BANK',
+                              'CANARA BANK',
+                              'UNION BANK OF INDIA',
+                              'BANK OF INDIA',
+                              'INDIAN BANK',
+                              'CENTRAL BANK OF INDIA',
+                              'FEDERAL BANK',
+                              'RBL BANK',
+                              'BANDHAN BANK',
+                              'HDB FINANCIAL SERVICES',
+                              'L&T FINANCE',
+                              'CHOLAMANDALAM FINANCE',
+                              'SHRIRAM FINANCE',
+                              'MUTHOOT FINANCE',
+                              'MAHINDRA FINANCE',
+                              'FULLERTON INDIA / SMFG',
+                              'PIRAMAL FINANCE',
+                            ].filter((b) => b.includes(query) && b !== query);
+                            if (suggestions.length === 0) return null;
+                            return (
+                              <View style={{ marginTop: 4, backgroundColor: '#ffffff', borderRadius: 10, borderWidth: 1, borderColor: '#cbd5e1', maxHeight: 160, overflow: 'hidden' }}>
+                                <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={true}>
+                                  {suggestions.slice(0, 8).map((opt, optIdx) => (
+                                    <TouchableOpacity
+                                      key={`bank-${idx}-${optIdx}`}
+                                      style={{ paddingVertical: 10, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: '#f1f5f9' }}
+                                      onPress={() => {
+                                        setExistingLoans((prev) =>
+                                          prev.map((item, i) => (i === idx ? { ...item, bankNbfc: opt } : item))
+                                        );
+                                        setOpenExistingBankIdx(null);
+                                      }}
+                                    >
+                                      <Text style={{ fontSize: 13, fontWeight: '600', color: '#0f172a' }}>{opt}</Text>
+                                    </TouchableOpacity>
+                                  ))}
+                                </ScrollView>
+                              </View>
+                            );
+                          })()}
                         </View>
 
                         <View>
                           <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>
                             Loan Type
                           </Text>
-                          <TouchableOpacity
-                            style={{
-                              borderWidth: 1,
-                              borderColor: '#cbd5e1',
-                              borderRadius: 10,
-                              paddingHorizontal: 12,
-                              paddingVertical: 10,
-                              backgroundColor: '#ffffff',
-                              flexDirection: 'row',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                            }}
-                            onPress={() => {
-                              setOpenExistingLoanTypeIdx(openExistingLoanTypeIdx === idx ? null : idx);
-                              setOpenExistingBankIdx(null);
-                            }}
-                            activeOpacity={0.8}
-                          >
-                            <Text style={{ fontSize: 14, color: loanItem.loanType ? '#0f172a' : '#94a3b8' }}>
-                              {loanItem.loanType || 'SELECT LOAN TYPE'}
-                            </Text>
-                            <Ionicons name={openExistingLoanTypeIdx === idx ? 'chevron-up' : 'chevron-down'} size={18} color="#64748b" />
-                          </TouchableOpacity>
-                          {openExistingLoanTypeIdx === idx && (
-                            <View style={{ marginTop: 4, backgroundColor: '#ffffff', borderRadius: 10, borderWidth: 1, borderColor: '#cbd5e1', maxHeight: 180, overflow: 'hidden' }}>
-                              <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={true}>
-                                {[
-                                  'PERSONAL LOAN',
-                                  'PERSONAL LOAN',
-                                  'BUSINESS LOAN',
-                                  'CAR LOAN',
-                                  'EDUCATION LOAN',
-                                  'GOLD LOAN',
-                                  'MORTGAGE LOAN',
-                                  'CREDIT CARD',
-                                  'OTHER',
-                                ].map((opt) => (
-                                  <TouchableOpacity
-                                    key={opt}
-                                    style={{ paddingVertical: 10, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: '#f1f5f9', backgroundColor: loanItem.loanType === opt ? '#eff6ff' : '#ffffff' }}
-                                    onPress={() => {
-                                      setExistingLoans((prev) =>
-                                        prev.map((item, i) => (i === idx ? { ...item, loanType: opt } : item))
-                                      );
-                                      setOpenExistingLoanTypeIdx(null);
-                                    }}
-                                  >
-                                    <Text style={{ fontSize: 13, fontWeight: loanItem.loanType === opt ? '700' : '500', color: '#0f172a' }}>{opt}</Text>
-                                  </TouchableOpacity>
-                                ))}
-                              </ScrollView>
-                            </View>
-                          )}
-                          {loanItem.loanType === 'OTHER' && (
-                            <TextInput
-                              style={{ marginTop: 8, borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, fontSize: 14, color: '#0f172a', backgroundColor: '#ffffff' }}
-                              value={loanItem.otherLoanType || ''}
-                              onChangeText={(t) =>
-                                setExistingLoans((prev) =>
-                                  prev.map((item, i) => (i === idx ? { ...item, otherLoanType: t } : item))
-                                )
-                              }
-                              placeholder="ENTER OTHER LOAN TYPE"
-                              placeholderTextColor="#94a3b8"
-                            />
-                          )}
+                          <TextInput
+                            style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, fontSize: 14, color: '#0f172a', backgroundColor: '#ffffff' }}
+                            value={loanItem.loanType}
+                            onChangeText={(t) =>
+                              setExistingLoans((prev) =>
+                                prev.map((item, i) => (i === idx ? { ...item, loanType: t } : item))
+                              )
+                            }
+                            placeholder="PERSONAL / HOME / BUSINESS"
+                            placeholderTextColor="#94a3b8"
+                          />
                         </View>
 
                         <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -1393,41 +1318,22 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                           </View>
                         </View>
 
-                        <View style={{ flexDirection: 'row', gap: 10 }}>
-                          <View style={{ flex: 1 }}>
-                            <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>
-                              Total EMI
-                            </Text>
-                            <TextInput
-                              style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, fontSize: 14, color: '#0f172a', backgroundColor: '#ffffff' }}
-                              value={loanItem.totalEmi}
-                              onChangeText={(t) =>
-                                setExistingLoans((prev) =>
-                                  prev.map((item, i) => (i === idx ? { ...item, totalEmi: t.replace(/\D/g, '') } : item))
-                                )
-                              }
-                              placeholder="0"
-                              placeholderTextColor="#94a3b8"
-                              keyboardType="numeric"
-                            />
-                          </View>
-                          <View style={{ flex: 1 }}>
-                            <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>
-                              EMI Paid
-                            </Text>
-                            <TextInput
-                              style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, fontSize: 14, color: '#0f172a', backgroundColor: '#ffffff' }}
-                              value={loanItem.emiPaid}
-                              onChangeText={(t) =>
-                                setExistingLoans((prev) =>
-                                  prev.map((item, i) => (i === idx ? { ...item, emiPaid: t.replace(/\D/g, '') } : item))
-                                )
-                              }
-                              placeholder="0"
-                              placeholderTextColor="#94a3b8"
-                              keyboardType="numeric"
-                            />
-                          </View>
+                        <View>
+                          <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>
+                            Current Balance (₹)
+                          </Text>
+                          <TextInput
+                            style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, fontSize: 14, color: '#0f172a', backgroundColor: '#ffffff' }}
+                            value={loanItem.currentBalance}
+                            onChangeText={(t) =>
+                              setExistingLoans((prev) =>
+                                prev.map((item, i) => (i === idx ? { ...item, currentBalance: t.replace(/\D/g, '') } : item))
+                              )
+                            }
+                            placeholder="OUTSTANDING BALANCE"
+                            placeholderTextColor="#94a3b8"
+                            keyboardType="numeric"
+                          />
                         </View>
                       </View>
                     ))}
@@ -1455,7 +1361,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                         onPress={() =>
                           setExistingLoans((prev) => [
                             ...prev,
-                            { bankNbfc: '', loanType: '', loanAmount: '', emi: '', totalEmi: '', emiPaid: '' },
+                            { bankNbfc: '', loanType: '', loanAmount: '', emi: '', currentBalance: '' },
                           ])
                         }
                         activeOpacity={0.8}
@@ -1468,25 +1374,6 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                     )}
                   </View>
                 )}
-
-                <View style={styles.step2BtnRow}>
-                  <TouchableOpacity
-                    style={styles.step2BackBtn}
-                    onPress={() => setCurrentStep(5)}
-                    activeOpacity={0.8}
-                  >
-                    <Ionicons name="arrow-back" size={18} color="#000000" style={{ marginRight: 6 }} />
-                    <Text style={styles.step2BackBtnText}>Back</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={styles.step2ContinueBtn}
-                    onPress={() => setCurrentStep(7)}
-                    activeOpacity={0.85}
-                  >
-                    <Text style={styles.step2ContinueBtnText}>Continue</Text>
-                    <Ionicons name="arrow-forward" size={18} color="#000000" style={{ marginLeft: 6 }} />
-                  </TouchableOpacity>
-                </View>
               </View>
             </View>
           )}
@@ -1650,29 +1537,6 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                   <Text style={styles.errorText}>{formError}</Text>
                 </View>
               ) : null}
-
-              <View style={styles.step2BtnRow}>
-                <TouchableOpacity
-                  style={styles.step2BackBtn}
-                  onPress={() => {
-                    setFormError(null);
-                    setCurrentStep(6);
-                  }}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons name="arrow-back" size={18} color="#000000" style={{ marginRight: 6 }} />
-                  <Text style={styles.step2BackBtnText}>Back</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={styles.step2ContinueBtn}
-                  onPress={handleStep4Continue}
-                  activeOpacity={0.88}
-                >
-                  <Text style={styles.step2ContinueBtnText}>Continue</Text>
-                  <Ionicons name="arrow-forward" size={18} color="#000000" style={{ marginLeft: 6 }} />
-                </TouchableOpacity>
-              </View>
             </View>
           )}
 
@@ -1686,7 +1550,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                       <MaterialCommunityIcons name="file-document-check" size={26} color="#000000" />
                     </View>
                     <View style={styles.step5TitleTextCol}>
-                      <Text style={styles.step5MainHeading}>Step 8 Submit Application</Text>
+                      <Text style={styles.step5MainHeading}>Step 9 Submit Application</Text>
                       <Text style={styles.step5SubHeading}>
                         Please review your details and submit your loan application.
                       </Text>
@@ -1916,37 +1780,6 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                       <Text style={styles.errorText}>{formError}</Text>
                     </View>
                   ) : null}
-
-                  <View style={styles.step2BtnRow}>
-                    <TouchableOpacity
-                      style={styles.step2BackBtn}
-                      onPress={() => {
-                        setFormError(null);
-                        setCurrentStep(7);
-                      }}
-                      activeOpacity={0.8}
-                      disabled={isSubmitting}
-                    >
-                      <Ionicons name="arrow-back" size={18} color="#000000" style={{ marginRight: 6 }} />
-                      <Text style={styles.step2BackBtnText}>Back</Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      style={[styles.step2ContinueBtn, isSubmitting && { opacity: 0.7 }]}
-                      onPress={handleFinalSubmit}
-                      activeOpacity={0.88}
-                      disabled={isSubmitting}
-                    >
-                      {isSubmitting ? (
-                        <ActivityIndicator size="small" color="#000000" />
-                      ) : (
-                        <>
-                          <Text style={styles.step2ContinueBtnText}>Submit Application</Text>
-                          <Ionicons name="arrow-forward" size={18} color="#000000" style={{ marginLeft: 6 }} />
-                        </>
-                      )}
-                    </TouchableOpacity>
-                  </View>
                 </>
               ) : (
                 /* ================= POST-SUBMISSION SUCCESS SCREEN (EXACT MATCH TO REFERENCE IMAGE) ================= */
@@ -2002,45 +1835,45 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                     </View>
                   </View>
 
-                  {/* 3. 4-Stage Lifecycle Process Flow Tracker */}
+                  {/* 3. 4-Stage Status Flow Tracker */}
                   <View style={styles.lifecycleCard}>
                     <View style={styles.lifecycleTrack}>
-                      {/* Node 1: Application Received */}
+                      {/* Node 1: In Progress */}
                       <View style={styles.lifecycleNode}>
                         <View style={[styles.lifecycleCircle, styles.lifecycleCircleDone]}>
                           <Ionicons name="checkmark" size={16} color="#ffffff" />
                         </View>
-                        <Text style={styles.lifecycleLabelActive}>Application{'\n'}Received</Text>
+                        <Text style={styles.lifecycleLabelActive}>In{'\n'}Progress</Text>
                       </View>
 
                       <View style={styles.lifecycleLine} />
 
-                      {/* Node 2: Document Verification */}
+                      {/* Node 2: On Hold */}
                       <View style={styles.lifecycleNode}>
                         <View style={styles.lifecycleCircle}>
-                          <Ionicons name="search" size={16} color="#0f172a" />
+                          <Ionicons name="pause-circle-outline" size={16} color="#0f172a" />
                         </View>
-                        <Text style={styles.lifecycleLabel}>Document{'\n'}Verification</Text>
+                        <Text style={styles.lifecycleLabel}>On{'\n'}Hold</Text>
                       </View>
 
                       <View style={styles.lifecycleLine} />
 
-                      {/* Node 3: Lender Assessment */}
+                      {/* Node 3: Approved */}
                       <View style={styles.lifecycleNode}>
                         <View style={styles.lifecycleCircle}>
-                          <MaterialCommunityIcons name="bank" size={16} color="#0f172a" />
+                          <Ionicons name="checkmark-done-outline" size={16} color="#0f172a" />
                         </View>
-                        <Text style={styles.lifecycleLabel}>Lender{'\n'}Assessment</Text>
+                        <Text style={styles.lifecycleLabel}>Approved</Text>
                       </View>
 
                       <View style={styles.lifecycleLine} />
 
-                      {/* Node 4: Offer & Approval */}
+                      {/* Node 4: Disbursed / Rejected */}
                       <View style={styles.lifecycleNode}>
                         <View style={styles.lifecycleCircle}>
-                          <MaterialCommunityIcons name="handshake" size={16} color="#0f172a" />
+                          <MaterialCommunityIcons name="cash-check" size={16} color="#0f172a" />
                         </View>
-                        <Text style={styles.lifecycleLabel}>Offer &{'\n'}Approval</Text>
+                        <Text style={styles.lifecycleLabel}>Disbursed /{'\n'}Rejected</Text>
                       </View>
                     </View>
                   </View>
@@ -2154,17 +1987,20 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[styles.step2ContinueBtn, (isSavingKycStep || isSubmitting) && { opacity: 0.7 }]}
-                  onPress={handleSaveKycStep}
+                  onPress={currentStep === 9 ? handleFinalSubmit : handleSaveKycStep}
                   disabled={isSavingKycStep || isSubmitting || isApplyingAndClosing}
                   activeOpacity={0.85}
                 >
-                  {isSavingKycStep ? (
+                  {isSavingKycStep || isSubmitting ? (
                     <ActivityIndicator size="small" color="#000000" />
                   ) : (
-                    <Text style={styles.step2ContinueBtnText}>Save & Complete KYC</Text>
+                    <Text style={styles.step2ContinueBtnText}>
+                      {currentStep === 9 ? 'Complete KYC & Apply Loan' : 'Save & Complete KYC'}
+                    </Text>
                   )}
                 </TouchableOpacity>
               </View>
+              {currentStep < 9 && (
               <TouchableOpacity
                 style={{
                   minHeight: 48,
@@ -2192,6 +2028,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                   </>
                 )}
               </TouchableOpacity>
+              )}
             </View>
           )}
         </ScrollView>

@@ -168,15 +168,17 @@ export const ApplicationsScreen: React.FC<ApplicationsScreenProps> = ({
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Top Header Card Title with File-Check Badge */}
-        <View style={styles.headerTitleRow}>
-          <View style={styles.headerIconBox}>
-            <View style={styles.headerIconLineTop} />
-            <View style={styles.headerIconLineMid} />
-            <View style={styles.headerIconLineBot} />
-            <View style={styles.headerIconPenTip} />
+        {/* Top Header Card Title Pill */}
+        <View style={[styles.headerTitleRow, { backgroundColor: '#002e75', borderRadius: 16, paddingVertical: 12, paddingHorizontal: 16, borderWidth: 1.5, borderColor: '#f59e0b', marginBottom: 12 }]}>
+          <View style={[styles.headerIconBox, { backgroundColor: 'rgba(245, 158, 11, 0.15)', borderColor: '#f59e0b' }]}>
+            <View style={[styles.headerIconLineTop, { backgroundColor: '#f59e0b' }]} />
+            <View style={[styles.headerIconLineMid, { backgroundColor: '#f59e0b' }]} />
+            <View style={[styles.headerIconLineBot, { backgroundColor: '#f59e0b' }]} />
+            <View style={[styles.headerIconPenTip, { backgroundColor: '#f59e0b' }]} />
           </View>
-          <Text style={styles.headerTitleText}>My Loans</Text>
+          <Text style={[styles.headerTitleText, { color: '#ffffff' }]}>
+            {activeTab === 'in_progress' ? 'My Loans in Progress' : activeTab === 'disbursed' ? 'Disbursed Loans' : 'Rejected Loans'}
+          </Text>
         </View>
 
         {/* 3 Segmented Tabs in a Single Row (No Horizontal Scroll) */}
@@ -343,130 +345,370 @@ export const ApplicationsScreen: React.FC<ApplicationsScreenProps> = ({
             : '#075665';
 
         return (
-          <View
-            style={{
-              backgroundColor: '#ffffff',
-              borderRadius: 12,
-              borderWidth: 1,
-              borderColor: '#cbd5e1',
-              overflow: 'hidden',
-              marginBottom: 12,
-            }}
-          >
-            <ScrollView horizontal showsHorizontalScrollIndicator={true}>
-              <View>
-                {/* Table Header */}
-                <View style={{ flexDirection: 'row', backgroundColor: headerBg }}>
-                  {columns.map((col, idx) => (
+          activeTab === 'in_progress' ? (
+            <View style={{ gap: 12, marginBottom: 12 }}>
+              {listToShow.map((app) => {
+                const execName = app.assignedManager?.name || 'Loan Point Executive';
+                const execPhone = app.assignedManager?.phone || '+91 95455 55999';
+                const cleanRemark =
+                  app.remarks?.trim() && !app.remarks.trim().toLowerCase().startsWith('online portal enquiry')
+                    ? app.remarks.trim()
+                    : 'Under verification';
+                const loginDateStr = formatDateDDMMYYYY(app.submissionDate, 'Today');
+                const isApproved = app.status === 'Approved';
+                const isHold = app.status === 'Hold';
+                const badgeBg = isApproved ? '#0ea5e9' : isHold ? '#fbbf24' : '#f1f5f9';
+                const badgeText = isApproved ? '#ffffff' : '#0f172a';
+                const badgeBorder = isApproved ? '#0284c7' : isHold ? '#d97706' : '#cbd5e1';
+
+                return (
+                  <TouchableOpacity
+                    key={app.id}
+                    activeOpacity={0.85}
+                    onPress={() => onSelectApplication?.(app)}
+                    style={{
+                      flexDirection: 'row',
+                      backgroundColor: '#ffffff',
+                      borderRadius: 14,
+                      borderWidth: 1.2,
+                      borderColor: '#eab308',
+                      padding: 10,
+                      gap: 10,
+                      shadowColor: '#002e75',
+                      shadowOffset: { width: 0, height: 2 },
+                      shadowOpacity: 0.06,
+                      shadowRadius: 4,
+                      elevation: 2,
+                    }}
+                  >
+                    {/* Left Cream Login Date Box */}
                     <View
-                      key={col.key}
                       style={{
-                        width: col.width,
+                        width: 78,
+                        backgroundColor: '#fef3c7',
+                        borderRadius: 10,
                         paddingVertical: 10,
-                        paddingHorizontal: 8,
-                        borderRightWidth: idx < columns.length - 1 ? 1 : 0,
-                        borderRightColor: 'rgba(255,255,255,0.25)',
+                        paddingHorizontal: 6,
+                        alignItems: 'center',
                         justifyContent: 'center',
                       }}
                     >
-                      <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#ffffff' }}>
-                        {col.label}
+                      <Ionicons name="calendar-outline" size={20} color="#0f172a" />
+                      <Text style={{ fontSize: 10, color: '#475569', marginTop: 4, fontWeight: '600' }}>
+                        Login Date
+                      </Text>
+                      <Text style={{ fontSize: 11, fontWeight: '800', color: '#0f172a', marginTop: 2, textAlign: 'center' }}>
+                        {loginDateStr}
                       </Text>
                     </View>
-                  ))}
-                </View>
 
-                {/* Table Rows */}
-                {listToShow.map((app, rowIdx) => {
-                  const execName = app.assignedManager?.name || 'Loan Point Executive';
-                  const execPhone = app.assignedManager?.phone || '+91 95455 55999';
-                  const cleanRemark =
-                    app.remarks?.trim() && !app.remarks.trim().toLowerCase().startsWith('online portal enquiry')
-                      ? app.remarks.trim()
-                      : '-';
-
-                  const cells: string[] =
-                    activeTab === 'disbursed'
-                      ? [
-                          String(rowIdx + 1),
-                          formatDateDDMMYYYY(app.disbursementDate || app.statusUpdatedDate, 'Recently'),
-                          app.bankName || 'Partner Bank',
-                          app.loanTypeName || 'Loan',
-                          app.id,
-                          `₹${(app.requestedAmount || 0).toLocaleString('en-IN')}`,
-                          `${app.tenureMonths || 36} Months`,
-                          formatDateDDMMYYYY(app.emiStartDate, 'Next Month'),
-                          formatDateDDMMYYYY(app.emiEndDate, 'As per Tenure'),
-                          formatDateDDMMYYYY(app.topUpEligibleDate, 'Eligible after 12 EMIs'),
-                          `${execName} (${execPhone})`,
-                        ]
-                      : activeTab === 'rejected'
-                      ? [
-                          String(rowIdx + 1),
-                          formatDateDDMMYYYY(app.statusUpdatedDate, 'Recently'),
-                          app.bankName || 'Partner Bank',
-                          app.loanTypeName || 'Loan',
-                          app.id,
-                          `₹${(app.requestedAmount || 0).toLocaleString('en-IN')}`,
-                          app.remarks?.trim() || '-',
-                          app.nextAction?.trim() || '-',
-                          formatDateDDMMYYYY((app as any).reLoginDate, 'After 90 Days'),
-                          `${execName} (${execPhone})`,
-                        ]
-                      : [
-                          String(rowIdx + 1),
-                          formatDateDDMMYYYY(app.submissionDate, 'Recently'),
-                          app.loanTypeName || 'Loan',
-                          `₹${(app.requestedAmount || 0).toLocaleString('en-IN')}`,
-                          app.bankName || 'Under Review',
-                          app.id,
-                          app.status,
-                          cleanRemark,
-                          `${execName} (${execPhone})`,
-                        ];
-
-                  return (
-                    <TouchableOpacity
-                      key={app.id}
-                      onPress={() => onSelectApplication(app)}
-                      activeOpacity={0.75}
-                      style={{
-                        flexDirection: 'row',
-                        backgroundColor: rowIdx % 2 === 0 ? '#ffffff' : '#f8fafc',
-                        borderTopWidth: 1,
-                        borderTopColor: '#cbd5e1',
-                      }}
-                    >
-                      {columns.map((col, colIdx) => (
+                    {/* Right Details Column */}
+                    <View style={{ flex: 1, gap: 8 }}>
+                      {/* Top Row: Loan Title & Status Pill */}
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                        <Text style={{ flex: 1, fontSize: 14, fontWeight: '800', color: '#002e75' }} numberOfLines={1}>
+                          {app.loanTypeName || 'Loan'}{app.bankName ? ` – ${app.bankName}` : ''}
+                        </Text>
                         <View
-                          key={`${app.id}-${col.key}`}
                           style={{
-                            width: col.width,
-                            paddingVertical: 9,
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            backgroundColor: badgeBg,
+                            borderWidth: 1,
+                            borderColor: badgeBorder,
                             paddingHorizontal: 8,
-                            borderRightWidth: colIdx < columns.length - 1 ? 1 : 0,
-                            borderRightColor: '#e2e8f0',
-                            justifyContent: 'center',
+                            paddingVertical: 3,
+                            borderRadius: 12,
+                            gap: 4,
                           }}
                         >
-                          <Text
-                            style={{
-                              fontSize: 11.5,
-                              fontWeight: col.key === 'loginStatus' || col.key === 'loanId' || col.key === 'appId' ? '800' : '600',
-                              color: col.key === 'loginStatus' ? '#075665' : '#0f172a',
-                            }}
-                            numberOfLines={2}
-                          >
-                            {cells[colIdx]}
+                          <Ionicons
+                            name={isApproved ? 'checkmark-circle' : isHold ? 'pause-circle' : 'sync'}
+                            size={12}
+                            color={badgeText}
+                          />
+                          <Text style={{ fontSize: 11, fontWeight: '800', color: badgeText }}>
+                            {isHold ? 'On Hold' : app.status}
                           </Text>
                         </View>
-                      ))}
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </ScrollView>
-          </View>
+                      </View>
+
+                      {/* Middle Row: Applied Loan Amount | App. ID */}
+                      <View style={{ flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderBottomWidth: 1, borderColor: '#f1f5f9', paddingVertical: 6 }}>
+                        <View style={{ flex: 1.2 }}>
+                          <Text style={{ fontSize: 10, color: '#64748b', fontWeight: '600' }}>Applied Loan Amount</Text>
+                          <Text style={{ fontSize: 14, fontWeight: '800', color: '#0f172a', marginTop: 1 }}>
+                            ₹{Number(app.requestedAmount || 0).toLocaleString('en-IN')}
+                          </Text>
+                        </View>
+                        <View style={{ width: 1, height: 28, backgroundColor: '#e2e8f0', marginHorizontal: 8 }} />
+                        <View style={{ flex: 1 }}>
+                          <Text style={{ fontSize: 10, color: '#64748b', fontWeight: '600' }}>App. ID</Text>
+                          <Text style={{ fontSize: 13, fontWeight: '800', color: '#0f172a', marginTop: 1 }} numberOfLines={1}>
+                            {app.id}
+                          </Text>
+                        </View>
+                      </View>
+
+                      {/* Bottom Row: Remark + Executive */}
+                      <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
+                        <Text style={{ flex: 1, fontSize: 11, color: '#334155', lineHeight: 15 }} numberOfLines={2}>
+                          <Text style={{ fontWeight: '800', color: '#0f172a' }}>Remark : </Text>
+                          {cleanRemark}
+                        </Text>
+                        <View style={{ alignItems: 'flex-end' }}>
+                          <Text style={{ fontSize: 11, fontWeight: '700', color: '#0f172a' }} numberOfLines={1}>
+                            {execName}
+                          </Text>
+                          <Text style={{ fontSize: 10.5, fontWeight: '600', color: '#475569' }}>
+                            {execPhone}
+                          </Text>
+                        </View>
+                      </View>
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          ) : activeTab === 'disbursed' ? (
+            <View style={{ gap: 12, marginBottom: 12 }}>
+              {listToShow.map((app) => {
+                const execName = app.assignedManager?.name || 'Loan Point Executive';
+                const execPhone = app.assignedManager?.phone || '+91 95455 55999';
+                const disbDateStr = formatDateDDMMYYYY(app.disbursementDate || app.statusUpdatedDate, 'Recently');
+                const emiStartStr = app.emiStartDate ? formatDateDDMMYYYY(app.emiStartDate, '—') : '—';
+                const emiEndStr = app.emiEndDate ? formatDateDDMMYYYY(app.emiEndDate, '—') : '—';
+                const topUpDateStr = app.topUpEligibleDate ? formatDateDDMMYYYY(app.topUpEligibleDate, '—') : '—';
+
+                return (
+                  <TouchableOpacity
+                    key={app.id}
+                    activeOpacity={0.85}
+                    onPress={() => onSelectApplication?.(app)}
+                    style={{
+                      flexDirection: 'row',
+                      backgroundColor: '#ffffff',
+                      borderRadius: 14,
+                      borderWidth: 1.2,
+                      borderColor: '#eab308',
+                      padding: 10,
+                      gap: 10,
+                      shadowColor: '#002e75',
+                      shadowOffset: { width: 0, height: 2 },
+                      shadowOpacity: 0.06,
+                      shadowRadius: 4,
+                      elevation: 2,
+                    }}
+                  >
+                    {/* Left Cream Disb. Date Box */}
+                    <View
+                      style={{
+                        width: 82,
+                        backgroundColor: '#fef3c7',
+                        borderRadius: 10,
+                        paddingVertical: 10,
+                        paddingHorizontal: 5,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Ionicons name="calendar-outline" size={20} color="#0f172a" />
+                      <Text style={{ fontSize: 10, color: '#475569', marginTop: 4, fontWeight: '600' }}>
+                        Disb. Date
+                      </Text>
+                      <Text
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        style={{ fontSize: 10.5, fontWeight: '800', color: '#0f172a', marginTop: 2, textAlign: 'center', backgroundColor: '#fde68a', paddingHorizontal: 4, paddingVertical: 2, borderRadius: 4 }}
+                      >
+                        {disbDateStr}
+                      </Text>
+                    </View>
+
+                    {/* Right Details Column */}
+                    <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
+                      {/* Top Row: Bank Pill | Loan Type | Active Loan Pill */}
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5, minWidth: 0 }}>
+                          <View style={{ flexShrink: 1, backgroundColor: '#002e75', paddingHorizontal: 7, paddingVertical: 3, borderRadius: 8 }}>
+                            <Text style={{ fontSize: 10.5, fontWeight: '800', color: '#ffffff' }} numberOfLines={1}>
+                              {app.bankName || 'Partner Bank'}
+                            </Text>
+                          </View>
+                          <Text style={{ flexShrink: 1, fontSize: 11.5, fontWeight: '700', color: '#0f172a' }} numberOfLines={1}>
+                            {app.loanTypeName || 'Loan'}
+                          </Text>
+                        </View>
+                        <View style={{ flexShrink: 0, flexDirection: 'row', alignItems: 'center', backgroundColor: '#15803d', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12, gap: 3 }}>
+                          <Ionicons name="checkmark-circle" size={12} color="#ffffff" />
+                          <Text style={{ fontSize: 10.5, fontWeight: '800', color: '#ffffff' }}>Active Loan</Text>
+                        </View>
+                      </View>
+
+                      {/* Middle Grid Row 1: Loan ID | Loan Amount | Tenure */}
+                      <View style={{ flexDirection: 'row', borderTopWidth: 1, borderColor: '#f1f5f9', paddingTop: 6, gap: 6 }}>
+                        <View style={{ flex: 1 }}>
+                          <Text style={{ fontSize: 9.5, color: '#64748b', fontWeight: '600' }}>Loan ID</Text>
+                          <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#0f172a' }} numberOfLines={1}>{app.id}</Text>
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text style={{ fontSize: 9.5, color: '#64748b', fontWeight: '600' }}>Loan Amount</Text>
+                          <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#0f172a' }}>
+                            ₹{Number(app.requestedAmount || 0).toLocaleString('en-IN')}
+                          </Text>
+                        </View>
+                        <View style={{ flex: 0.8 }}>
+                          <Text style={{ fontSize: 9.5, color: '#64748b', fontWeight: '600' }}>Tenure</Text>
+                          <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#0f172a' }}>
+                            {app.tenureMonths ? `${app.tenureMonths} Mo` : '—'}
+                          </Text>
+                        </View>
+                      </View>
+
+                      {/* Middle Grid Row 2: EMI Start | EMI End | TopUp Date */}
+                      <View style={{ flexDirection: 'row', borderTopWidth: 1, borderColor: '#f1f5f9', paddingTop: 6, gap: 6 }}>
+                        <View style={{ flex: 1 }}>
+                          <Text style={{ fontSize: 9.5, color: '#64748b', fontWeight: '600' }}>EMI Start</Text>
+                          <Text style={{ fontSize: 11, fontWeight: '700', color: '#0f172a' }}>{emiStartStr}</Text>
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text style={{ fontSize: 9.5, color: '#64748b', fontWeight: '600' }}>EMI End</Text>
+                          <Text style={{ fontSize: 11, fontWeight: '700', color: '#0f172a' }}>{emiEndStr}</Text>
+                        </View>
+                        <View style={{ flex: 0.8 }}>
+                          <Text style={{ fontSize: 9.5, color: '#64748b', fontWeight: '600' }}>TopUp Date</Text>
+                          <Text style={{ fontSize: 11, fontWeight: '700', color: '#0f172a' }}>{topUpDateStr}</Text>
+                        </View>
+                      </View>
+
+                      {/* Bottom Navy Executive Bar */}
+                      <View style={{ backgroundColor: '#002e75', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#ffffff', flex: 1 }} numberOfLines={1}>
+                          Loan Executive : {execName}
+                        </Text>
+                        <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#fde047' }}>
+                          {execPhone}
+                        </Text>
+                      </View>
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          ) : (
+            <View style={{ gap: 12, marginBottom: 12 }}>
+              {listToShow.map((app) => {
+                const execName = app.assignedManager?.name || 'Loan Point Executive';
+                const execPhone = app.assignedManager?.phone || '+91 95455 55999';
+                const rejDateStr = formatDateDDMMYYYY(app.statusUpdatedDate, 'Recently');
+                const rejReason = app.remarks?.trim() || 'Criteria not met';
+                const reLoginRemark = app.nextAction?.trim() || 'Please contact us to re-apply.';
+                const reLoginDateStr = (app as any).reLoginDate ? formatDateDDMMYYYY((app as any).reLoginDate, '—') : '—';
+
+                return (
+                  <TouchableOpacity
+                    key={app.id}
+                    activeOpacity={0.85}
+                    onPress={() => onSelectApplication?.(app)}
+                    style={{
+                      flexDirection: 'row',
+                      backgroundColor: '#ffffff',
+                      borderRadius: 14,
+                      borderWidth: 1.2,
+                      borderColor: '#eab308',
+                      padding: 10,
+                      gap: 10,
+                      shadowColor: '#002e75',
+                      shadowOffset: { width: 0, height: 2 },
+                      shadowOpacity: 0.06,
+                      shadowRadius: 4,
+                      elevation: 2,
+                    }}
+                  >
+                    <View
+                      style={{
+                        width: 82,
+                        backgroundColor: '#fef3c7',
+                        borderRadius: 10,
+                        paddingVertical: 10,
+                        paddingHorizontal: 5,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Ionicons name="calendar-outline" size={20} color="#0f172a" />
+                      <Text style={{ fontSize: 10, color: '#475569', marginTop: 4, fontWeight: '600', textAlign: 'center' }}>
+                        Rejected{'\n'}Date
+                      </Text>
+                      <Text
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        style={{ fontSize: 10.5, fontWeight: '800', color: '#0f172a', marginTop: 2, textAlign: 'center', backgroundColor: '#fde68a', paddingHorizontal: 4, paddingVertical: 2, borderRadius: 4 }}
+                      >
+                        {rejDateStr}
+                      </Text>
+                    </View>
+
+                    <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5, minWidth: 0 }}>
+                          <View style={{ flexShrink: 1, backgroundColor: '#002e75', paddingHorizontal: 7, paddingVertical: 3, borderRadius: 8 }}>
+                            <Text style={{ fontSize: 10.5, fontWeight: '800', color: '#ffffff' }} numberOfLines={1}>
+                              {app.bankName || 'Partner Bank'}
+                            </Text>
+                          </View>
+                          <Text style={{ flexShrink: 1, fontSize: 11.5, fontWeight: '700', color: '#0f172a' }} numberOfLines={1}>
+                            {app.loanTypeName || 'Loan'}
+                          </Text>
+                        </View>
+                        <View style={{ flexShrink: 0, flexDirection: 'row', alignItems: 'center', backgroundColor: '#dc2626', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12, gap: 3 }}>
+                          <Ionicons name="close-circle" size={12} color="#ffffff" />
+                          <Text style={{ fontSize: 10.5, fontWeight: '800', color: '#ffffff' }}>Rejected</Text>
+                        </View>
+                      </View>
+
+                      <View style={{ flexDirection: 'row', borderTopWidth: 1, borderColor: '#f1f5f9', paddingTop: 6, gap: 8 }}>
+                        <View style={{ flex: 0.9 }}>
+                          <Text style={{ fontSize: 9.5, color: '#64748b', fontWeight: '600' }}>Loan ID</Text>
+                          <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#0f172a' }} numberOfLines={1}>{app.id}</Text>
+                        </View>
+                        <View style={{ flex: 1.3 }}>
+                          <Text style={{ fontSize: 9.5, color: '#64748b', fontWeight: '600' }}>Rejected Reason</Text>
+                          <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#0f172a' }} numberOfLines={2}>{rejReason}</Text>
+                        </View>
+                      </View>
+
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#fef2f2', borderRadius: 8, padding: 6, borderWidth: 1, borderColor: '#fecaca', gap: 6 }}>
+                        <View style={{ flex: 1 }}>
+                          <Text style={{ fontSize: 10, fontWeight: '800', color: '#b91c1c' }}>Re-Login Remark</Text>
+                          <Text style={{ fontSize: 10.5, color: '#334155', marginTop: 1 }} numberOfLines={2}>{reLoginRemark}</Text>
+                        </View>
+                        <View style={{ alignItems: 'flex-end', gap: 4 }}>
+                          <Text style={{ fontSize: 9.5, color: '#475569', fontWeight: '600' }}>ReLogin: {reLoginDateStr}</Text>
+                          <TouchableOpacity
+                            style={{ backgroundColor: '#15803d', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 }}
+                            onPress={() => onOpenCall?.(execPhone)}
+                            activeOpacity={0.8}
+                          >
+                            <Text style={{ fontSize: 10, fontWeight: '800', color: '#ffffff' }}>Contact Now</Text>
+                          </TouchableOpacity>
+                        </View>
+                      </View>
+
+                      <View style={{ backgroundColor: '#002e75', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#ffffff', flex: 1 }} numberOfLines={1}>
+                          Loan Executive : {execName}
+                        </Text>
+                        <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#fde047' }}>
+                          {execPhone}
+                        </Text>
+                      </View>
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          )
         );
       })()}
 

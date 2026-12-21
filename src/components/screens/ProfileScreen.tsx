@@ -10,6 +10,7 @@ import {
   Switch,
   Modal,
   ActivityIndicator,
+  Alert,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -23,6 +24,9 @@ import { authService } from '../../services/authService';
 import { dbSyncService } from '../../services/dbSyncService';
 import { cityLocationService } from '../../services/cityLocationService';
 import { ProfileKycStepsContent, ProfileKycFormData } from '../common/ProfileKycStepsContent';
+import { CityAutocompleteInput } from '../common/CityAutocompleteInput';
+import { LoanDocItemRow } from '../common/LoanDocItemRow';
+import { OtherDocumentUploadCard } from '../common/OtherDocumentUploadCard';
 import { UppercaseTextInput as TextInput } from '../common/UppercaseTextInput';
 import { LoanStep1BasicDetails, LoanStep1Data } from '../common/LoanStep1BasicDetails';
 import { COMPANY_INFO } from '../../data/mockData';
@@ -59,12 +63,42 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
   // Edit Profile Modal State
   const [isEditModalOpen, setIsEditModalOpen] = useState<boolean>(false);
-  const [profileStep, setProfileStep] = useState<number>(1); // Step 1: Basic, Step 2: Applicant, Step 3: Address, Step 4: Employment, Step 5: Bank
+  const [profileStep, setProfileStep] = useState<number>(1); // Steps 1-8
   const [bankNameInput, setBankNameInput] = useState<string>(user?.salaryBank || '');
   const [bankBranchInput, setBankBranchInput] = useState<string>('');
   const [bankAccountNoInput, setBankAccountNoInput] = useState<string>('');
   const [bankAccountTypeInput, setBankAccountTypeInput] = useState<string>('SAVINGS ACCOUNT');
   const [bankAccountSinceInput, setBankAccountSinceInput] = useState<string>('');
+  const [openProfileBankDropdown, setOpenProfileBankDropdown] = useState<boolean>(false);
+  const [openProfileAccTypeDropdown, setOpenProfileAccTypeDropdown] = useState<boolean>(false);
+  const [ref1Name, setRef1Name] = useState<string>(user?.ref1Name || '');
+  const [ref1Mobile, setRef1Mobile] = useState<string>(user?.ref1Mobile || '');
+  const [ref1Relation, setRef1Relation] = useState<string>(user?.ref1Relation || '');
+  const [ref1Designation, setRef1Designation] = useState<string>(user?.ref1Designation || '');
+  const [ref1City, setRef1City] = useState<string>(user?.ref1City || '');
+  const [ref2Name, setRef2Name] = useState<string>(user?.ref2Name || '');
+  const [ref2Mobile, setRef2Mobile] = useState<string>(user?.ref2Mobile || '');
+  const [ref2Relation, setRef2Relation] = useState<string>(user?.ref2Relation || '');
+  const [ref2Designation, setRef2Designation] = useState<string>(user?.ref2Designation || '');
+  const [ref2City, setRef2City] = useState<string>(user?.ref2City || '');
+  const [openRefRelationIdx, setOpenRefRelationIdx] = useState<1 | 2 | null>(null);
+  const [refRelationSearch, setRefRelationSearch] = useState<string>('');
+  const [hasExistingLoan, setHasExistingLoan] = useState<'NO' | 'YES'>(
+    user?.hasExistingLoan === 'YES' ? 'YES' : 'NO'
+  );
+  const [existingLoans, setExistingLoans] = useState<
+    Array<{ bankNbfc: string; loanAmount: string; emi: string; currentBalance: string }>
+  >(
+    Array.isArray(user?.existingLoans) && user.existingLoans.length > 0
+      ? user.existingLoans.map((l) => ({
+        bankNbfc: l.bankNbfc || '',
+        loanAmount: l.loanAmount || '',
+        emi: l.emi || '',
+        currentBalance: l.currentBalance || '',
+      }))
+      : [{ bankNbfc: '', loanAmount: '', emi: '', currentBalance: '' }]
+  );
+  const [openExistingBankIdx, setOpenExistingBankIdx] = useState<number | null>(null);
   const [editEmail, setEditEmail] = useState<string>(user?.email || '');
   const [editCity, setEditCity] = useState<string>(user?.city || '');
   const [editEmploymentType, setEditEmploymentType] = useState<
@@ -119,7 +153,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
   // Load All-India States & Districts dataset on mount
   useEffect(() => {
-    cityLocationService.fetchCitiesData().catch(() => {});
+    cityLocationService.fetchCitiesData().catch(() => { });
   }, []);
 
   // Fetch live Google Places suggestions when typing city/district
@@ -133,7 +167,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     const searchStr = selectedState ? `${query}, ${selectedState}` : query;
     cityLocationService.fetchGoogleCitySuggestions(searchStr, 5).then((res) => {
       if (active) setGoogleCitySuggestions(res || []);
-    }).catch(() => {});
+    }).catch(() => { });
     return () => {
       active = false;
     };
@@ -592,8 +626,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               <Text style={[styles.regInfoValue, { fontWeight: '700', color: '#0f172a' }]}>
                 {user?.aadhaarNumber
                   ? (user.aadhaarNumber.length === 12
-                      ? `${user.aadhaarNumber.slice(0, 4)} ${user.aadhaarNumber.slice(4, 8)} ${user.aadhaarNumber.slice(8, 12)}`
-                      : user.aadhaarNumber)
+                    ? `${user.aadhaarNumber.slice(0, 4)} ${user.aadhaarNumber.slice(4, 8)} ${user.aadhaarNumber.slice(8, 12)}`
+                    : user.aadhaarNumber)
                   : 'Not provided'}
               </Text>
               <Ionicons name="pencil" size={12} color="#94a3b8" />
@@ -861,14 +895,20 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 <Text style={styles.editModalTitle}>Complete Your KYC</Text>
                 <Text style={styles.editModalSub}>
                   {profileStep === 1
-                    ? 'Step 1 of 5: Basic Details'
+                    ? 'Step 1 of 8: Basic Details'
                     : profileStep === 2
-                    ? 'Step 2 of 5: Applicant Details'
-                    : profileStep === 3
-                    ? 'Step 3 of 5: Address Details'
-                    : profileStep === 4
-                    ? 'Step 4 of 5: Employment Details'
-                    : 'Step 5 of 5: Bank Details'}
+                      ? 'Step 2 of 8: Applicant Details'
+                      : profileStep === 3
+                        ? 'Step 3 of 8: Address Details'
+                        : profileStep === 4
+                          ? 'Step 4 of 8: Employment Details'
+                          : profileStep === 5
+                            ? 'Step 5 of 8: Bank Details'
+                            : profileStep === 6
+                              ? 'Step 6 of 8: Local References'
+                              : profileStep === 7
+                                ? 'Step 7 of 8: Existing Loan Details'
+                                : 'Step 8 of 8: Document Upload'}
                 </Text>
               </View>
               <TouchableOpacity
@@ -895,6 +935,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   hideApplyAndClose={true}
                   hideLoanFields={true}
                   onSaveAndContinue={() => {
+                    Alert.alert('Saved', 'Step saved successfully!');
                     setProfileStep(2);
                   }}
                   onApplyAndClose={() => {
@@ -908,13 +949,44 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   </Text>
                   <View>
                     <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>1. Name of Bank *</Text>
-                    <TextInput
-                      style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, color: '#0f172a', backgroundColor: '#ffffff' }}
-                      value={bankNameInput}
-                      onChangeText={setBankNameInput}
-                      placeholder="E.G. STATE BANK OF INDIA"
-                      placeholderTextColor="#94a3b8"
-                    />
+                    <TouchableOpacity
+                      style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 11, backgroundColor: '#ffffff', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+                      onPress={() => { setOpenProfileBankDropdown((p) => !p); setOpenProfileAccTypeDropdown(false); }}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={{ fontSize: 14, color: bankNameInput ? '#0f172a' : '#94a3b8' }}>
+                        {bankNameInput || 'SELECT BANK'}
+                      </Text>
+                      <Ionicons name={openProfileBankDropdown ? 'chevron-up' : 'chevron-down'} size={18} color="#64748b" />
+                    </TouchableOpacity>
+                    {openProfileBankDropdown && (
+                      <View style={{ marginTop: 4, backgroundColor: '#ffffff', borderRadius: 10, borderWidth: 1, borderColor: '#cbd5e1', maxHeight: 180, overflow: 'hidden' }}>
+                        <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={true}>
+                          {[
+                            'STATE BANK OF INDIA (SBI)', 'HDFC BANK', 'ICICI BANK', 'AXIS BANK', 'KOTAK MAHINDRA BANK',
+                            'PUNJAB NATIONAL BANK', 'BANK OF BARODA', 'CANARA BANK', 'UNION BANK OF INDIA', 'BANK OF INDIA',
+                            'INDUSIND BANK', 'YES BANK', 'IDFC FIRST BANK', 'FEDERAL BANK', 'INDIAN BANK', 'OTHER INDIAN BANK',
+                          ].map((opt, idx) => (
+                            <TouchableOpacity
+                              key={`pb-${idx}`}
+                              style={{ paddingVertical: 10, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: '#f1f5f9', backgroundColor: bankNameInput === opt ? '#eff6ff' : '#ffffff' }}
+                              onPress={() => { setBankNameInput(opt); setOpenProfileBankDropdown(false); }}
+                            >
+                              <Text style={{ fontSize: 13, fontWeight: bankNameInput === opt ? '700' : '500', color: '#0f172a' }}>{opt}</Text>
+                            </TouchableOpacity>
+                          ))}
+                        </ScrollView>
+                      </View>
+                    )}
+                    {bankNameInput === 'OTHER INDIAN BANK' && (
+                      <TextInput
+                        style={{ marginTop: 8, borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, color: '#0f172a', backgroundColor: '#ffffff' }}
+                        value=""
+                        onChangeText={setBankNameInput}
+                        placeholder="ENTER YOUR BANK NAME"
+                        placeholderTextColor="#94a3b8"
+                      />
+                    )}
                   </View>
                   <View>
                     <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>2. Branch Name & Details</Text>
@@ -939,13 +1011,29 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   </View>
                   <View>
                     <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>4. Account Type</Text>
-                    <TextInput
-                      style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, color: '#0f172a', backgroundColor: '#ffffff' }}
-                      value={bankAccountTypeInput}
-                      onChangeText={setBankAccountTypeInput}
-                      placeholder="SAVINGS ACCOUNT / CURRENT ACCOUNT"
-                      placeholderTextColor="#94a3b8"
-                    />
+                    <TouchableOpacity
+                      style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 11, backgroundColor: '#ffffff', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+                      onPress={() => { setOpenProfileAccTypeDropdown((p) => !p); setOpenProfileBankDropdown(false); }}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={{ fontSize: 14, color: bankAccountTypeInput ? '#0f172a' : '#94a3b8' }}>
+                        {bankAccountTypeInput || 'SELECT ACCOUNT TYPE'}
+                      </Text>
+                      <Ionicons name={openProfileAccTypeDropdown ? 'chevron-up' : 'chevron-down'} size={18} color="#64748b" />
+                    </TouchableOpacity>
+                    {openProfileAccTypeDropdown && (
+                      <View style={{ marginTop: 4, backgroundColor: '#ffffff', borderRadius: 10, borderWidth: 1, borderColor: '#cbd5e1', overflow: 'hidden' }}>
+                        {['SAVINGS ACCOUNT', 'CURRENT ACCOUNT', 'SALARY ACCOUNT', 'CC/OD ACCOUNT'].map((opt, idx) => (
+                          <TouchableOpacity
+                            key={`pat-${idx}`}
+                            style={{ paddingVertical: 10, paddingHorizontal: 12, borderBottomWidth: idx < 3 ? 1 : 0, borderBottomColor: '#f1f5f9', backgroundColor: bankAccountTypeInput === opt ? '#eff6ff' : '#ffffff' }}
+                            onPress={() => { setBankAccountTypeInput(opt); setOpenProfileAccTypeDropdown(false); }}
+                          >
+                            <Text style={{ fontSize: 13, fontWeight: bankAccountTypeInput === opt ? '700' : '500', color: '#0f172a' }}>{opt}</Text>
+                          </TouchableOpacity>
+                        ))}
+                      </View>
+                    )}
                   </View>
                   <View>
                     <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>5. Account Since</Text>
@@ -975,11 +1063,13 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                           const updatedProfile = {
                             ...(user || {}),
                             salaryBank: bankNameInput.trim() || user?.salaryBank || '',
-                            isKycCompleted: true,
                           };
                           await dbSyncService.updateUserProfile(updatedProfile as UserProfile);
                           if (onUpdateUser) onUpdateUser(updatedProfile as UserProfile);
-                          setIsEditModalOpen(false);
+                          Alert.alert('Saved', 'Step saved successfully!');
+                          setProfileStep(6);
+                        } catch (err: any) {
+                          Alert.alert('Save Failed', err?.message || 'Unable to save bank details.');
                         } finally {
                           setIsSaving(false);
                         }
@@ -988,128 +1078,388 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       {isSaving ? (
                         <ActivityIndicator size="small" color="#ffffff" />
                       ) : (
-                        <Text style={{ fontSize: 14, fontWeight: '800', color: '#ffffff' }}>Save & Complete KYC</Text>
+                        <Text style={{ fontSize: 14, fontWeight: '800', color: '#ffffff' }}>Save & Next</Text>
                       )}
                     </TouchableOpacity>
                   </View>
                 </View>
+              ) : profileStep === 6 ? (
+                <View style={{ padding: 16, gap: 12 }}>
+                  <Text style={{ fontSize: 16, fontWeight: '800', color: '#0f172a' }}>Local References</Text>
+                  {[
+                    { idx: 1 as const, title: 'Reference 1', name: ref1Name, setName: setRef1Name, mobile: ref1Mobile, setMobile: setRef1Mobile, relation: ref1Relation, setRelation: setRef1Relation, designation: ref1Designation, setDesignation: setRef1Designation, city: ref1City, setCity: setRef1City },
+                    { idx: 2 as const, title: 'Reference 2', name: ref2Name, setName: setRef2Name, mobile: ref2Mobile, setMobile: setRef2Mobile, relation: ref2Relation, setRelation: setRef2Relation, designation: ref2Designation, setDesignation: setRef2Designation, city: ref2City, setCity: setRef2City },
+                  ].map((refItem) => {
+                    const relationOptions = ['FRIEND', 'RELATIVE', 'COLLEAGUE', 'NEIGHBOR', 'BUSINESS PARTNER', 'FAMILY MEMBER', 'OTHER']
+                      .filter((r) => !refRelationSearch.trim() || r.includes(refRelationSearch.trim().toUpperCase()));
+                    return (
+                      <View key={refItem.idx} style={{ backgroundColor: '#f8fafc', borderRadius: 12, borderWidth: 1, borderColor: '#cbd5e1', padding: 12, gap: 10 }}>
+                        <Text style={{ fontSize: 14, fontWeight: '800', color: '#0f172a' }}>{refItem.title}</Text>
+                        <View>
+                          <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>Full Name</Text>
+                          <TextInput style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, fontSize: 14, color: '#0f172a', backgroundColor: '#ffffff' }} value={refItem.name} onChangeText={refItem.setName} placeholder="ENTER FULL NAME" placeholderTextColor="#94a3b8" />
+                        </View>
+                        <View>
+                          <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>Mobile Number</Text>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, backgroundColor: '#ffffff', overflow: 'hidden' }}>
+                            <View style={{ paddingHorizontal: 12, paddingVertical: 10, backgroundColor: '#f1f5f9', borderRightWidth: 1, borderRightColor: '#cbd5e1' }}>
+                              <Text style={{ fontSize: 14, fontWeight: '700', color: '#0f172a' }}>+91</Text>
+                            </View>
+                            <TextInput style={{ flex: 1, paddingHorizontal: 12, paddingVertical: 9, fontSize: 14, color: '#0f172a' }} value={refItem.mobile} onChangeText={(t) => refItem.setMobile(t.replace(/\D/g, '').slice(0, 10))} placeholder="10-DIGIT MOBILE" placeholderTextColor="#94a3b8" keyboardType="number-pad" maxLength={10} />
+                          </View>
+                        </View>
+                        <View>
+                          <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>Relation</Text>
+                          <TouchableOpacity style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: '#ffffff', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }} onPress={() => { setRefRelationSearch(''); setOpenRefRelationIdx(openRefRelationIdx === refItem.idx ? null : refItem.idx); }}>
+                            <Text style={{ fontSize: 14, color: refItem.relation ? '#0f172a' : '#94a3b8' }}>{refItem.relation || 'SELECT RELATION'}</Text>
+                            <Ionicons name={openRefRelationIdx === refItem.idx ? 'chevron-up' : 'chevron-down'} size={18} color="#64748b" />
+                          </TouchableOpacity>
+                          {openRefRelationIdx === refItem.idx && (
+                            <View style={{ marginTop: 4, backgroundColor: '#ffffff', borderRadius: 10, borderWidth: 1, borderColor: '#cbd5e1', padding: 6 }}>
+                              <TextInput style={{ borderWidth: 1, borderColor: '#e2e8f0', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, fontSize: 13, marginBottom: 4, color: '#0f172a' }} value={refRelationSearch} onChangeText={setRefRelationSearch} placeholder="SEARCH RELATION..." placeholderTextColor="#94a3b8" />
+                              <ScrollView style={{ maxHeight: 140 }} nestedScrollEnabled>
+                                {relationOptions.map((opt, optIdx) => (
+                                  <TouchableOpacity key={`p-rel-${refItem.idx}-${optIdx}`} style={{ paddingVertical: 8, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: '#f1f5f9' }} onPress={() => { refItem.setRelation(opt); setOpenRefRelationIdx(null); }}>
+                                    <Text style={{ fontSize: 13, color: '#0f172a' }}>{opt}</Text>
+                                  </TouchableOpacity>
+                                ))}
+                              </ScrollView>
+                            </View>
+                          )}
+                        </View>
+                        <View>
+                          <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>Designation</Text>
+                          <TextInput style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, fontSize: 14, color: '#0f172a', backgroundColor: '#ffffff' }} value={refItem.designation} onChangeText={refItem.setDesignation} placeholder="ENTER DESIGNATION" placeholderTextColor="#94a3b8" />
+                        </View>
+                        <View>
+                          <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>City</Text>
+                          <CityAutocompleteInput value={refItem.city} onChangeText={refItem.setCity} placeholder="TYPE CITY / DISTRICT" style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, fontSize: 14, color: '#0f172a', backgroundColor: '#ffffff' }} />
+                        </View>
+                      </View>
+                    );
+                  })}
+                  <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
+                    <TouchableOpacity style={{ flex: 1, borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 12, paddingVertical: 13, alignItems: 'center', backgroundColor: '#ffffff' }} onPress={() => setProfileStep(5)}>
+                      <Text style={{ fontSize: 14, fontWeight: '700', color: '#334155' }}>Back</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={{ flex: 2, borderRadius: 12, paddingVertical: 13, alignItems: 'center', backgroundColor: '#002e75' }}
+                      disabled={isSaving}
+                      onPress={async () => {
+                        setIsSaving(true);
+                        try {
+                          const updatedProfile = {
+                            ...(user || {}),
+                            ref1Name: ref1Name.trim().toUpperCase(),
+                            ref1Mobile: ref1Mobile.replace(/\D/g, '').slice(-10),
+                            ref1Relation: ref1Relation.trim().toUpperCase(),
+                            ref1Designation: ref1Designation.trim().toUpperCase(),
+                            ref1City: ref1City.trim().toUpperCase(),
+                            ref2Name: ref2Name.trim().toUpperCase(),
+                            ref2Mobile: ref2Mobile.replace(/\D/g, '').slice(-10),
+                            ref2Relation: ref2Relation.trim().toUpperCase(),
+                            ref2Designation: ref2Designation.trim().toUpperCase(),
+                            ref2City: ref2City.trim().toUpperCase(),
+                          };
+                          await dbSyncService.updateUserProfile(updatedProfile as UserProfile);
+                          if (onUpdateUser) onUpdateUser(updatedProfile as UserProfile);
+                          Alert.alert('Saved', 'Step saved successfully!');
+                          setProfileStep(7);
+                        } catch (err: any) {
+                          Alert.alert('Save Failed', err?.message || 'Unable to save references.');
+                        } finally {
+                          setIsSaving(false);
+                        }
+                      }}
+                    >
+                      {isSaving ? <ActivityIndicator size="small" color="#ffffff" /> : <Text style={{ fontSize: 14, fontWeight: '800', color: '#ffffff' }}>Save & Next</Text>}
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              ) : profileStep === 7 ? (
+                <View style={{ padding: 16, gap: 12 }}>
+                  <Text style={{ fontSize: 16, fontWeight: '800', color: '#0f172a' }}>Existing Loan Details</Text>
+                  <View style={{ flexDirection: 'row', gap: 10 }}>
+                    {(['NO', 'YES'] as const).map((opt) => (
+                      <TouchableOpacity key={`p-has-${opt}`} style={{ flex: 1, paddingVertical: 11, borderRadius: 10, borderWidth: 1.5, borderColor: hasExistingLoan === opt ? '#002e75' : '#cbd5e1', backgroundColor: hasExistingLoan === opt ? '#eff6ff' : '#ffffff', alignItems: 'center' }} onPress={() => setHasExistingLoan(opt)}>
+                        <Text style={{ fontSize: 13, fontWeight: '800', color: hasExistingLoan === opt ? '#002e75' : '#475569' }}>{opt}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                  {hasExistingLoan === 'YES' && existingLoans.map((loanItem, idx) => (
+                    <View key={idx} style={{ backgroundColor: '#f8fafc', borderRadius: 12, borderWidth: 1, borderColor: '#cbd5e1', padding: 12, gap: 10 }}>
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <Text style={{ fontSize: 14, fontWeight: '800', color: '#0f172a' }}>Loan {idx + 1}</Text>
+                        {existingLoans.length > 1 && (
+                          <TouchableOpacity onPress={() => setExistingLoans((prev) => prev.filter((_, i) => i !== idx))}>
+                            <Ionicons name="trash-outline" size={18} color="#dc2626" />
+                          </TouchableOpacity>
+                        )}
+                      </View>
+                      <View>
+                        <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>Bank / NBFC</Text>
+                        <TextInput style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, fontSize: 14, color: '#0f172a', backgroundColor: '#ffffff' }} value={loanItem.bankNbfc} onChangeText={(t) => { setExistingLoans((prev) => prev.map((it, i) => (i === idx ? { ...it, bankNbfc: t } : it))); setOpenExistingBankIdx(t.trim().length > 0 ? idx : null); }} placeholder="TYPE BANK / NBFC" placeholderTextColor="#94a3b8" />
+                        {openExistingBankIdx === idx && loanItem.bankNbfc.trim().length > 0 && (() => {
+                          const q = loanItem.bankNbfc.trim().toUpperCase();
+                          const sugs = ['STATE BANK OF INDIA (SBI)', 'HDFC BANK', 'ICICI BANK', 'AXIS BANK', 'KOTAK MAHINDRA BANK', 'BAJAJ FINSERV', 'TATA CAPITAL', 'IDFC FIRST BANK'].filter((b) => b.includes(q) && b !== q);
+                          if (!sugs.length) return null;
+                          return (
+                            <View style={{ marginTop: 4, backgroundColor: '#ffffff', borderRadius: 10, borderWidth: 1, borderColor: '#cbd5e1', maxHeight: 120 }}>
+                              <ScrollView nestedScrollEnabled>
+                                {sugs.map((opt, oIdx) => (
+                                  <TouchableOpacity key={`p-bank-${idx}-${oIdx}`} style={{ padding: 9, borderBottomWidth: 1, borderBottomColor: '#f1f5f9' }} onPress={() => { setExistingLoans((prev) => prev.map((it, i) => (i === idx ? { ...it, bankNbfc: opt } : it))); setOpenExistingBankIdx(null); }}>
+                                    <Text style={{ fontSize: 13, color: '#0f172a' }}>{opt}</Text>
+                                  </TouchableOpacity>
+                                ))}
+                              </ScrollView>
+                            </View>
+                          );
+                        })()}
+                      </View>
+                      <View style={{ flexDirection: 'row', gap: 10 }}>
+                        <View style={{ flex: 1 }}>
+                          <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>Loan Amount (₹)</Text>
+                          <TextInput style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, fontSize: 14, color: '#0f172a', backgroundColor: '#ffffff' }} value={loanItem.loanAmount} onChangeText={(t) => setExistingLoans((prev) => prev.map((it, i) => (i === idx ? { ...it, loanAmount: t.replace(/\D/g, '') } : it)))} placeholder="0" keyboardType="numeric" />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>EMI (₹)</Text>
+                          <TextInput style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, fontSize: 14, color: '#0f172a', backgroundColor: '#ffffff' }} value={loanItem.emi} onChangeText={(t) => setExistingLoans((prev) => prev.map((it, i) => (i === idx ? { ...it, emi: t.replace(/\D/g, '') } : it)))} placeholder="0" keyboardType="numeric" />
+                        </View>
+                      </View>
+                      <View>
+                        <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>Current Balance (₹)</Text>
+                        <TextInput style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, fontSize: 14, color: '#0f172a', backgroundColor: '#ffffff' }} value={loanItem.currentBalance} onChangeText={(t) => setExistingLoans((prev) => prev.map((it, i) => (i === idx ? { ...it, currentBalance: t.replace(/\D/g, '') } : it)))} placeholder="OUTSTANDING BALANCE" keyboardType="numeric" />
+                      </View>
+                    </View>
+                  ))}
+                  {hasExistingLoan === 'YES' && existingLoans.length < 5 && (
+                    <TouchableOpacity style={{ paddingVertical: 10, borderRadius: 10, borderWidth: 1.5, borderColor: '#002e75', borderStyle: 'dashed', alignItems: 'center' }} onPress={() => setExistingLoans((prev) => [...prev, { bankNbfc: '', loanAmount: '', emi: '', currentBalance: '' }])}>
+                      <Text style={{ fontSize: 13, fontWeight: '800', color: '#002e75' }}>+ Add Other Loan (S/N {existingLoans.length + 1})</Text>
+                    </TouchableOpacity>
+                  )}
+                  <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
+                    <TouchableOpacity style={{ flex: 1, borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 12, paddingVertical: 13, alignItems: 'center', backgroundColor: '#ffffff' }} onPress={() => setProfileStep(6)}>
+                      <Text style={{ fontSize: 14, fontWeight: '700', color: '#334155' }}>Back</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={{ flex: 2, borderRadius: 12, paddingVertical: 13, alignItems: 'center', backgroundColor: '#002e75' }}
+                      disabled={isSaving}
+                      onPress={async () => {
+                        setIsSaving(true);
+                        try {
+                          const updatedProfile = {
+                            ...(user || {}),
+                            hasExistingLoan,
+                            existingLoans: hasExistingLoan === 'YES' ? existingLoans : [],
+                          };
+                          await dbSyncService.updateUserProfile(updatedProfile as UserProfile);
+                          if (onUpdateUser) onUpdateUser(updatedProfile as UserProfile);
+                          Alert.alert('Saved', 'Step saved successfully!');
+                          setProfileStep(8);
+                        } catch (err: any) {
+                          Alert.alert('Save Failed', err?.message || 'Unable to save existing loan details.');
+                        } finally {
+                          setIsSaving(false);
+                        }
+                      }}
+                    >
+                      {isSaving ? <ActivityIndicator size="small" color="#ffffff" /> : <Text style={{ fontSize: 14, fontWeight: '800', color: '#ffffff' }}>Save & Next</Text>}
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              ) : profileStep === 8 ? (
+                <View style={{ padding: 16, gap: 10 }}>
+                  <Text style={{ fontSize: 16, fontWeight: '800', color: '#0f172a', marginBottom: 4 }}>Document Upload</Text>
+                  {[
+                    { id: 'pan_card', label: 'PAN Card', required: true, keywords: ['pan'] },
+                    { id: 'aadhaar_card', label: 'Aadhaar Card', required: true, keywords: ['aadhaar', 'uidai'] },
+                    { id: 'address_proof', label: 'Address Proof', required: false, keywords: ['electricity', 'utility', 'rent', 'address'] },
+                    { id: 'salary_slips', label: 'Income Proof (Salary Slips / ITR)', required: false, keywords: ['salary', 'payslip', 'itr'] },
+                    { id: 'bank_statement', label: 'Bank Statements (6 Months)', required: false, keywords: ['statement', 'passbook'] },
+                    { id: 'existing_loan', label: 'Existing Loan Statement (if any)', required: false, keywords: ['existing loan', 'loan statement'] },
+                    { id: 'passport_photo', label: 'Applicant Photograph', required: false, keywords: ['photo', 'passport'] },
+                  ].map((docDef) => {
+                    const docs = user?.documents || [];
+                    const matchedDoc = docs.find((d) => {
+                      const t = (d.category || '').toLowerCase();
+                      const n = (d.name || '').toLowerCase();
+                      return t === docDef.id || docDef.keywords.some((k) => t.includes(k) || n.includes(k));
+                    });
+                    return (
+                      <LoanDocItemRow
+                        key={docDef.id}
+                        title={docDef.label}
+                        subtitle={matchedDoc ? 'Uploaded & Verified' : 'Tap to upload'}
+                        isMandatory={docDef.required}
+                        uploadedDoc={matchedDoc || null}
+                        onUploadOrReupload={() => Alert.alert('Upload Document', `Please upload ${docDef.label} from your Documents section.`)}
+                        onView={() => {
+                          if (matchedDoc?.fileUri) {
+                            Alert.alert(docDef.label, 'Document is uploaded and verified.');
+                          }
+                        }}
+                      />
+                    );
+                  })}
+
+                  <OtherDocumentUploadCard
+                    otherDocs={(user?.documents || []).filter((d) => (d.category || '').toLowerCase() === 'other')}
+                    onUpload={(docName) => Alert.alert('Upload Other Document', `Please upload "${docName}" from your Documents section.`)}
+                    onView={(doc) => Alert.alert(doc.name || 'Document', 'Document is uploaded and verified.')}
+                    onRemove={async (doc) => {
+                      if (!user?.mobile) return;
+                      try {
+                        const updatedDocs = await dbSyncService.deleteUserDocument(user.mobile, doc.id);
+                        if (onUpdateUser) onUpdateUser({ ...user, documents: updatedDocs });
+                      } catch {
+                        Alert.alert('Delete Failed', 'Could not delete document.');
+                      }
+                    }}
+                  />
+
+                  <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
+                    <TouchableOpacity style={{ flex: 1, borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 12, paddingVertical: 13, alignItems: 'center', backgroundColor: '#ffffff' }} onPress={() => setProfileStep(7)}>
+                      <Text style={{ fontSize: 14, fontWeight: '700', color: '#334155' }}>Back</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={{ flex: 2, borderRadius: 12, paddingVertical: 13, alignItems: 'center', backgroundColor: '#15803d' }}
+                      disabled={isSaving}
+                      onPress={async () => {
+                        setIsSaving(true);
+                        try {
+                          const updatedProfile = {
+                            ...(user || {}),
+                            isKycCompleted: true,
+                          };
+                          await dbSyncService.updateUserProfile(updatedProfile as UserProfile);
+                          if (onUpdateUser) onUpdateUser(updatedProfile as UserProfile);
+                          Alert.alert('KYC Submitted', 'Your KYC has been submitted successfully!');
+                          setIsEditModalOpen(false);
+                        } catch (err: any) {
+                          Alert.alert('Submit Failed', err?.message || 'Unable to submit KYC.');
+                        } finally {
+                          setIsSaving(false);
+                        }
+                      }}
+                    >
+                      {isSaving ? <ActivityIndicator size="small" color="#ffffff" /> : <Text style={{ fontSize: 14, fontWeight: '800', color: '#ffffff' }}>Submit KYC</Text>}
+                    </TouchableOpacity>
+                  </View>
+                </View>
               ) : (
-              <ProfileKycStepsContent
-                user={user}
-                isSaving={isSaving}
-                controlledSubStep={
-                  profileStep === 2 ? 2 : profileStep === 3 ? 3 : 1
-                }
-                submitButtonLabel={
-                  profileStep === 2
-                    ? 'Save & Next: Address Details →'
-                    : profileStep === 3
-                    ? 'Save & Next: Employment Details →'
-                    : 'Save & Next: Bank Details →'
-                }
-                onSubStepChange={(nextSubStep: number) => {
-                  if (profileStep === 2) {
-                    setProfileStep(nextSubStep < 2 ? 1 : 3);
-                  } else if (profileStep === 3) {
-                    setProfileStep(nextSubStep < 3 ? 2 : 4);
-                  } else if (profileStep === 4) {
-                    setProfileStep(nextSubStep < 1 ? 3 : 5);
-                  } else if (profileStep === 5) {
-                    if (nextSubStep < 4) setProfileStep(4);
+                <ProfileKycStepsContent
+                  user={user}
+                  isSaving={isSaving}
+                  controlledSubStep={
+                    profileStep === 2 ? 2 : profileStep === 3 ? 3 : 1
                   }
-                }}
-                onCancel={() => {
-                  if (profileStep > 1) {
-                    setProfileStep(profileStep - 1);
-                  } else {
-                    setIsEditModalOpen(false);
-                  }
-                }}
-                onSaveProfile={async (data: ProfileKycFormData) => {
-                  setIsSaving(true);
-                  try {
-                    const updatedProfile = {
-                      ...(user || {}),
-                      name: data.name || user?.name || '',
-                      email: data.email || user?.email || '',
-                      employmentType: data.employmentType,
-                      city: data.city || user?.city || '',
-                      state: data.state || user?.state || '',
-                      pincode: data.currPin || user?.pincode || '',
-                      currentAddressLine1: data.currLine1 || user?.currentAddressLine1 || '',
-                      currentAddressLine2: data.currLine2 || user?.currentAddressLine2 || '',
-                      currentLandmark: data.currLandmark || user?.currentLandmark || '',
-                      currentState: data.currState || data.state || user?.currentState || user?.state || '',
-                      currentCity: data.currCity || user?.currentCity || user?.city || '',
-                      currentPincode: data.currPin || user?.currentPincode || user?.pincode || '',
-                      residenceType: data.residenceType || user?.residenceType || '',
-                      residenceSince: data.residenceSince || user?.residenceSince || '',
-                      permanentAddressLine1: data.permLine1 || user?.permanentAddressLine1 || '',
-                      permanentAddressLine2: data.permLine2 || user?.permanentAddressLine2 || '',
-                      permanentLandmark: data.permLandmark || user?.permanentLandmark || '',
-                      permanentState: data.permState || data.state || user?.permanentState || '',
-                      permanentCity: data.permCity || user?.permanentCity || '',
-                      permanentPincode: data.permPin || user?.permanentPincode || '',
-                      dob: data.dob || user?.dob || '',
-                      gender: data.gender || user?.gender || '',
-                      panNumber: data.panNumber || user?.panNumber || '',
-                      aadhaarNumber: data.aadhaarNumber || user?.aadhaarNumber || '',
-                      salaryBank: data.bankName || user?.salaryBank || '',
-                      educationalQualification: data.education || user?.educationalQualification || '',
-                      mothersName: data.motherName || user?.mothersName || '',
-                      maritalStatus: data.maritalStatus || user?.maritalStatus || '',
-                      spouseName: data.spouseName || user?.spouseName || '',
-                      spouseDob: data.spouseDob || user?.spouseDob || '',
-                      spouseProfile: data.spouseProfile || user?.spouseProfile || '',
-                      numberOfDependents: data.dependents || user?.numberOfDependents || '',
-                      bankBranchName: data.branchDetails || user?.bankBranchName || '',
-                      bankAccountNumber: data.accountNumber || user?.bankAccountNumber || '',
-                      bankAccountType: data.accountType || user?.bankAccountType || '',
-                      bankAccountSince: data.accountSince || user?.bankAccountSince || '',
-                      businessAddressLine1: data.bizLine1 || user?.businessAddressLine1 || '',
-                      businessAddressLine2: data.bizLine2 || user?.businessAddressLine2 || '',
-                      businessLandmark: data.bizLandmark || user?.businessLandmark || '',
-                      businessState: data.bizState || user?.businessState || '',
-                      businessCity: data.bizCity || user?.businessCity || '',
-                      businessPincode: data.bizPin || user?.businessPincode || '',
-                      businessPremises: data.bizPremises || user?.businessPremises || '',
-                      businessStartDate: data.bizStartDate || user?.businessStartDate || '',
-                      monthlyBusinessIncome: data.bizMonthlyIncome ? Number(data.bizMonthlyIncome) : user?.monthlyBusinessIncome,
-                      officialBusinessEmail: data.bizEmail || user?.officialBusinessEmail || '',
-                      ...(data.employmentType === 'Salaried' ? {
-                        employmentAddressLine1: data.officeLine1 || user?.employmentAddressLine1 || '',
-                        employmentAddressLine2: data.officeLine2 || user?.employmentAddressLine2 || '',
-                        employmentLandmark: data.officeLandmark || user?.employmentLandmark || '',
-                        employmentState: data.officeState || user?.employmentState || '',
-                        employmentCity: data.officeCity || user?.employmentCity || '',
-                        employmentPin: data.officePin || user?.employmentPin || '',
-                        employmentApplicantDesignation: data.designation || user?.employmentApplicantDesignation || '',
-                        employmentApplicantDateOfJoining: data.dateOfJoining || user?.employmentApplicantDateOfJoining || '',
-                        employmentReportingAuthName: data.reportingAuthName || user?.employmentReportingAuthName || '',
-                        employmentReportingAuthMobile: data.reportingAuthMobile || user?.employmentReportingAuthMobile || '',
-                        employmentReportingAuthDesignation: data.reportingAuthDesignation || user?.employmentReportingAuthDesignation || '',
-                      } : {}),
-                      kycDetails: data,
-                      isKycCompleted: Boolean(data.panNumber && data.aadhaarNumber && data.currLine1),
-                    } as UserProfile;
-                    try {
-                      await dbSyncService.updateUserProfile(updatedProfile);
-                    } catch {
-                      // continue updating local state
+                  submitButtonLabel="Save & Next"
+                  onSubStepChange={(nextSubStep: number) => {
+                    if (profileStep === 2) {
+                      if (nextSubStep >= 2) Alert.alert('Saved', 'Step saved successfully!');
+                      setProfileStep(nextSubStep < 2 ? 1 : 3);
+                    } else if (profileStep === 3) {
+                      if (nextSubStep >= 3) Alert.alert('Saved', 'Step saved successfully!');
+                      setProfileStep(nextSubStep < 3 ? 2 : 4);
+                    } else if (profileStep === 4) {
+                      if (nextSubStep >= 1) Alert.alert('Saved', 'Step saved successfully!');
+                      setProfileStep(nextSubStep < 1 ? 3 : 5);
+                    } else if (profileStep === 5) {
+                      if (nextSubStep < 4) setProfileStep(4);
                     }
-                    if (onUpdateUser) {
-                      onUpdateUser(updatedProfile);
-                    }
-                    if (profileStep < 5) {
-                      setProfileStep(profileStep + 1);
+                  }}
+                  onCancel={() => {
+                    if (profileStep > 1) {
+                      setProfileStep(profileStep - 1);
                     } else {
                       setIsEditModalOpen(false);
                     }
-                  } finally {
-                    setIsSaving(false);
-                  }
-                }}
-              />
+                  }}
+                  onSaveProfile={async (data: ProfileKycFormData) => {
+                    setIsSaving(true);
+                    try {
+                      const updatedProfile = {
+                        ...(user || {}),
+                        name: data.name || user?.name || '',
+                        email: data.email || user?.email || '',
+                        employmentType: data.employmentType,
+                        city: data.city || user?.city || '',
+                        state: data.state || user?.state || '',
+                        pincode: data.currPin || user?.pincode || '',
+                        currentAddressLine1: data.currLine1 || user?.currentAddressLine1 || '',
+                        currentAddressLine2: data.currLine2 || user?.currentAddressLine2 || '',
+                        currentLandmark: data.currLandmark || user?.currentLandmark || '',
+                        currentState: data.currState || data.state || user?.currentState || user?.state || '',
+                        currentCity: data.currCity || user?.currentCity || user?.city || '',
+                        currentPincode: data.currPin || user?.currentPincode || user?.pincode || '',
+                        residenceType: data.residenceType || user?.residenceType || '',
+                        residenceSince: data.residenceSince || user?.residenceSince || '',
+                        permanentAddressLine1: data.permLine1 || user?.permanentAddressLine1 || '',
+                        permanentAddressLine2: data.permLine2 || user?.permanentAddressLine2 || '',
+                        permanentLandmark: data.permLandmark || user?.permanentLandmark || '',
+                        permanentState: data.permState || data.state || user?.permanentState || '',
+                        permanentCity: data.permCity || user?.permanentCity || '',
+                        permanentPincode: data.permPin || user?.permanentPincode || '',
+                        dob: data.dob || user?.dob || '',
+                        gender: data.gender || user?.gender || '',
+                        panNumber: data.panNumber || user?.panNumber || '',
+                        aadhaarNumber: data.aadhaarNumber || user?.aadhaarNumber || '',
+                        salaryBank: data.bankName || user?.salaryBank || '',
+                        educationalQualification: data.education || user?.educationalQualification || '',
+                        mothersName: data.motherName || user?.mothersName || '',
+                        maritalStatus: data.maritalStatus || user?.maritalStatus || '',
+                        spouseName: data.spouseName || user?.spouseName || '',
+                        spouseDob: data.spouseDob || user?.spouseDob || '',
+                        spouseProfile: data.spouseProfile || user?.spouseProfile || '',
+                        numberOfDependents: data.dependents || user?.numberOfDependents || '',
+                        bankBranchName: data.branchDetails || user?.bankBranchName || '',
+                        bankAccountNumber: data.accountNumber || user?.bankAccountNumber || '',
+                        bankAccountType: data.accountType || user?.bankAccountType || '',
+                        bankAccountSince: data.accountSince || user?.bankAccountSince || '',
+                        businessAddressLine1: data.bizLine1 || user?.businessAddressLine1 || '',
+                        businessAddressLine2: data.bizLine2 || user?.businessAddressLine2 || '',
+                        businessLandmark: data.bizLandmark || user?.businessLandmark || '',
+                        businessState: data.bizState || user?.businessState || '',
+                        businessCity: data.bizCity || user?.businessCity || '',
+                        businessPincode: data.bizPin || user?.businessPincode || '',
+                        businessPremises: data.bizPremises || user?.businessPremises || '',
+                        businessStartDate: data.bizStartDate || user?.businessStartDate || '',
+                        monthlyBusinessIncome: data.bizMonthlyIncome ? Number(data.bizMonthlyIncome) : user?.monthlyBusinessIncome,
+                        officialBusinessEmail: data.bizEmail || user?.officialBusinessEmail || '',
+                        ...(data.employmentType === 'Salaried' ? {
+                          employmentAddressLine1: data.officeLine1 || user?.employmentAddressLine1 || '',
+                          employmentAddressLine2: data.officeLine2 || user?.employmentAddressLine2 || '',
+                          employmentLandmark: data.officeLandmark || user?.employmentLandmark || '',
+                          employmentState: data.officeState || user?.employmentState || '',
+                          employmentCity: data.officeCity || user?.employmentCity || '',
+                          employmentPin: data.officePin || user?.employmentPin || '',
+                          employmentApplicantDesignation: data.designation || user?.employmentApplicantDesignation || '',
+                          employmentApplicantDateOfJoining: data.dateOfJoining || user?.employmentApplicantDateOfJoining || '',
+                          employmentReportingAuthName: data.reportingAuthName || user?.employmentReportingAuthName || '',
+                          employmentReportingAuthMobile: data.reportingAuthMobile || user?.employmentReportingAuthMobile || '',
+                          employmentReportingAuthDesignation: data.reportingAuthDesignation || user?.employmentReportingAuthDesignation || '',
+                        } : {}),
+                        kycDetails: data,
+                        isKycCompleted: Boolean(data.panNumber && data.aadhaarNumber && data.currLine1),
+                      } as UserProfile;
+                      try {
+                        await dbSyncService.updateUserProfile(updatedProfile);
+                      } catch {
+                        // continue updating local state
+                      }
+                      if (onUpdateUser) {
+                        onUpdateUser(updatedProfile);
+                      }
+                      if (profileStep < 5) {
+                        setProfileStep(profileStep + 1);
+                      } else {
+                        setIsEditModalOpen(false);
+                      }
+                    } finally {
+                      setIsSaving(false);
+                    }
+                  }}
+                />
               )}
             </ScrollView>
           </View>

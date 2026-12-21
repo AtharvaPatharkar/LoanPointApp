@@ -622,9 +622,9 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
         <View>
           <Text style={styles.stepHeading}>
             {customSection === 'employment'
-              ? 'Step 4: Employment Details'
+              ? 'Employment Details'
               : controlledSubStep !== undefined
-              ? 'Step 2: Employment Details'
+              ? 'Employment Details'
               : hideBasicFields
               ? 'Step 1: Employment Details'
               : 'Step 1: Basic & Employment Details'}
@@ -970,7 +970,7 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
               </TouchableOpacity>
               {renderDropdownOptions('gst', YES_NO_OPTIONS, hasGst, setHasGst)}
 
-              <Text style={styles.label}>15. Official Business Email ID (Optional)</Text>
+              <Text style={styles.label}>15. Official Business Email ID *</Text>
               <TextInput
                 style={styles.input}
                 value={bizEmail}
@@ -998,9 +998,9 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
         <View>
           <Text style={styles.stepHeading}>
             {customSection === 'applicant'
-              ? 'Step 2: Applicant Details'
+              ? 'Applicant Details'
               : controlledSubStep !== undefined
-              ? 'Step 3: Applicant Details'
+              ? 'Applicant Details'
               : 'Step 2: Additional Applicant Details'}
           </Text>
 
@@ -1105,50 +1105,6 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
             keyboardType="numeric"
           />
 
-          {customSection !== 'applicant' && (
-            <>
-              <Text style={styles.subHeading}>Bank Account Details</Text>
-
-          <Text style={styles.label}>1. Name of Bank (All Indian Banks)</Text>
-          <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('bankName')}>
-            <Text style={styles.selectText}>{bankName}</Text>
-            <Ionicons name="chevron-down" size={16} color={colors.primary} />
-          </TouchableOpacity>
-          {renderDropdownOptions('bankName', INDIAN_BANKS, bankName, setBankName)}
-
-          <Text style={styles.label}>2. Branch Name &amp; Details</Text>
-          <TextInput
-            style={styles.input}
-            value={branchDetails}
-            onChangeText={setBranchDetails}
-            placeholder="Search / enter branch name & IFSC"
-          />
-
-          <Text style={styles.label}>3. Account Number</Text>
-          <TextInput
-            style={styles.input}
-            value={accountNumber}
-            onChangeText={(t) => setAccountNumber(t.replace(/[^a-zA-Z0-9]/g, ''))}
-            placeholder="Enter account number"
-            autoCapitalize="characters"
-          />
-
-          <Text style={styles.label}>4. Account Type</Text>
-          <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('accType')}>
-            <Text style={styles.selectText}>{accountType}</Text>
-            <Ionicons name="chevron-down" size={16} color={colors.primary} />
-          </TouchableOpacity>
-          {renderDropdownOptions('accType', ACCOUNT_TYPE_OPTIONS, accountType, setAccountType)}
-
-          <Text style={styles.label}>5. Account Since</Text>
-          <TextInput
-            style={styles.input}
-            value={accountSince}
-            onChangeText={setAccountSince}
-            placeholder="e.g. Jan 2019"
-          />
-            </>
-          )}
 
           <View style={[styles.navRow, hideNavigationButtons && { display: 'none' }]}>
             <TouchableOpacity style={styles.cancelBtn} onPress={() => setStep(1)}>
@@ -1166,9 +1122,9 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
         <View>
           <Text style={styles.stepHeading}>
             {customSection === 'address'
-              ? 'Step 3: Address Details'
+              ? 'Address Details'
               : controlledSubStep !== undefined
-              ? 'Step 4: Address Details'
+              ? 'Address Details'
               : 'Step 3: Address Details (KYC Form 3)'}
           </Text>
 
@@ -1210,15 +1166,6 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
               </ScrollView>
             </View>
           )}
-          {(bankName === 'Other Indian Bank' || bankName === 'Other' || (bankName !== '' && !(INDIAN_BANKS as readonly string[]).includes(bankName))) && (
-            <TextInput
-              style={[styles.input, { marginTop: 8 }]}
-              value={bankName === 'Other Indian Bank' || bankName === 'Other' ? '' : bankName}
-              onChangeText={setBankName}
-              placeholder="Enter your bank name"
-              placeholderTextColor="#94a3b8"
-            />
-          )}
             </>
           )}
 
@@ -1250,15 +1197,6 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
                 ))}
               </ScrollView>
             </View>
-          )}
-          {(bankName === 'Other Indian Bank' || bankName === 'Other' || (bankName !== '' && !(INDIAN_BANKS as readonly string[]).includes(bankName))) && (
-            <TextInput
-              style={[styles.input, { marginTop: 8 }]}
-              value={bankName === 'Other Indian Bank' || bankName === 'Other' ? '' : bankName}
-              onChangeText={setBankName}
-              placeholder="Enter your bank name"
-              placeholderTextColor="#94a3b8"
-            />
           )}
             </>
           )}
@@ -1334,15 +1272,6 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
           <View style={sameAsCurrent ? { opacity: 0.6 } : undefined} pointerEvents={sameAsCurrent ? 'none' : 'auto'}>
             <CityAutocompleteInput value={permCity} onChangeText={setPermCity} placeholder="Type city / district name" style={styles.input} />
           </View>
-          {(bankName === 'Other Indian Bank' || bankName === 'Other' || (bankName !== '' && !(INDIAN_BANKS as readonly string[]).includes(bankName))) && (
-            <TextInput
-              style={[styles.input, { marginTop: 8 }]}
-              value={bankName === 'Other Indian Bank' || bankName === 'Other' ? '' : bankName}
-              onChangeText={setBankName}
-              placeholder="Enter your bank name"
-              placeholderTextColor="#94a3b8"
-            />
-          )}
 
           <Text style={styles.label}>PIN Code (6-digit)</Text>
           <TextInput
@@ -1354,207 +1283,6 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
             keyboardType="numeric"
             maxLength={6}
           />
-
-          {/* 2 Local References */}
-          {customSection !== 'address' && (
-            <>
-              <Text style={styles.subHeading}>Local Reference 1</Text>
-          <Text style={styles.label}>1. Full Name</Text>
-          <TextInput style={styles.input} value={ref1Name} onChangeText={setRef1Name} placeholder="Enter full name" />
-
-          <Text style={styles.label}>2. Mobile Number (+91)</Text>
-          <TextInput
-            style={styles.input}
-            value={ref1Mobile}
-            onChangeText={(t) => setRef1Mobile(t.replace(/\D/g, '').slice(0, 10))}
-            placeholder="10-digit mobile number"
-            keyboardType="numeric"
-            maxLength={10}
-          />
-
-          <Text style={styles.label}>3. Relation</Text>
-          <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('ref1Rel')}>
-            <Text style={styles.selectText}>{ref1Relation}</Text>
-            <Ionicons name="chevron-down" size={16} color={colors.primary} />
-          </TouchableOpacity>
-          {renderDropdownOptions('ref1Rel', RELATION_OPTIONS, ref1Relation, setRef1Relation)}
-
-          <Text style={styles.label}>4. Designation</Text>
-          <TextInput style={styles.input} value={ref1Designation} onChangeText={setRef1Designation} placeholder="e.g. Manager / Business" />
-
-          <Text style={styles.label}>5. State of India</Text>
-          <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('ref1State')}>
-            <Text style={[styles.selectText, !ref1State && { color: '#94a3b8' }]}>
-              {ref1State || 'Select State'}
-            </Text>
-            <Ionicons name="chevron-down" size={16} color={colors.primary} />
-          </TouchableOpacity>
-          {activeDropdown === 'ref1State' && (
-            <View style={styles.dropdownCard}>
-              <ScrollView style={{ maxHeight: 150 }} nestedScrollEnabled>
-                {cityLocationService.getStates().map((st) => (
-                  <TouchableOpacity
-                    key={`r1-${st}`}
-                    style={styles.dropdownOption}
-                    onPress={() => {
-                      setRef1State(st);
-                      setRef1City('');
-                      setActiveDropdown('ref1City');
-                    }}
-                  >
-                    <Text style={styles.dropdownText}>{st}</Text>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-            </View>
-          )}
-          {(bankName === 'Other Indian Bank' || bankName === 'Other' || (bankName !== '' && !(INDIAN_BANKS as readonly string[]).includes(bankName))) && (
-            <TextInput
-              style={[styles.input, { marginTop: 8 }]}
-              value={bankName === 'Other Indian Bank' || bankName === 'Other' ? '' : bankName}
-              onChangeText={setBankName}
-              placeholder="Enter your bank name"
-              placeholderTextColor="#94a3b8"
-            />
-          )}
-
-          <Text style={styles.label}>6. City</Text>
-          <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('ref1City')}>
-            <Text style={[styles.selectText, !ref1City && { color: '#94a3b8' }]}>
-              {ref1City || 'Select City'}
-            </Text>
-            <Ionicons name="chevron-down" size={16} color={colors.primary} />
-          </TouchableOpacity>
-          {activeDropdown === 'ref1City' && (
-            <View style={styles.dropdownCard}>
-              <ScrollView style={{ maxHeight: 150 }} nestedScrollEnabled>
-                {(ref1State
-                  ? cityLocationService.getDistrictsByState(ref1State)
-                  : cityLocationService.searchSuggestions('a', 30)
-                ).map((item, idx) => (
-                  <TouchableOpacity
-                    key={`r1c-${item.city}-${idx}`}
-                    style={styles.dropdownOption}
-                    onPress={() => {
-                      setRef1City(item.city);
-                      setActiveDropdown(null);
-                    }}
-                  >
-                    <Text style={styles.dropdownText}>{item.city}</Text>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-            </View>
-          )}
-          {(bankName === 'Other Indian Bank' || bankName === 'Other' || (bankName !== '' && !(INDIAN_BANKS as readonly string[]).includes(bankName))) && (
-            <TextInput
-              style={[styles.input, { marginTop: 8 }]}
-              value={bankName === 'Other Indian Bank' || bankName === 'Other' ? '' : bankName}
-              onChangeText={setBankName}
-              placeholder="Enter your bank name"
-              placeholderTextColor="#94a3b8"
-            />
-          )}
-
-          <Text style={styles.subHeading}>Local Reference 2</Text>
-          <Text style={styles.label}>1. Full Name</Text>
-          <TextInput style={styles.input} value={ref2Name} onChangeText={setRef2Name} placeholder="Enter full name" />
-
-          <Text style={styles.label}>2. Mobile Number (+91)</Text>
-          <TextInput
-            style={styles.input}
-            value={ref2Mobile}
-            onChangeText={(t) => setRef2Mobile(t.replace(/\D/g, '').slice(0, 10))}
-            placeholder="10-digit mobile number"
-            keyboardType="numeric"
-            maxLength={10}
-          />
-
-          <Text style={styles.label}>3. Relation</Text>
-          <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('ref2Rel')}>
-            <Text style={styles.selectText}>{ref2Relation}</Text>
-            <Ionicons name="chevron-down" size={16} color={colors.primary} />
-          </TouchableOpacity>
-          {renderDropdownOptions('ref2Rel', RELATION_OPTIONS, ref2Relation, setRef2Relation)}
-
-          <Text style={styles.label}>4. Designation</Text>
-          <TextInput style={styles.input} value={ref2Designation} onChangeText={setRef2Designation} placeholder="e.g. Manager / Business" />
-
-          <Text style={styles.label}>5. State of India</Text>
-          <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('ref2State')}>
-            <Text style={[styles.selectText, !ref2State && { color: '#94a3b8' }]}>
-              {ref2State || 'Select State'}
-            </Text>
-            <Ionicons name="chevron-down" size={16} color={colors.primary} />
-          </TouchableOpacity>
-          {activeDropdown === 'ref2State' && (
-            <View style={styles.dropdownCard}>
-              <ScrollView style={{ maxHeight: 150 }} nestedScrollEnabled>
-                {cityLocationService.getStates().map((st) => (
-                  <TouchableOpacity
-                    key={`r2-${st}`}
-                    style={styles.dropdownOption}
-                    onPress={() => {
-                      setRef2State(st);
-                      setRef2City('');
-                      setActiveDropdown('ref2City');
-                    }}
-                  >
-                    <Text style={styles.dropdownText}>{st}</Text>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-            </View>
-          )}
-          {(bankName === 'Other Indian Bank' || bankName === 'Other' || (bankName !== '' && !(INDIAN_BANKS as readonly string[]).includes(bankName))) && (
-            <TextInput
-              style={[styles.input, { marginTop: 8 }]}
-              value={bankName === 'Other Indian Bank' || bankName === 'Other' ? '' : bankName}
-              onChangeText={setBankName}
-              placeholder="Enter your bank name"
-              placeholderTextColor="#94a3b8"
-            />
-          )}
-
-          <Text style={styles.label}>6. City</Text>
-          <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('ref2City')}>
-            <Text style={[styles.selectText, !ref2City && { color: '#94a3b8' }]}>
-              {ref2City || 'Select City'}
-            </Text>
-            <Ionicons name="chevron-down" size={16} color={colors.primary} />
-          </TouchableOpacity>
-          {activeDropdown === 'ref2City' && (
-            <View style={styles.dropdownCard}>
-              <ScrollView style={{ maxHeight: 150 }} nestedScrollEnabled>
-                {(ref2State
-                  ? cityLocationService.getDistrictsByState(ref2State)
-                  : cityLocationService.searchSuggestions('a', 30)
-                ).map((item, idx) => (
-                  <TouchableOpacity
-                    key={`r2c-${item.city}-${idx}`}
-                    style={styles.dropdownOption}
-                    onPress={() => {
-                      setRef2City(item.city);
-                      setActiveDropdown(null);
-                    }}
-                  >
-                    <Text style={styles.dropdownText}>{item.city}</Text>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-            </View>
-          )}
-          {(bankName === 'Other Indian Bank' || bankName === 'Other' || (bankName !== '' && !(INDIAN_BANKS as readonly string[]).includes(bankName))) && (
-            <TextInput
-              style={[styles.input, { marginTop: 8 }]}
-              value={bankName === 'Other Indian Bank' || bankName === 'Other' ? '' : bankName}
-              onChangeText={setBankName}
-              placeholder="Enter your bank name"
-              placeholderTextColor="#94a3b8"
-            />
-          )}
-            </>
-          )}
 
           <View style={[styles.navRow, hideNavigationButtons && { display: 'none' }]}>
             <TouchableOpacity
