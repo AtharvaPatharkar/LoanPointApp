@@ -330,7 +330,7 @@ export class AuthService {
 
     // Customer Login / Post-registration fetch -> Fetch from Neon Postgres
     const existing = (await sql`
-      SELECT id, full_name, mobile, email, city, employment_type, monthly_income, referral_code, referred_by, pan_number, aadhaar_last_four, aadhaar_number, company_name, work_experience, salary_bank, company_type, has_credit_card, cibil_score_range, dob, business_location, registered_business, business_constitution, business_vintage, industry_sector, annual_turnover, is_gst_registered, gstin, car_condition, car_make_model, car_dealer_seller, car_on_road_price, car_fuel_type, car_mfg_year, car_down_payment, property_type, property_location, est_property_value, market_valuation, property_ownership, is_property_freehold, has_existing_loan_on_property, lap_purpose, land_holding_acres, taluka_village, gat_number, irrigation_source, primary_crops, has_kcc_card, farming_type, agri_loan_type, social_category, enterprise_name, enterprise_activity, activity_sector, business_premises, has_udyam_number, udyam_reg_number, mudra_tier, mudra_card_required, study_destination, course_level, course_name, institute_name, course_duration, admission_status, total_course_cost, co_applicant_relation, co_applicant_name, moratorium_period, existing_emi, loan_purpose, kyc_details, is_kyc_completed, documents, created_at
+      SELECT id, full_name, mobile, email, city, employment_type, monthly_income, referral_code, referred_by, pan_number, aadhaar_number, company_name, work_experience, salary_bank, company_type, dob, business_vintage, industry_sector, annual_turnover, is_gst_registered, gstin, kyc_details, is_kyc_completed, documents, created_at
       FROM users
       WHERE mobile = ${cleaned}
       LIMIT 1;
@@ -367,73 +367,22 @@ export class AuthService {
           employmentType: row.employment_type || 'Salaried',
           monthlyIncome: Number(row.monthly_income) || 0,
           panNumber: row.pan_number || '',
-          aadhaarNumber: row.aadhaar_number || row.aadhaar_last_four || '',
-          aadhaarLinked: Boolean(row.aadhaar_number || row.aadhaar_last_four),
           companyName: row.company_name || '',
           workExperience: row.work_experience || '',
           salaryBank: row.salary_bank || '',
           companyType: row.company_type || '',
-          hasCreditCard: row.has_credit_card || '',
-          cibilScoreRange: row.cibil_score_range || '',
           dob: row.dob || '',
-          businessLocation: row.business_location || '',
-          registeredBusiness: row.registered_business || '',
-          businessConstitution: row.business_constitution || '',
           businessVintage: row.business_vintage || '',
           industrySector: row.industry_sector || '',
           annualTurnover: row.annual_turnover || '',
           isGstRegistered: row.is_gst_registered || '',
           gstin: row.gstin || '',
           // Car Loan
-          carCondition: row.car_condition || '',
-          carMakeModel: row.car_make_model || '',
-          carDealerSeller: row.car_dealer_seller || '',
-          carOnRoadPrice: row.car_on_road_price || '',
-          carFuelType: row.car_fuel_type || '',
-          carMfgYear: row.car_mfg_year || '',
-          carDownPayment: row.car_down_payment || '',
           // Mortgage Loan (LAP)
-          propertyType: row.property_type || '',
-          propertyLocation: row.property_location || '',
-          estPropertyValue: row.est_property_value || '',
-          marketValuation: row.market_valuation || '',
-          propertyOwnership: row.property_ownership || '',
-          isPropertyFreehold: row.is_property_freehold || '',
-          hasExistingLoanOnProperty: row.has_existing_loan_on_property || '',
-          lapPurpose: row.lap_purpose || '',
           // Agriculture Loan
-          landHoldingAcres: row.land_holding_acres || '',
-          talukaVillage: row.taluka_village || '',
-          gatNumber: row.gat_number || '',
-          irrigationSource: row.irrigation_source || '',
-          primaryCrops: row.primary_crops || '',
-          hasKccCard: row.has_kcc_card || '',
-          farmingType: row.farming_type || '',
-          agriLoanType: row.agri_loan_type || '',
           // Govt Subsidy
-          socialCategory: row.social_category || '',
-          enterpriseName: row.enterprise_name || '',
-          enterpriseActivity: row.enterprise_activity || '',
-          activitySector: row.activity_sector || '',
-          businessPremises: row.business_premises || '',
-          hasUdyamNumber: row.has_udyam_number || '',
-          udyamRegNumber: row.udyam_reg_number || '',
-          mudraTier: row.mudra_tier || '',
-          mudraCardRequired: row.mudra_card_required || '',
           // Education Loan
-          studyDestination: row.study_destination || '',
-          courseLevel: row.course_level || '',
-          courseName: row.course_name || '',
-          instituteName: row.institute_name || '',
-          courseDuration: row.course_duration || '',
-          admissionStatus: row.admission_status || '',
-          totalCourseCost: row.total_course_cost || '',
-          coApplicantRelation: row.co_applicant_relation || '',
-          coApplicantName: row.co_applicant_name || '',
-          moratoriumPeriod: row.moratorium_period || '',
           // Personal Loan extras
-          existingEmi: row.existing_emi || '',
-          loanPurpose: row.loan_purpose || '',
           cibilEstimateScore: undefined,
           memberSince: new Date(row.created_at).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }),
           referralCode: row.referral_code,
@@ -575,7 +524,7 @@ export class AuthService {
     }
 
     const updated = (await sql`
-      SELECT id, full_name, mobile, email, city, employment_type, monthly_income, referral_code, referred_by, pan_number, aadhaar_last_four, aadhaar_number, company_name, work_experience, salary_bank, company_type, has_credit_card, cibil_score_range, is_kyc_completed, documents, created_at
+      SELECT id, full_name, mobile, email, city, employment_type, monthly_income, referral_code, referred_by, pan_number, aadhaar_number, company_name, work_experience, salary_bank, company_type, is_kyc_completed, documents, created_at
       FROM users
       WHERE mobile = ${cleaned}
       LIMIT 1;
@@ -600,8 +549,6 @@ export class AuthService {
         workExperience: row.work_experience || '',
         salaryBank: row.salary_bank || '',
         companyType: row.company_type || '',
-        hasCreditCard: row.has_credit_card || '',
-        cibilScoreRange: row.cibil_score_range || '',
         referralCode: row.referral_code,
         referredBy: row.referred_by || undefined,
         role: 'customer',
@@ -747,7 +694,7 @@ export class AuthService {
       };
     } else {
       const userRows = (await sql`
-        SELECT id, full_name, mobile, email, city, employment_type, monthly_income, referral_code, referred_by, pan_number, aadhaar_last_four, aadhaar_number, company_name, work_experience, salary_bank, company_type, has_credit_card, cibil_score_range, dob, is_kyc_completed, created_at
+        SELECT id, full_name, mobile, email, city, employment_type, monthly_income, referral_code, referred_by, pan_number, aadhaar_number, company_name, work_experience, salary_bank, company_type, dob, is_kyc_completed, created_at
         FROM users
         WHERE id = ${session.user_id}
         LIMIT 1;
@@ -767,8 +714,6 @@ export class AuthService {
         employmentType: u.employment_type || 'Salaried',
         monthlyIncome: Number(u.monthly_income) || 0,
         panNumber: u.pan_number || '',
-        aadhaarNumber: u.aadhaar_number || u.aadhaar_last_four || '',
-        aadhaarLinked: Boolean(u.aadhaar_number || u.aadhaar_last_four),
         role: 'customer',
         referralCode: u.referral_code,
         isKycCompleted: Boolean(u.is_kyc_completed),
