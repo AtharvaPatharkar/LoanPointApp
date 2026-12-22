@@ -3,8 +3,7 @@
   "compilerOptions": {
     "strict": true,
     "jsx": "react-jsx",
-    "esModuleInterop": true,
-    "allowSyntheticDefaultImports": true,
+    "module": "preserve",
     "moduleResolution": "bundler",
     "skipLibCheck": true,
     "resolveJsonModule": true
