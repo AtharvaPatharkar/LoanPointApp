@@ -724,6 +724,77 @@ export const CarLoanApplyScreen: React.FC<CarLoanApplyScreenProps> = ({
 
   const handleApplyLoanAndClose = async () => {
     if (isApplyingAndClosing || isSubmitting || isSavingKycStep) return;
+    if (currentStep >= 2 && currentStep <= 8) {
+      try {
+        const formData = kycFormGetterRef.current?.();
+        let freshUser: UserProfile | null = null;
+        if (currentStep === 2 && formData) {
+          freshUser = await dbSyncService.updateKycStep(2, {
+            dob: formData.dob, gender: formData.gender, panNumber: formData.panNumber,
+            aadhaarNumber: formData.aadhaarNumber, educationalQualification: formData.education,
+            mothersName: formData.motherName, maritalStatus: formData.maritalStatus,
+            spouseName: formData.spouseName, spouseDob: formData.spouseDob,
+            spouseProfile: formData.spouseProfile, numberOfDependents: formData.dependents,
+          });
+        } else if (currentStep === 3 && formData) {
+          freshUser = await dbSyncService.updateKycStep(3, {
+            currentAddressLine1: formData.currLine1, currentAddressLine2: formData.currLine2,
+            currentLandmark: formData.currLandmark, currentState: formData.currState || formData.state,
+            currentCity: formData.currCity, currentPincode: formData.currPin,
+            residenceType: formData.residenceType, residenceSince: formData.residenceSince,
+            permanentAddressLine1: formData.permLine1, permanentAddressLine2: formData.permLine2,
+            permanentLandmark: formData.permLandmark, permanentState: formData.permState || formData.state,
+            permanentCity: formData.permCity, permanentPincode: formData.permPin,
+          });
+        } else if (currentStep === 4 && formData) {
+          freshUser = await dbSyncService.updateKycStep(4, {
+            companyName: formData.employmentType === 'Self Employed' ? formData.businessName : formData.officeName,
+            companyType: formData.businessType, industrySector: formData.businessCategory,
+            isGstRegistered: formData.hasGst, gstin: formData.gstNumber,
+            hasUdyamNumber: formData.hasUdyam, udyamRegNumber: formData.udyamNumber,
+            businessAddressLine1: formData.bizLine1, businessAddressLine2: formData.bizLine2,
+            businessLandmark: formData.bizLandmark, businessState: formData.bizState,
+            businessCity: formData.bizCity, businessPincode: formData.bizPin,
+            businessPremises: formData.bizPremises, businessStartDate: formData.bizStartDate,
+            officialBusinessEmail: formData.bizEmail,
+            monthlyIncome: formData.employmentType === 'Self Employed' ? formData.bizMonthlyIncome : undefined,
+            employmentAddressLine1: formData.officeLine1, employmentAddressLine2: formData.officeLine2,
+            employmentLandmark: formData.officeLandmark, employmentState: formData.officeState,
+            employmentCity: formData.officeCity, employmentPin: formData.officePin,
+            employmentApplicantDesignation: formData.employmentType === 'Self Employed' ? formData.selfEmpDesignation : formData.designation,
+            employmentApplicantDateOfJoining: formData.dateOfJoining,
+            employmentReportingAuthName: formData.reportingAuthName,
+            employmentReportingAuthMobile: formData.reportingAuthMobile,
+            employmentReportingAuthDesignation: formData.reportingAuthDesignation,
+          });
+        } else if (currentStep === 5 && formData) {
+          freshUser = await dbSyncService.updateKycStep(5, {
+            salaryBank: formData.bankName, bankBranchName: formData.branchDetails,
+            bankAccountNumber: formData.accountNumber, bankAccountType: formData.accountType,
+            bankAccountSince: formData.accountSince,
+          });
+          if (freshUser.salaryBank || formData.bankName) setSalaryBankAccount(freshUser.salaryBank || formData.bankName);
+        } else if (currentStep === 6) {
+          freshUser = await dbSyncService.updateKycStep(6, {
+            ref1Name: ref1Name.trim().toUpperCase(), ref1Mobile: ref1Mobile.replace(/\D/g, '').slice(-10),
+            ref1Relation: ref1Relation.trim().toUpperCase(), ref1Designation: ref1Designation.trim().toUpperCase(),
+            ref1City: ref1City.trim().toUpperCase(), ref2Name: ref2Name.trim().toUpperCase(),
+            ref2Mobile: ref2Mobile.replace(/\D/g, '').slice(-10), ref2Relation: ref2Relation.trim().toUpperCase(),
+            ref2Designation: ref2Designation.trim().toUpperCase(), ref2City: ref2City.trim().toUpperCase(),
+          });
+        } else if (currentStep === 7) {
+          freshUser = await dbSyncService.updateKycStep(7, {
+            hasExistingLoan, existingLoans: hasExistingLoan === 'YES' ? existingLoans : [],
+          });
+        } else if (currentStep === 8) {
+          freshUser = await dbSyncService.updateKycStep(8, {});
+        }
+        if (freshUser) onUserUpdated?.(freshUser);
+      } catch (err: any) {
+        Alert.alert('Save Failed', err?.message || 'Unable to save current step before applying.');
+        return;
+      }
+    }
     if (!fullName.trim() || mobileNumber.replace(/\D/g, '').length < 10 || !city.trim()) {
       setCurrentStep(1);
       Alert.alert('Required', 'Please complete Step 1 Basic Details before applying.');

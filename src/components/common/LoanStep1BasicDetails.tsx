@@ -216,6 +216,14 @@ export const LoanStep1BasicDetails: React.FC<LoanStep1BasicDetailsProps> = ({
     const data = buildPayload();
     setIsSubmitting(true);
     try {
+      await dbSyncService.updateKycStep(1, {
+        name: data.fullName,
+        email: data.email,
+        employmentType: data.employmentType,
+        state: data.state,
+        city: data.city,
+        requiredLoanAmount: data.loanAmount,
+      });
       const newApp = await loanService.submitEnquiry({
         loanType: data.loanType,
         requestedAmount: Number(data.loanAmount),
@@ -225,6 +233,7 @@ export const LoanStep1BasicDetails: React.FC<LoanStep1BasicDetailsProps> = ({
         monthlyIncome: user?.monthlyIncome || 0,
         employmentType: data.employmentType,
         city: data.city,
+        bankName: user?.salaryBank || undefined,
         purpose: data.referralCode ? `Referred By: ${data.referralCode}` : undefined,
       });
       onApplyAndClose(newApp);

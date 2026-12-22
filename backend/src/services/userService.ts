@@ -502,6 +502,7 @@ export class UserService {
             employment_type = CASE WHEN ${payload.employmentType !== undefined} THEN ${String(payload.employmentType ?? '')} ELSE employment_type END,
             state = CASE WHEN ${payload.state !== undefined} THEN ${String(payload.state ?? '')} ELSE state END,
             city = CASE WHEN ${payload.city !== undefined} THEN ${String(payload.city ?? '')} ELSE city END,
+            current_city = CASE WHEN ${payload.city !== undefined} THEN ${String(payload.city ?? '')} ELSE current_city END,
             required_loan_amount = CASE WHEN ${payload.requiredLoanAmount !== undefined} THEN ${String(payload.requiredLoanAmount ?? '')} ELSE required_loan_amount END,
             updated_at = NOW()
         WHERE id = ${userId};
@@ -535,6 +536,7 @@ export class UserService {
             current_landmark = CASE WHEN ${payload.currentLandmark !== undefined} THEN ${String(payload.currentLandmark ?? '')} ELSE current_landmark END,
             current_state = CASE WHEN ${payload.currentState !== undefined} THEN ${String(payload.currentState ?? '')} ELSE current_state END,
             current_city = CASE WHEN ${payload.currentCity !== undefined} THEN ${String(payload.currentCity ?? '')} ELSE current_city END,
+            city = CASE WHEN ${payload.currentCity !== undefined} THEN ${String(payload.currentCity ?? '')} ELSE city END,
             current_pincode = CASE WHEN ${payload.currentPincode !== undefined} THEN ${String(payload.currentPincode ?? '')} ELSE current_pincode END,
             residence_type = CASE WHEN ${payload.residenceType !== undefined} THEN ${String(payload.residenceType ?? '')} ELSE residence_type END,
             residence_since = CASE WHEN ${payload.residenceSince !== undefined} THEN ${String(payload.residenceSince ?? '')} ELSE residence_since END,
