@@ -6,7 +6,7 @@ export class UserService {
   public async getProfileByUserId(userId: string): Promise<any | null> {
     const sql = getDb();
     const rows = (await sql`
-      SELECT id, full_name, mobile, email, city, state, gender, employment_type, monthly_income, referral_code, referred_by, pan_number, aadhaar_number, company_name, work_experience, salary_bank, company_type, dob, business_vintage, industry_sector, annual_turnover, is_gst_registered, gstin, business_premises, has_udyam_number, udyam_reg_number, business_address_line1, business_address_line2, business_landmark, business_state, business_city, business_pincode, business_start_date, official_business_email, employment_address_line1, employment_address_line2, employment_landmark, employment_state, employment_city, employment_pin, employment_applicant_designation, employment_applicant_date_of_joining, employment_reporting_auth_name, employment_reporting_auth_mobile, employment_reporting_auth_designation, educational_qualification, mothers_name, marital_status, spouse_name, spouse_dob, spouse_profile, number_of_dependents, bank_branch_name, bank_account_number, bank_account_type, bank_account_since, current_address_line1, current_address_line2, current_landmark, current_state, current_city, current_pincode, residence_type, residence_since, permanent_address_line1, permanent_address_line2, permanent_landmark, permanent_state, permanent_city, permanent_pincode, ref1_name, ref1_mobile, ref1_relation, ref1_designation, ref1_city, ref2_name, ref2_mobile, ref2_relation, ref2_designation, ref2_city, has_existing_loan, existing_loans, required_loan_amount, kyc_details, is_kyc_completed, documents, created_at, updated_at
+      SELECT id, full_name, mobile, email, city, state, gender, employment_type, monthly_income, referral_code, referred_by, pan_number, aadhaar_number, company_name, work_experience, salary_bank, company_type, dob, business_vintage, industry_sector, annual_turnover, is_gst_registered, gstin, business_premises, has_udyam_number, udyam_reg_number, business_address_line1, business_address_line2, business_landmark, business_state, business_city, business_pincode, business_start_date, official_business_email, employment_address_line1, employment_address_line2, employment_landmark, employment_state, employment_city, employment_pin, employment_applicant_designation, employment_applicant_date_of_joining, employment_reporting_auth_name, employment_reporting_auth_mobile, employment_reporting_auth_designation, educational_qualification, mothers_name, marital_status, spouse_name, spouse_dob, spouse_profile, number_of_dependents, bank_branch_name, bank_account_number, bank_account_type, bank_account_since, current_address_line1, current_address_line2, current_landmark, current_state, current_city, current_pincode, residence_type, residence_since, permanent_address_line1, permanent_address_line2, permanent_landmark, permanent_state, permanent_city, permanent_pincode, ref1_name, ref1_mobile, ref1_relation, ref1_designation, ref1_city, ref2_name, ref2_mobile, ref2_relation, ref2_designation, ref2_city, has_existing_loan, existing_loans, required_loan_amount, is_kyc_completed, documents, created_at, updated_at
       FROM users
       WHERE id = ${userId}
       LIMIT 1;
@@ -19,7 +19,7 @@ export class UserService {
     const cleaned = cleanMobile(mobile);
     const sql = getDb();
     const rows = (await sql`
-      SELECT id, full_name, mobile, email, city, state, gender, employment_type, monthly_income, referral_code, referred_by, pan_number, aadhaar_number, company_name, work_experience, salary_bank, company_type, dob, business_vintage, industry_sector, annual_turnover, is_gst_registered, gstin, business_premises, has_udyam_number, udyam_reg_number, business_address_line1, business_address_line2, business_landmark, business_state, business_city, business_pincode, business_start_date, official_business_email, employment_address_line1, employment_address_line2, employment_landmark, employment_state, employment_city, employment_pin, employment_applicant_designation, employment_applicant_date_of_joining, employment_reporting_auth_name, employment_reporting_auth_mobile, employment_reporting_auth_designation, educational_qualification, mothers_name, marital_status, spouse_name, spouse_dob, spouse_profile, number_of_dependents, bank_branch_name, bank_account_number, bank_account_type, bank_account_since, current_address_line1, current_address_line2, current_landmark, current_state, current_city, current_pincode, residence_type, residence_since, permanent_address_line1, permanent_address_line2, permanent_landmark, permanent_state, permanent_city, permanent_pincode, ref1_name, ref1_mobile, ref1_relation, ref1_designation, ref1_city, ref2_name, ref2_mobile, ref2_relation, ref2_designation, ref2_city, has_existing_loan, existing_loans, required_loan_amount, kyc_details, is_kyc_completed, documents, created_at, updated_at
+      SELECT id, full_name, mobile, email, city, state, gender, employment_type, monthly_income, referral_code, referred_by, pan_number, aadhaar_number, company_name, work_experience, salary_bank, company_type, dob, business_vintage, industry_sector, annual_turnover, is_gst_registered, gstin, business_premises, has_udyam_number, udyam_reg_number, business_address_line1, business_address_line2, business_landmark, business_state, business_city, business_pincode, business_start_date, official_business_email, employment_address_line1, employment_address_line2, employment_landmark, employment_state, employment_city, employment_pin, employment_applicant_designation, employment_applicant_date_of_joining, employment_reporting_auth_name, employment_reporting_auth_mobile, employment_reporting_auth_designation, educational_qualification, mothers_name, marital_status, spouse_name, spouse_dob, spouse_profile, number_of_dependents, bank_branch_name, bank_account_number, bank_account_type, bank_account_since, current_address_line1, current_address_line2, current_landmark, current_state, current_city, current_pincode, residence_type, residence_since, permanent_address_line1, permanent_address_line2, permanent_landmark, permanent_state, permanent_city, permanent_pincode, ref1_name, ref1_mobile, ref1_relation, ref1_designation, ref1_city, ref2_name, ref2_mobile, ref2_relation, ref2_designation, ref2_city, has_existing_loan, existing_loans, required_loan_amount, is_kyc_completed, documents, created_at, updated_at
       FROM users
       WHERE mobile = ${cleaned}
       LIMIT 1;
@@ -113,7 +113,6 @@ export class UserService {
           permanent_city = CASE WHEN ${updates.permanentCity || ''} <> '' THEN ${updates.permanentCity} ELSE permanent_city END,
           permanent_pincode = CASE WHEN ${updates.permanentPincode || ''} <> '' THEN ${updates.permanentPincode} ELSE permanent_pincode END,
           documents = CASE WHEN ${docsJson || ''} <> '' THEN ${docsJson}::jsonb ELSE documents END,
-          kyc_details = CASE WHEN ${updates.kycDetails ? JSON.stringify(updates.kycDetails) : ''} <> '' THEN ${updates.kycDetails ? JSON.stringify(updates.kycDetails) : '{}'}::jsonb ELSE kyc_details END,
           is_kyc_completed = CASE WHEN ${isComplete} THEN TRUE ELSE is_kyc_completed END,
           updated_at = NOW()
       WHERE mobile = ${cleaned};
@@ -126,7 +125,7 @@ export class UserService {
   public async getAllUsers(): Promise<any[]> {
     const sql = getDb();
     const rows = (await sql`
-      SELECT id, full_name, mobile, email, city, state, gender, employment_type, monthly_income, referral_code, referred_by, pan_number, aadhaar_number, company_name, work_experience, salary_bank, company_type, dob, business_vintage, industry_sector, annual_turnover, is_gst_registered, gstin, business_premises, has_udyam_number, udyam_reg_number, business_address_line1, business_address_line2, business_landmark, business_state, business_city, business_pincode, business_start_date, official_business_email, employment_address_line1, employment_address_line2, employment_landmark, employment_state, employment_city, employment_pin, employment_applicant_designation, employment_applicant_date_of_joining, employment_reporting_auth_name, employment_reporting_auth_mobile, employment_reporting_auth_designation, educational_qualification, mothers_name, marital_status, spouse_name, spouse_dob, spouse_profile, number_of_dependents, bank_branch_name, bank_account_number, bank_account_type, bank_account_since, current_address_line1, current_address_line2, current_landmark, current_state, current_city, current_pincode, residence_type, residence_since, permanent_address_line1, permanent_address_line2, permanent_landmark, permanent_state, permanent_city, permanent_pincode, ref1_name, ref1_mobile, ref1_relation, ref1_designation, ref1_city, ref2_name, ref2_mobile, ref2_relation, ref2_designation, ref2_city, has_existing_loan, existing_loans, required_loan_amount, kyc_details, is_kyc_completed, documents, created_at, updated_at
+      SELECT id, full_name, mobile, email, city, state, gender, employment_type, monthly_income, referral_code, referred_by, pan_number, aadhaar_number, company_name, work_experience, salary_bank, company_type, dob, business_vintage, industry_sector, annual_turnover, is_gst_registered, gstin, business_premises, has_udyam_number, udyam_reg_number, business_address_line1, business_address_line2, business_landmark, business_state, business_city, business_pincode, business_start_date, official_business_email, employment_address_line1, employment_address_line2, employment_landmark, employment_state, employment_city, employment_pin, employment_applicant_designation, employment_applicant_date_of_joining, employment_reporting_auth_name, employment_reporting_auth_mobile, employment_reporting_auth_designation, educational_qualification, mothers_name, marital_status, spouse_name, spouse_dob, spouse_profile, number_of_dependents, bank_branch_name, bank_account_number, bank_account_type, bank_account_since, current_address_line1, current_address_line2, current_landmark, current_state, current_city, current_pincode, residence_type, residence_since, permanent_address_line1, permanent_address_line2, permanent_landmark, permanent_state, permanent_city, permanent_pincode, ref1_name, ref1_mobile, ref1_relation, ref1_designation, ref1_city, ref2_name, ref2_mobile, ref2_relation, ref2_designation, ref2_city, has_existing_loan, existing_loans, required_loan_amount, is_kyc_completed, documents, created_at, updated_at
       FROM users
       ORDER BY created_at DESC;
     `) as any[];
@@ -481,7 +480,6 @@ export class UserService {
       role: 'customer',
       avatar: passportDoc?.fileUri || undefined,
       isKycCompleted: Boolean(row.is_kyc_completed),
-      kycDetails: row.kyc_details || undefined,
       documents: Array.isArray(docs) ? docs : [],
       createdAt: row.created_at ? new Date(row.created_at).toISOString() : undefined,
       updatedAt: row.updated_at ? new Date(row.updated_at).toISOString() : undefined,
@@ -518,7 +516,7 @@ export class UserService {
         SET dob = CASE WHEN ${payload.dob !== undefined} THEN ${String(payload.dob ?? '')} ELSE dob END,
             gender = CASE WHEN ${payload.gender !== undefined} THEN ${String(payload.gender ?? '')} ELSE gender END,
             pan_number = CASE WHEN ${payload.panNumber !== undefined} THEN ${String(payload.panNumber ?? '')} ELSE pan_number END,
-            aadhaar_number = CASE WHEN ${cleanAadhaar !== undefined} THEN ${cleanAadhaar ?? ''} ELSE aadhaar_number END,
+            aadhaar_number = CASE WHEN ${Boolean(cleanAadhaar && cleanAadhaar.length === 12)} THEN ${cleanAadhaar ?? ''} ELSE aadhaar_number END,
             educational_qualification = CASE WHEN ${payload.educationalQualification !== undefined} THEN ${String(payload.educationalQualification ?? '')} ELSE educational_qualification END,
             mothers_name = CASE WHEN ${payload.mothersName !== undefined} THEN ${String(payload.mothersName ?? '')} ELSE mothers_name END,
             marital_status = CASE WHEN ${payload.maritalStatus !== undefined} THEN ${String(payload.maritalStatus ?? '')} ELSE marital_status END,
@@ -568,7 +566,7 @@ export class UserService {
             business_premises = CASE WHEN ${payload.businessPremises !== undefined} THEN ${String(payload.businessPremises ?? '')} ELSE business_premises END,
             business_start_date = CASE WHEN ${payload.businessStartDate !== undefined} THEN ${String(payload.businessStartDate ?? '')} ELSE business_start_date END,
             official_business_email = CASE WHEN ${payload.officialBusinessEmail !== undefined} THEN ${String(payload.officialBusinessEmail ?? '')} ELSE official_business_email END,
-            monthly_income = CASE WHEN ${payload.monthlyIncome !== undefined} THEN ${Number(payload.monthlyIncome) || 0} ELSE monthly_income END,
+            monthly_income = CASE WHEN ${Boolean(payload.monthlyIncome !== undefined && payload.monthlyIncome !== '' && Number(payload.monthlyIncome) > 0)} THEN ${Number(payload.monthlyIncome) || 0} ELSE monthly_income END,
             employment_address_line1 = CASE WHEN ${payload.employmentAddressLine1 !== undefined} THEN ${String(payload.employmentAddressLine1 ?? '')} ELSE employment_address_line1 END,
             employment_address_line2 = CASE WHEN ${payload.employmentAddressLine2 !== undefined} THEN ${String(payload.employmentAddressLine2 ?? '')} ELSE employment_address_line2 END,
             employment_landmark = CASE WHEN ${payload.employmentLandmark !== undefined} THEN ${String(payload.employmentLandmark ?? '')} ELSE employment_landmark END,
@@ -587,27 +585,27 @@ export class UserService {
       const salaryBank = payload.salaryBank !== undefined ? payload.salaryBank : payload.bankName;
       await sql`
         UPDATE users
-        SET salary_bank = CASE WHEN ${salaryBank !== undefined} THEN ${String(salaryBank ?? '')} ELSE salary_bank END,
-            bank_branch_name = CASE WHEN ${payload.bankBranchName !== undefined} THEN ${String(payload.bankBranchName ?? '')} ELSE bank_branch_name END,
-            bank_account_number = CASE WHEN ${payload.bankAccountNumber !== undefined} THEN ${String(payload.bankAccountNumber ?? '')} ELSE bank_account_number END,
-            bank_account_type = CASE WHEN ${payload.bankAccountType !== undefined} THEN ${String(payload.bankAccountType ?? '')} ELSE bank_account_type END,
-            bank_account_since = CASE WHEN ${payload.bankAccountSince !== undefined} THEN ${String(payload.bankAccountSince ?? '')} ELSE bank_account_since END,
+        SET salary_bank = CASE WHEN ${Boolean(salaryBank && String(salaryBank).trim() !== '')} THEN ${String(salaryBank ?? '')} ELSE salary_bank END,
+            bank_branch_name = CASE WHEN ${Boolean(payload.bankBranchName && String(payload.bankBranchName).trim() !== '')} THEN ${String(payload.bankBranchName ?? '')} ELSE bank_branch_name END,
+            bank_account_number = CASE WHEN ${Boolean(payload.bankAccountNumber && String(payload.bankAccountNumber).trim() !== '')} THEN ${String(payload.bankAccountNumber ?? '')} ELSE bank_account_number END,
+            bank_account_type = CASE WHEN ${Boolean(payload.bankAccountType && String(payload.bankAccountType).trim() !== '')} THEN ${String(payload.bankAccountType ?? '')} ELSE bank_account_type END,
+            bank_account_since = CASE WHEN ${Boolean(payload.bankAccountSince && String(payload.bankAccountSince).trim() !== '')} THEN ${String(payload.bankAccountSince ?? '')} ELSE bank_account_since END,
             updated_at = NOW()
         WHERE id = ${userId};
       `;
     } else if (step === 6) {
       await sql`
         UPDATE users
-        SET ref1_name = CASE WHEN ${payload.ref1Name !== undefined} THEN ${String(payload.ref1Name ?? '')} ELSE ref1_name END,
-            ref1_mobile = CASE WHEN ${payload.ref1Mobile !== undefined} THEN ${String(payload.ref1Mobile ?? '')} ELSE ref1_mobile END,
-            ref1_relation = CASE WHEN ${payload.ref1Relation !== undefined} THEN ${String(payload.ref1Relation ?? '')} ELSE ref1_relation END,
-            ref1_designation = CASE WHEN ${payload.ref1Designation !== undefined} THEN ${String(payload.ref1Designation ?? '')} ELSE ref1_designation END,
-            ref1_city = CASE WHEN ${payload.ref1City !== undefined} THEN ${String(payload.ref1City ?? '')} ELSE ref1_city END,
-            ref2_name = CASE WHEN ${payload.ref2Name !== undefined} THEN ${String(payload.ref2Name ?? '')} ELSE ref2_name END,
-            ref2_mobile = CASE WHEN ${payload.ref2Mobile !== undefined} THEN ${String(payload.ref2Mobile ?? '')} ELSE ref2_mobile END,
-            ref2_relation = CASE WHEN ${payload.ref2Relation !== undefined} THEN ${String(payload.ref2Relation ?? '')} ELSE ref2_relation END,
-            ref2_designation = CASE WHEN ${payload.ref2Designation !== undefined} THEN ${String(payload.ref2Designation ?? '')} ELSE ref2_designation END,
-            ref2_city = CASE WHEN ${payload.ref2City !== undefined} THEN ${String(payload.ref2City ?? '')} ELSE ref2_city END,
+        SET ref1_name = CASE WHEN ${Boolean(payload.ref1Name && String(payload.ref1Name).trim() !== '')} THEN ${String(payload.ref1Name ?? '')} ELSE ref1_name END,
+            ref1_mobile = CASE WHEN ${Boolean(payload.ref1Mobile && String(payload.ref1Mobile).trim() !== '')} THEN ${String(payload.ref1Mobile ?? '')} ELSE ref1_mobile END,
+            ref1_relation = CASE WHEN ${Boolean(payload.ref1Relation && String(payload.ref1Relation).trim() !== '')} THEN ${String(payload.ref1Relation ?? '')} ELSE ref1_relation END,
+            ref1_designation = CASE WHEN ${Boolean(payload.ref1Designation && String(payload.ref1Designation).trim() !== '')} THEN ${String(payload.ref1Designation ?? '')} ELSE ref1_designation END,
+            ref1_city = CASE WHEN ${Boolean(payload.ref1City && String(payload.ref1City).trim() !== '')} THEN ${String(payload.ref1City ?? '')} ELSE ref1_city END,
+            ref2_name = CASE WHEN ${Boolean(payload.ref2Name && String(payload.ref2Name).trim() !== '')} THEN ${String(payload.ref2Name ?? '')} ELSE ref2_name END,
+            ref2_mobile = CASE WHEN ${Boolean(payload.ref2Mobile && String(payload.ref2Mobile).trim() !== '')} THEN ${String(payload.ref2Mobile ?? '')} ELSE ref2_mobile END,
+            ref2_relation = CASE WHEN ${Boolean(payload.ref2Relation && String(payload.ref2Relation).trim() !== '')} THEN ${String(payload.ref2Relation ?? '')} ELSE ref2_relation END,
+            ref2_designation = CASE WHEN ${Boolean(payload.ref2Designation && String(payload.ref2Designation).trim() !== '')} THEN ${String(payload.ref2Designation ?? '')} ELSE ref2_designation END,
+            ref2_city = CASE WHEN ${Boolean(payload.ref2City && String(payload.ref2City).trim() !== '')} THEN ${String(payload.ref2City ?? '')} ELSE ref2_city END,
             updated_at = NOW()
         WHERE id = ${userId};
       `;
@@ -619,8 +617,8 @@ export class UserService {
           : undefined;
       await sql`
         UPDATE users
-        SET has_existing_loan = CASE WHEN ${hasLoan !== undefined} THEN ${hasLoan ?? 'NO'} ELSE has_existing_loan END,
-            existing_loans = CASE WHEN ${loansJson !== undefined} THEN ${loansJson ?? '[]'}::jsonb ELSE existing_loans END,
+        SET has_existing_loan = CASE WHEN ${Boolean(hasLoan && hasLoan.trim() !== '')} THEN ${hasLoan ?? 'NO'} ELSE has_existing_loan END,
+            existing_loans = CASE WHEN ${Boolean(loansJson !== undefined && Array.isArray(payload.existingLoans))} THEN ${loansJson ?? '[]'}::jsonb ELSE existing_loans END,
             updated_at = NOW()
         WHERE id = ${userId};
       `;

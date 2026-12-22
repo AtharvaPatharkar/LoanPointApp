@@ -108,7 +108,6 @@ CREATE TABLE IF NOT EXISTS users (
   -- Step 8: Document Upload & KYC Status
   documents JSONB DEFAULT '[]'::jsonb,
   is_kyc_completed BOOLEAN DEFAULT FALSE,
-  kyc_details JSONB DEFAULT '{}'::jsonb,
 
   -- Timestamps
   created_at TIMESTAMPTZ DEFAULT NOW(),
