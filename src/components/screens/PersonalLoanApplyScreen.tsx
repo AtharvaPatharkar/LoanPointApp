@@ -72,6 +72,32 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
   useLoanStepBackHandler(currentStep, () => { setFormError(null); setCurrentStep((prev) => (prev - 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9); });
   const scrollViewRef = useRef<any>(null);
   useEffect(() => { scrollViewRef.current?.scrollTo({ y: 0, animated: false }); }, [currentStep]);
+  useEffect(() => {
+    if (currentStep >= 1 && currentStep <= 8) {
+      dbSyncService
+        .getKycStep(currentStep)
+        .then((data) => {
+          if (data) {
+            if (currentStep === 6) {
+              if (data.ref1Name !== undefined) setRef1Name(data.ref1Name || '');
+              if (data.ref1Mobile !== undefined) setRef1Mobile(data.ref1Mobile || '');
+              if (data.ref1Relation !== undefined) setRef1Relation(data.ref1Relation || '');
+              if (data.ref1Designation !== undefined) setRef1Designation(data.ref1Designation || '');
+              if (data.ref1City !== undefined) setRef1City(data.ref1City || '');
+              if (data.ref2Name !== undefined) setRef2Name(data.ref2Name || '');
+              if (data.ref2Mobile !== undefined) setRef2Mobile(data.ref2Mobile || '');
+              if (data.ref2Relation !== undefined) setRef2Relation(data.ref2Relation || '');
+              if (data.ref2Designation !== undefined) setRef2Designation(data.ref2Designation || '');
+              if (data.ref2City !== undefined) setRef2City(data.ref2City || '');
+            }
+            if (onUserUpdated && user) {
+              onUserUpdated({ ...user, ...data });
+            }
+          }
+        })
+        .catch(() => { });
+    }
+  }, [currentStep]);
   const [step1SavedData, setStep1SavedData] = useState<LoanStep1Data | null>(null);
 
 
@@ -607,6 +633,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
             });
           } else if (currentStep === 4) {
             freshUser = await dbSyncService.updateKycStep(4, {
+              employmentType: formData.employmentType,
               companyName: formData.employmentType === 'Self Employed' ? formData.businessName : formData.officeName,
               companyType: formData.businessType,
               industrySector: formData.businessCategory,
@@ -617,7 +644,6 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
               businessAddressLine1: formData.bizLine1,
               businessAddressLine2: formData.bizLine2,
               businessLandmark: formData.bizLandmark,
-              businessState: formData.bizState,
               businessCity: formData.bizCity,
               businessPincode: formData.bizPin,
               businessPremises: formData.bizPremises,
@@ -627,7 +653,6 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
               employmentAddressLine1: formData.officeLine1,
               employmentAddressLine2: formData.officeLine2,
               employmentLandmark: formData.officeLandmark,
-              employmentState: formData.officeState,
               employmentCity: formData.officeCity,
               employmentPin: formData.officePin,
               employmentApplicantDesignation: formData.employmentType === 'Self Employed' ? formData.selfEmpDesignation : formData.designation,
@@ -748,18 +773,19 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
           });
         } else if (currentStep === 4 && formData) {
           freshUser = await dbSyncService.updateKycStep(4, {
+            employmentType: formData.employmentType,
             companyName: formData.employmentType === 'Self Employed' ? formData.businessName : formData.officeName,
             companyType: formData.businessType, industrySector: formData.businessCategory,
             isGstRegistered: formData.hasGst, gstin: formData.gstNumber,
             hasUdyamNumber: formData.hasUdyam, udyamRegNumber: formData.udyamNumber,
             businessAddressLine1: formData.bizLine1, businessAddressLine2: formData.bizLine2,
-            businessLandmark: formData.bizLandmark, businessState: formData.bizState,
+            businessLandmark: formData.bizLandmark,
             businessCity: formData.bizCity, businessPincode: formData.bizPin,
             businessPremises: formData.bizPremises, businessStartDate: formData.bizStartDate,
             officialBusinessEmail: formData.bizEmail,
-            monthlyIncome: formData.employmentType === 'Self Employed' ? formData.bizMonthlyIncome : undefined,
+            monthlyIncome: formData.employmentType === 'Self Employed' ? formData.bizMonthlyIncome : (formData as any).monthlyIncome || user?.monthlyIncome || undefined,
             employmentAddressLine1: formData.officeLine1, employmentAddressLine2: formData.officeLine2,
-            employmentLandmark: formData.officeLandmark, employmentState: formData.officeState,
+            employmentLandmark: formData.officeLandmark,
             employmentCity: formData.officeCity, employmentPin: formData.officePin,
             employmentApplicantDesignation: formData.employmentType === 'Self Employed' ? formData.selfEmpDesignation : formData.designation,
             employmentApplicantDateOfJoining: formData.dateOfJoining,
@@ -865,12 +891,12 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
         existingLoans:
           hasExistingLoan === 'YES'
             ? existingLoans.map((l) => ({
-                bankNbfc: (l.bankNbfc === 'OTHER' ? l.otherBankNbfc || 'OTHER' : l.bankNbfc).trim().toUpperCase(),
-                loanType: (l.loanType === 'OTHER' ? l.otherLoanType || 'OTHER' : l.loanType).trim().toUpperCase(),
-                loanAmount: l.loanAmount,
-                emi: l.emi,
-                currentBalance: l.currentBalance,
-              }))
+              bankNbfc: (l.bankNbfc === 'OTHER' ? l.otherBankNbfc || 'OTHER' : l.bankNbfc).trim().toUpperCase(),
+              loanType: (l.loanType === 'OTHER' ? l.otherLoanType || 'OTHER' : l.loanType).trim().toUpperCase(),
+              loanAmount: l.loanAmount,
+              emi: l.emi,
+              currentBalance: l.currentBalance,
+            }))
             : [],
         purpose: `PERSONAL LOAN | ${companyName.trim().toUpperCase()} (${companyType.toUpperCase()}) | BANK: ${salaryBankAccount.toUpperCase()} | PURPOSE: ${loanPurpose.toUpperCase()} | EXISTING EMI: ${hasExistingLoan === 'YES' ? existingLoans.reduce((sum, l) => sum + (Number(l.emi) || 0), 0) : existingEmi} | CIBIL: ${cibilScoreRange.toUpperCase()}`,
       });
@@ -1041,7 +1067,6 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                     name: data.fullName,
                     email: data.email,
                     employmentType: data.employmentType,
-                    state: data.state,
                     city: data.city,
                     requiredLoanAmount: data.loanAmount,
                   });
@@ -1114,7 +1139,6 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                         currentAddressLine1: data.currLine1,
                         currentAddressLine2: data.currLine2,
                         currentLandmark: data.currLandmark,
-                        currentState: data.currState || data.state,
                         currentCity: data.currCity,
                         currentPincode: data.currPin,
                         residenceType: data.residenceType,
@@ -1122,11 +1146,11 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                         permanentAddressLine1: data.permLine1,
                         permanentAddressLine2: data.permLine2,
                         permanentLandmark: data.permLandmark,
-                        permanentState: data.permState || data.state,
                         permanentCity: data.permCity,
                         permanentPincode: data.permPin,
                       });
                       await dbSyncService.updateKycStep(4, {
+                        employmentType: data.employmentType,
                         companyName: data.employmentType === 'Self Employed' ? data.businessName : data.officeName,
                         companyType: data.businessType,
                         industrySector: data.businessCategory,
@@ -1137,17 +1161,15 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                         businessAddressLine1: data.bizLine1,
                         businessAddressLine2: data.bizLine2,
                         businessLandmark: data.bizLandmark,
-                        businessState: data.bizState,
                         businessCity: data.bizCity,
                         businessPincode: data.bizPin,
                         businessPremises: data.bizPremises,
                         businessStartDate: data.bizStartDate,
                         officialBusinessEmail: data.bizEmail,
-                        monthlyIncome: data.employmentType === 'Self Employed' ? data.bizMonthlyIncome : undefined,
+                        monthlyIncome: data.employmentType === 'Self Employed' ? data.bizMonthlyIncome : (data as any).monthlyIncome || user?.monthlyIncome || undefined,
                         employmentAddressLine1: data.officeLine1,
                         employmentAddressLine2: data.officeLine2,
                         employmentLandmark: data.officeLandmark,
-                        employmentState: data.officeState,
                         employmentCity: data.officeCity,
                         employmentPin: data.officePin,
                         employmentApplicantDesignation: data.employmentType === 'Self Employed' ? data.selfEmpDesignation : data.designation,
@@ -2249,33 +2271,33 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                 </TouchableOpacity>
               </View>
               {currentStep < 9 && (
-              <TouchableOpacity
-                style={{
-                  minHeight: 48,
-                  borderRadius: 25,
-                  borderWidth: 1.5,
-                  borderColor: '#075665',
-                  backgroundColor: '#e6f6fc',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexDirection: 'row',
-                  gap: 6,
-                }}
-                onPress={handleApplyLoanAndClose}
-                disabled={isApplyingAndClosing || isSubmitting || isSavingKycStep}
-                activeOpacity={0.85}
-              >
-                {isApplyingAndClosing ? (
-                  <ActivityIndicator size="small" color="#075665" />
-                ) : (
-                  <>
-                    <Ionicons name="checkmark-done-circle-outline" size={18} color="#075665" />
-                    <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#075665' }}>
-                      APPLY LOAN & CLOSE
-                    </Text>
-                  </>
-                )}
-              </TouchableOpacity>
+                <TouchableOpacity
+                  style={{
+                    minHeight: 48,
+                    borderRadius: 25,
+                    borderWidth: 1.5,
+                    borderColor: '#075665',
+                    backgroundColor: '#e6f6fc',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexDirection: 'row',
+                    gap: 6,
+                  }}
+                  onPress={handleApplyLoanAndClose}
+                  disabled={isApplyingAndClosing || isSubmitting || isSavingKycStep}
+                  activeOpacity={0.85}
+                >
+                  {isApplyingAndClosing ? (
+                    <ActivityIndicator size="small" color="#075665" />
+                  ) : (
+                    <>
+                      <Ionicons name="checkmark-done-circle-outline" size={18} color="#075665" />
+                      <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#075665' }}>
+                        APPLY LOAN & CLOSE
+                      </Text>
+                    </>
+                  )}
+                </TouchableOpacity>
               )}
             </View>
           )}

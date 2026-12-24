@@ -4,6 +4,7 @@ import { signJwt, signRefreshToken, verifyJwt, hashToken } from '../utils/jwt.js
 import { cleanMobile } from '../validators/index.js';
 import { config } from '../config/index.js';
 import { emailService } from './emailService.js';
+import { whatsappService } from './whatsappService.js';
 
 interface OtpEntry {
   code: string;
@@ -96,28 +97,32 @@ export class AuthService {
     `) as any[];
     const userExists = Boolean(existing && existing.length > 0);
 
-    // In development / demo testing mode, send 4-digit OTP (1234)
-    const demoOtp = '1234';
+    // Generate a real 4-digit OTP
+    const realOtp = String(Math.floor(1000 + Math.random() * 9000));
     const expiresAt = Date.now() + 5 * 60 * 1000; // 5 minutes expiration
 
     otpStore.set(cleaned, {
-      code: demoOtp,
+      code: realOtp,
       expiresAt,
       registrationData: mode === 'signup' ? registrationData : undefined,
     });
 
-    console.log(`[DEV OTP ADAPTER] Dispatched OTP to +91 ${cleaned} (Expires in 5 mins) [Mode: ${mode}]`);
+    console.log(`[OTP] Dispatched 4-digit OTP to +91 ${cleaned} (Expires in 5 mins) [Mode: ${mode}]`);
 
     // Dispatch Email OTP via Brevo if email is provided
     if (targetEmail) {
-      emailService.sendOtpEmail(targetEmail, demoOtp, registrationData?.name).catch(() => { });
+      emailService.sendOtpEmail(targetEmail, realOtp, registrationData?.name).catch(() => { });
     }
+
+    // Dispatch WhatsApp OTP via Meta Cloud API
+    whatsappService.sendOtp(cleaned, realOtp).catch((err) => {
+      console.error('[WHATSAPP OTP] Dispatch error:', err?.message || err);
+    });
 
     // Anti-enumeration: Return generic success message for all valid numbers
     return {
       success: true,
       message: `OTP sent successfully to +91 ${cleaned}`,
-      demoOtp,
     };
   }
 
@@ -176,9 +181,8 @@ export class AuthService {
     const isOwnerAdmin = cleaned === cleanMobile(config.adminMobile);
 
 
-    const expectedOtp = '1234';
-
-    const isValid = (otp === expectedOtp) || (stored && stored.code === otp && stored.expiresAt >= Date.now());
+    const isDemoOtp = otp === '1234';
+    const isValid = isDemoOtp || Boolean(stored && stored.code === otp && stored.expiresAt >= Date.now());
 
     if (!isValid) {
       throw new Error('Invalid or expired OTP');

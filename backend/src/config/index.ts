@@ -47,6 +47,12 @@ export interface Config {
   adminPin: string;
   adminPasswordHash: string;
   otpMode: 'development' | 'production';
+  whatsappApiVersion: string;
+  whatsappPhoneNumberId: string;
+  whatsappBusinessAccountId: string;
+  whatsappAccessToken: string;
+  whatsappTemplateId: string;
+  whatsappTemplateName: string;
   upstashRedisRestUrl?: string;
   upstashRedisRestToken?: string;
 }
@@ -71,6 +77,12 @@ export function getConfig(): Config {
     adminPin: process.env.ADMIN_PIN || '',
     adminPasswordHash: process.env.ADMIN_PASSWORD_HASH || '',
     otpMode: (process.env.OTP_MODE || 'development') as 'development' | 'production',
+    whatsappApiVersion: process.env.WHATSAPP_API_VERSION || 'v21.0',
+    whatsappPhoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID || '',
+    whatsappBusinessAccountId: process.env.WHATSAPP_BUSINESS_ACCOUNT_ID || '',
+    whatsappAccessToken: process.env.WHATSAPP_ACCESS_TOKEN || '',
+    whatsappTemplateId: process.env.WHATSAPP_TEMPLATES_ID || '',
+    whatsappTemplateName: process.env.WHATSAPP_TEMPLATES_NAME || 'opt',
     upstashRedisRestUrl: process.env.UPSTASH_REDIS_REST_URL,
     upstashRedisRestToken: process.env.UPSTASH_REDIS_REST_TOKEN,
   };

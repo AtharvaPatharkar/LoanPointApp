@@ -492,32 +492,39 @@ export class UserService {
     payload: Record<string, any>
   ): Promise<any | null> {
     const sql = getDb();
+    const logPayload =
+      step === 1 && payload.requiredLoanAmount !== undefined && payload.loanAmount === undefined
+        ? { ...payload, loanAmount: payload.requiredLoanAmount }
+        : payload;
+    console.log(`[KYC STEP ${step}][PUT] user=${userId}`, logPayload);
 
     if (step === 1) {
       const fullName = payload.name !== undefined ? payload.name : payload.fullName;
+      const rawReferralCode =
+        payload.referralCode !== undefined ? payload.referralCode : payload.referral_code;
       await sql`
         UPDATE users
         SET full_name = CASE WHEN ${fullName !== undefined} THEN ${String(fullName ?? '')} ELSE full_name END,
             email = CASE WHEN ${payload.email !== undefined} THEN ${String(payload.email ?? '')} ELSE email END,
             employment_type = CASE WHEN ${payload.employmentType !== undefined} THEN ${String(payload.employmentType ?? '')} ELSE employment_type END,
-            state = CASE WHEN ${payload.state !== undefined} THEN ${String(payload.state ?? '')} ELSE state END,
             city = CASE WHEN ${payload.city !== undefined} THEN ${String(payload.city ?? '')} ELSE city END,
             current_city = CASE WHEN ${payload.city !== undefined} THEN ${String(payload.city ?? '')} ELSE current_city END,
             required_loan_amount = CASE WHEN ${payload.requiredLoanAmount !== undefined} THEN ${String(payload.requiredLoanAmount ?? '')} ELSE required_loan_amount END,
+            referral_code = CASE WHEN ${rawReferralCode !== undefined} THEN ${String(rawReferralCode ?? '')} ELSE referral_code END,
             updated_at = NOW()
         WHERE id = ${userId};
       `;
     } else if (step === 2) {
+      const rawAadhaar =
+        payload.aadhaarNumber !== undefined ? payload.aadhaarNumber : payload.aadhaar_number;
       const cleanAadhaar =
-        payload.aadhaarNumber !== undefined
-          ? String(payload.aadhaarNumber ?? '').replace(/\D/g, '')
-          : undefined;
+        rawAadhaar !== undefined ? String(rawAadhaar ?? '').replace(/\D/g, '') : undefined;
       await sql`
         UPDATE users
         SET dob = CASE WHEN ${payload.dob !== undefined} THEN ${String(payload.dob ?? '')} ELSE dob END,
             gender = CASE WHEN ${payload.gender !== undefined} THEN ${String(payload.gender ?? '')} ELSE gender END,
             pan_number = CASE WHEN ${payload.panNumber !== undefined} THEN ${String(payload.panNumber ?? '')} ELSE pan_number END,
-            aadhaar_number = CASE WHEN ${Boolean(cleanAadhaar && cleanAadhaar.length === 12)} THEN ${cleanAadhaar ?? ''} ELSE aadhaar_number END,
+            aadhaar_number = CASE WHEN ${Boolean(cleanAadhaar !== undefined && (cleanAadhaar.length === 12 || cleanAadhaar === ''))} THEN ${cleanAadhaar ?? ''} ELSE aadhaar_number END,
             educational_qualification = CASE WHEN ${payload.educationalQualification !== undefined} THEN ${String(payload.educationalQualification ?? '')} ELSE educational_qualification END,
             mothers_name = CASE WHEN ${payload.mothersName !== undefined} THEN ${String(payload.mothersName ?? '')} ELSE mothers_name END,
             marital_status = CASE WHEN ${payload.maritalStatus !== undefined} THEN ${String(payload.maritalStatus ?? '')} ELSE marital_status END,
@@ -534,7 +541,6 @@ export class UserService {
         SET current_address_line1 = CASE WHEN ${payload.currentAddressLine1 !== undefined} THEN ${String(payload.currentAddressLine1 ?? '')} ELSE current_address_line1 END,
             current_address_line2 = CASE WHEN ${payload.currentAddressLine2 !== undefined} THEN ${String(payload.currentAddressLine2 ?? '')} ELSE current_address_line2 END,
             current_landmark = CASE WHEN ${payload.currentLandmark !== undefined} THEN ${String(payload.currentLandmark ?? '')} ELSE current_landmark END,
-            current_state = CASE WHEN ${payload.currentState !== undefined} THEN ${String(payload.currentState ?? '')} ELSE current_state END,
             current_city = CASE WHEN ${payload.currentCity !== undefined} THEN ${String(payload.currentCity ?? '')} ELSE current_city END,
             city = CASE WHEN ${payload.currentCity !== undefined} THEN ${String(payload.currentCity ?? '')} ELSE city END,
             current_pincode = CASE WHEN ${payload.currentPincode !== undefined} THEN ${String(payload.currentPincode ?? '')} ELSE current_pincode END,
@@ -543,39 +549,61 @@ export class UserService {
             permanent_address_line1 = CASE WHEN ${payload.permanentAddressLine1 !== undefined} THEN ${String(payload.permanentAddressLine1 ?? '')} ELSE permanent_address_line1 END,
             permanent_address_line2 = CASE WHEN ${payload.permanentAddressLine2 !== undefined} THEN ${String(payload.permanentAddressLine2 ?? '')} ELSE permanent_address_line2 END,
             permanent_landmark = CASE WHEN ${payload.permanentLandmark !== undefined} THEN ${String(payload.permanentLandmark ?? '')} ELSE permanent_landmark END,
-            permanent_state = CASE WHEN ${payload.permanentState !== undefined} THEN ${String(payload.permanentState ?? '')} ELSE permanent_state END,
             permanent_city = CASE WHEN ${payload.permanentCity !== undefined} THEN ${String(payload.permanentCity ?? '')} ELSE permanent_city END,
             permanent_pincode = CASE WHEN ${payload.permanentPincode !== undefined} THEN ${String(payload.permanentPincode ?? '')} ELSE permanent_pincode END,
             updated_at = NOW()
         WHERE id = ${userId};
       `;
     } else if (step === 4) {
+      const rawEmploymentType =
+        payload.employmentType !== undefined ? payload.employmentType : payload.employment_type;
+      const rawCompanyName =
+        payload.companyName !== undefined ? payload.companyName : payload.businessName;
+      const rawCompanyType =
+        payload.companyType !== undefined ? payload.companyType : payload.businessType;
+      const rawIncome =
+        payload.monthlyIncome !== undefined
+          ? payload.monthlyIncome
+          : payload.monthly_income !== undefined
+          ? payload.monthly_income
+          : payload.bizMonthlyIncome;
+      const rawDesignation =
+        payload.employmentApplicantDesignation !== undefined
+          ? payload.employmentApplicantDesignation
+          : payload.selfEmpDesignation !== undefined
+          ? payload.selfEmpDesignation
+          : payload.applicantDesignation;
+      const cleanedIncome =
+        rawIncome !== undefined && rawIncome !== null && String(rawIncome).trim() !== ''
+          ? Number(String(rawIncome).replace(/[^0-9.-]/g, ''))
+          : NaN;
+      const hasValidIncome = Number.isFinite(cleanedIncome) && cleanedIncome >= 0;
+
       await sql`
         UPDATE users
-        SET company_name = CASE WHEN ${payload.companyName !== undefined} THEN ${String(payload.companyName ?? '')} ELSE company_name END,
-            company_type = CASE WHEN ${payload.companyType !== undefined} THEN ${String(payload.companyType ?? '')} ELSE company_type END,
+        SET employment_type = CASE WHEN ${rawEmploymentType !== undefined && String(rawEmploymentType).trim() !== ''} THEN ${String(rawEmploymentType ?? '')} ELSE employment_type END,
+            company_name = CASE WHEN ${rawCompanyName !== undefined} THEN ${String(rawCompanyName ?? '')} ELSE company_name END,
+            company_type = CASE WHEN ${rawCompanyType !== undefined} THEN ${String(rawCompanyType ?? '')} ELSE company_type END,
             industry_sector = CASE WHEN ${payload.industrySector !== undefined} THEN ${String(payload.industrySector ?? '')} ELSE industry_sector END,
             is_gst_registered = CASE WHEN ${payload.isGstRegistered !== undefined} THEN ${String(payload.isGstRegistered ?? '')} ELSE is_gst_registered END,
-            gstin = CASE WHEN ${payload.gstin !== undefined} THEN ${String(payload.gstin ?? '')} ELSE gstin END,
+            gstin = CASE WHEN ${payload.gstin !== undefined && String(payload.gstin ?? '').trim() !== ''} THEN ${String(payload.gstin ?? '')} ELSE gstin END,
             has_udyam_number = CASE WHEN ${payload.hasUdyamNumber !== undefined} THEN ${String(payload.hasUdyamNumber ?? '')} ELSE has_udyam_number END,
             udyam_reg_number = CASE WHEN ${payload.udyamRegNumber !== undefined} THEN ${String(payload.udyamRegNumber ?? '')} ELSE udyam_reg_number END,
             business_address_line1 = CASE WHEN ${payload.businessAddressLine1 !== undefined} THEN ${String(payload.businessAddressLine1 ?? '')} ELSE business_address_line1 END,
             business_address_line2 = CASE WHEN ${payload.businessAddressLine2 !== undefined} THEN ${String(payload.businessAddressLine2 ?? '')} ELSE business_address_line2 END,
             business_landmark = CASE WHEN ${payload.businessLandmark !== undefined} THEN ${String(payload.businessLandmark ?? '')} ELSE business_landmark END,
-            business_state = CASE WHEN ${payload.businessState !== undefined} THEN ${String(payload.businessState ?? '')} ELSE business_state END,
             business_city = CASE WHEN ${payload.businessCity !== undefined} THEN ${String(payload.businessCity ?? '')} ELSE business_city END,
             business_pincode = CASE WHEN ${payload.businessPincode !== undefined} THEN ${String(payload.businessPincode ?? '')} ELSE business_pincode END,
             business_premises = CASE WHEN ${payload.businessPremises !== undefined} THEN ${String(payload.businessPremises ?? '')} ELSE business_premises END,
             business_start_date = CASE WHEN ${payload.businessStartDate !== undefined} THEN ${String(payload.businessStartDate ?? '')} ELSE business_start_date END,
             official_business_email = CASE WHEN ${payload.officialBusinessEmail !== undefined} THEN ${String(payload.officialBusinessEmail ?? '')} ELSE official_business_email END,
-            monthly_income = CASE WHEN ${Boolean(payload.monthlyIncome !== undefined && payload.monthlyIncome !== '' && Number(payload.monthlyIncome) > 0)} THEN ${Number(payload.monthlyIncome) || 0} ELSE monthly_income END,
+            monthly_income = CASE WHEN ${hasValidIncome} THEN ${hasValidIncome ? cleanedIncome : 0} ELSE monthly_income END,
             employment_address_line1 = CASE WHEN ${payload.employmentAddressLine1 !== undefined} THEN ${String(payload.employmentAddressLine1 ?? '')} ELSE employment_address_line1 END,
             employment_address_line2 = CASE WHEN ${payload.employmentAddressLine2 !== undefined} THEN ${String(payload.employmentAddressLine2 ?? '')} ELSE employment_address_line2 END,
             employment_landmark = CASE WHEN ${payload.employmentLandmark !== undefined} THEN ${String(payload.employmentLandmark ?? '')} ELSE employment_landmark END,
-            employment_state = CASE WHEN ${payload.employmentState !== undefined} THEN ${String(payload.employmentState ?? '')} ELSE employment_state END,
             employment_city = CASE WHEN ${payload.employmentCity !== undefined} THEN ${String(payload.employmentCity ?? '')} ELSE employment_city END,
             employment_pin = CASE WHEN ${payload.employmentPin !== undefined} THEN ${String(payload.employmentPin ?? '')} ELSE employment_pin END,
-            employment_applicant_designation = CASE WHEN ${payload.employmentApplicantDesignation !== undefined} THEN ${String(payload.employmentApplicantDesignation ?? '')} ELSE employment_applicant_designation END,
+            employment_applicant_designation = CASE WHEN ${rawDesignation !== undefined} THEN ${String(rawDesignation ?? '')} ELSE employment_applicant_designation END,
             employment_applicant_date_of_joining = CASE WHEN ${payload.employmentApplicantDateOfJoining !== undefined} THEN ${String(payload.employmentApplicantDateOfJoining ?? '')} ELSE employment_applicant_date_of_joining END,
             employment_reporting_auth_name = CASE WHEN ${payload.employmentReportingAuthName !== undefined} THEN ${String(payload.employmentReportingAuthName ?? '')} ELSE employment_reporting_auth_name END,
             employment_reporting_auth_mobile = CASE WHEN ${payload.employmentReportingAuthMobile !== undefined} THEN ${String(payload.employmentReportingAuthMobile ?? '')} ELSE employment_reporting_auth_mobile END,
@@ -613,10 +641,17 @@ export class UserService {
       `;
     } else if (step === 7) {
       const hasLoan = payload.hasExistingLoan !== undefined ? String(payload.hasExistingLoan || 'NO') : undefined;
+      const sanitizedLoans = Array.isArray(payload.existingLoans)
+        ? payload.existingLoans.map((loan: any) => {
+            if (!loan || typeof loan !== 'object') return loan;
+            const copy = { ...loan };
+            if (!copy.otherBankNbfc || String(copy.otherBankNbfc).trim() === '') delete copy.otherBankNbfc;
+            if (!copy.otherLoanType || String(copy.otherLoanType).trim() === '') delete copy.otherLoanType;
+            return copy;
+          })
+        : [];
       const loansJson =
-        payload.existingLoans !== undefined
-          ? JSON.stringify(Array.isArray(payload.existingLoans) ? payload.existingLoans : [])
-          : undefined;
+        payload.existingLoans !== undefined ? JSON.stringify(sanitizedLoans) : undefined;
       await sql`
         UPDATE users
         SET has_existing_loan = CASE WHEN ${Boolean(hasLoan && hasLoan.trim() !== '')} THEN ${hasLoan ?? 'NO'} ELSE has_existing_loan END,
@@ -635,27 +670,33 @@ export class UserService {
       throw new Error(`Invalid KYC step: ${step}`);
     }
 
+    console.log(`[KYC STEP ${step}][PUT] user=${userId} -> saved successfully`);
     return await this.getProfileByUserId(userId);
   }
 
   public async getKycStep(userId: string, step: number): Promise<Record<string, any> | null> {
     const sql = getDb();
+    console.log(`[KYC STEP ${step}][GET] user=${userId} -> fetching`);
+    const logLoaded = (data: Record<string, any> | null) => {
+      console.log(`[KYC STEP ${step}][GET] user=${userId} -> loaded`, data);
+      return data;
+    };
 
     if (step === 1) {
       const rows = (await sql`
-        SELECT full_name, email, employment_type, state, city, required_loan_amount
+        SELECT full_name, email, employment_type, city, required_loan_amount, referral_code
         FROM users WHERE id = ${userId} LIMIT 1;
       `) as any[];
       if (!rows?.length) return null;
       const r = rows[0];
-      return {
+      return logLoaded({
         name: r.full_name || '',
         email: r.email || '',
         employmentType: r.employment_type || 'Salaried',
-        state: r.state || '',
         city: r.city || '',
         requiredLoanAmount: r.required_loan_amount || '',
-      };
+        referralCode: r.referral_code || '',
+      });
     }
 
     if (step === 2) {
@@ -667,7 +708,7 @@ export class UserService {
       `) as any[];
       if (!rows?.length) return null;
       const r = rows[0];
-      return {
+      return logLoaded({
         dob: r.dob || '',
         gender: r.gender || '',
         panNumber: r.pan_number || '',
@@ -679,24 +720,23 @@ export class UserService {
         spouseDob: r.spouse_dob || '',
         spouseProfile: r.spouse_profile || '',
         numberOfDependents: r.number_of_dependents || '',
-      };
+      });
     }
 
     if (step === 3) {
       const rows = (await sql`
         SELECT current_address_line1, current_address_line2, current_landmark,
-               current_state, current_city, current_pincode, residence_type, residence_since,
+               current_city, current_pincode, residence_type, residence_since,
                permanent_address_line1, permanent_address_line2, permanent_landmark,
-               permanent_state, permanent_city, permanent_pincode
+               permanent_city, permanent_pincode
         FROM users WHERE id = ${userId} LIMIT 1;
       `) as any[];
       if (!rows?.length) return null;
       const r = rows[0];
-      return {
+      return logLoaded({
         currentAddressLine1: r.current_address_line1 || '',
         currentAddressLine2: r.current_address_line2 || '',
         currentLandmark: r.current_landmark || '',
-        currentState: r.current_state || '',
         currentCity: r.current_city || '',
         currentPincode: r.current_pincode || '',
         residenceType: r.residence_type || '',
@@ -704,20 +744,19 @@ export class UserService {
         permanentAddressLine1: r.permanent_address_line1 || '',
         permanentAddressLine2: r.permanent_address_line2 || '',
         permanentLandmark: r.permanent_landmark || '',
-        permanentState: r.permanent_state || '',
         permanentCity: r.permanent_city || '',
         permanentPincode: r.permanent_pincode || '',
-      };
+      });
     }
 
     if (step === 4) {
       const rows = (await sql`
-        SELECT company_name, company_type, industry_sector, is_gst_registered, gstin,
+        SELECT employment_type, company_name, company_type, industry_sector, is_gst_registered, gstin,
                has_udyam_number, udyam_reg_number, business_address_line1, business_address_line2,
-               business_landmark, business_state, business_city, business_pincode,
+               business_landmark, business_city, business_pincode,
                business_premises, business_start_date, official_business_email, monthly_income,
                employment_address_line1, employment_address_line2, employment_landmark,
-               employment_state, employment_city, employment_pin,
+               employment_city, employment_pin,
                employment_applicant_designation, employment_applicant_date_of_joining,
                employment_reporting_auth_name, employment_reporting_auth_mobile,
                employment_reporting_auth_designation
@@ -725,18 +764,18 @@ export class UserService {
       `) as any[];
       if (!rows?.length) return null;
       const r = rows[0];
-      return {
+      return logLoaded({
+        employmentType: r.employment_type || '',
         companyName: r.company_name || '',
         companyType: r.company_type || '',
         industrySector: r.industry_sector || '',
         isGstRegistered: r.is_gst_registered || '',
-        gstin: r.gstin || '',
+        ...(r.gstin ? { gstin: r.gstin } : {}),
         hasUdyamNumber: r.has_udyam_number || '',
-        udyamRegNumber: r.udyam_reg_number || '',
+        ...(r.udyam_reg_number ? { udyamRegNumber: r.udyam_reg_number } : {}),
         businessAddressLine1: r.business_address_line1 || '',
         businessAddressLine2: r.business_address_line2 || '',
         businessLandmark: r.business_landmark || '',
-        businessState: r.business_state || '',
         businessCity: r.business_city || '',
         businessPincode: r.business_pincode || '',
         businessPremises: r.business_premises || '',
@@ -746,7 +785,6 @@ export class UserService {
         employmentAddressLine1: r.employment_address_line1 || '',
         employmentAddressLine2: r.employment_address_line2 || '',
         employmentLandmark: r.employment_landmark || '',
-        employmentState: r.employment_state || '',
         employmentCity: r.employment_city || '',
         employmentPin: r.employment_pin || '',
         employmentApplicantDesignation: r.employment_applicant_designation || '',
@@ -754,7 +792,7 @@ export class UserService {
         employmentReportingAuthName: r.employment_reporting_auth_name || '',
         employmentReportingAuthMobile: r.employment_reporting_auth_mobile || '',
         employmentReportingAuthDesignation: r.employment_reporting_auth_designation || '',
-      };
+      });
     }
 
     if (step === 5) {
@@ -764,13 +802,13 @@ export class UserService {
       `) as any[];
       if (!rows?.length) return null;
       const r = rows[0];
-      return {
+      return logLoaded({
         salaryBank: r.salary_bank || '',
         bankBranchName: r.bank_branch_name || '',
         bankAccountNumber: r.bank_account_number || '',
         bankAccountType: r.bank_account_type || '',
         bankAccountSince: r.bank_account_since || '',
-      };
+      });
     }
 
     if (step === 6) {
@@ -781,7 +819,7 @@ export class UserService {
       `) as any[];
       if (!rows?.length) return null;
       const r = rows[0];
-      return {
+      return logLoaded({
         ref1Name: r.ref1_name || '',
         ref1Mobile: r.ref1_mobile || '',
         ref1Relation: r.ref1_relation || '',
@@ -792,7 +830,7 @@ export class UserService {
         ref2Relation: r.ref2_relation || '',
         ref2Designation: r.ref2_designation || '',
         ref2City: r.ref2_city || '',
-      };
+      });
     }
 
     if (step === 7) {
@@ -802,10 +840,10 @@ export class UserService {
       `) as any[];
       if (!rows?.length) return null;
       const r = rows[0];
-      return {
+      return logLoaded({
         hasExistingLoan: r.has_existing_loan || 'NO',
         existingLoans: Array.isArray(r.existing_loans) ? r.existing_loans : [],
-      };
+      });
     }
 
     if (step === 8) {
@@ -815,10 +853,10 @@ export class UserService {
       `) as any[];
       if (!rows?.length) return null;
       const r = rows[0];
-      return {
+      return logLoaded({
         documents: Array.isArray(r.documents) ? r.documents : [],
         isKycCompleted: Boolean(r.is_kyc_completed),
-      };
+      });
     }
 
     throw new Error(`Invalid KYC step: ${step}`);

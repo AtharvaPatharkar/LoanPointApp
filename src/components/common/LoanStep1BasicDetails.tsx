@@ -86,8 +86,14 @@ export const LoanStep1BasicDetails: React.FC<LoanStep1BasicDetailsProps> = ({
   );
   const [loanAmount, setLoanAmount] = useState<string>(initialData?.loanAmount || '');
   const [referralCode, setReferralCode] = useState<string>(
-    initialData?.referralCode || user?.referredBy || ''
+    initialData?.referralCode || (user as any)?.referralCode || user?.referredBy || ''
   );
+  useEffect(() => {
+    const incoming = initialData?.referralCode || (user as any)?.referralCode || user?.referredBy || '';
+    if (incoming && !referralCode) {
+      setReferralCode(String(incoming).replace(/\D/g, '').slice(0, 10));
+    }
+  }, [initialData?.referralCode, (user as any)?.referralCode, user?.referredBy]);
 
   // Dropdown states
   const [selectedState, setSelectedState] = useState<string>(
@@ -220,7 +226,6 @@ export const LoanStep1BasicDetails: React.FC<LoanStep1BasicDetailsProps> = ({
         name: data.fullName,
         email: data.email,
         employmentType: data.employmentType,
-        state: data.state,
         city: data.city,
         requiredLoanAmount: data.loanAmount,
       });

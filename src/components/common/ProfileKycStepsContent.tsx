@@ -173,12 +173,12 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
     customSection === 'employment'
       ? 1
       : customSection === 'applicant'
-      ? 2
-      : customSection === 'address'
-      ? 3
-      : customSection === 'bank'
-      ? 4
-      : controlledSubStep ?? internalStep;
+        ? 2
+        : customSection === 'address'
+          ? 3
+          : customSection === 'bank'
+            ? 4
+            : controlledSubStep ?? internalStep;
   const setStep = async (next: 1 | 2 | 3) => {
     if (customSection && onCustomStepChange) {
       if (customSection === 'applicant' && next === 3) onCustomStepChange(3);
@@ -193,7 +193,7 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
         if (!ok) return;
       }
     }
-    
+
     setInternalStep(next);
     onSubStepChange?.(next);
   };
@@ -216,9 +216,9 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
   const [email, setEmail] = useState<string>(user?.email || '');
   const [employmentType, setEmploymentType] = useState<'Salaried' | 'Self Employed'>(
     initialEmploymentType ??
-      (user?.employmentType === 'Self Employed' || user?.employmentType === 'Business Owner'
-        ? 'Self Employed'
-        : 'Salaried')
+    (user?.employmentType === 'Self Employed' || user?.employmentType === 'Business Owner'
+      ? 'Self Employed'
+      : 'Salaried')
   );
   useEffect(() => {
     if (initialEmploymentType) {
@@ -232,7 +232,15 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
   const [dob, setDob] = useState<string>(user?.dob || '');
   const [gender, setGender] = useState<string>(kyc.gender || user?.gender || '');
   const [panNumber, setPanNumber] = useState<string>(user?.panNumber || '');
-  const [aadhaarNumber, setAadhaarNumber] = useState<string>(user?.aadhaarNumber || '');
+  const [aadhaarNumber, setAadhaarNumber] = useState<string>(
+    (kyc as any)?.aadhaarNumber || user?.aadhaarNumber || ''
+  );
+  useEffect(() => {
+    const incoming = (kyc as any)?.aadhaarNumber || user?.aadhaarNumber || '';
+    if (incoming && !aadhaarNumber) {
+      setAadhaarNumber(incoming);
+    }
+  }, [user?.aadhaarNumber, (kyc as any)?.aadhaarNumber]);
   const [education, setEducation] = useState<string>(kyc.education || user?.educationalQualification || '');
   const [motherName, setMotherName] = useState<string>(kyc.motherName || user?.mothersName || '');
   const [maritalStatus, setMaritalStatus] = useState<string>(kyc.maritalStatus || user?.maritalStatus || '');
@@ -299,8 +307,18 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
 
   // Self Employed Business Details
   const [selfEmpDesignation, setSelfEmpDesignation] = useState<string>(kyc.selfEmpDesignation || user?.employmentApplicantDesignation || '');
-  const [businessName, setBusinessName] = useState<string>(user?.registeredBusiness || kyc.businessName || '');
-  const [businessType, setBusinessType] = useState<string>(user?.businessConstitution || kyc.businessType || '');
+  const [businessName, setBusinessName] = useState<string>(
+    user?.registeredBusiness || user?.companyName || kyc.businessName || ''
+  );
+  const [businessType, setBusinessType] = useState<string>(
+    user?.businessConstitution || (user as any)?.companyType || kyc.businessType || ''
+  );
+  useEffect(() => {
+    const incomingName = user?.companyName || user?.registeredBusiness || kyc.businessName || '';
+    if (incomingName && !businessName) setBusinessName(incomingName);
+    const incomingType = (user as any)?.companyType || user?.businessConstitution || kyc.businessType || '';
+    if (incomingType && !businessType) setBusinessType(incomingType);
+  }, [user?.companyName, user?.registeredBusiness, (user as any)?.companyType, user?.businessConstitution, kyc.businessName, kyc.businessType]);
   const [businessCategory, setBusinessCategory] = useState<string>(user?.industrySector || kyc.businessCategory || '');
   const [bizLine1, setBizLine1] = useState<string>(kyc.bizLine1 || user?.businessAddressLine1 || '');
   const [bizLine2, setBizLine2] = useState<string>(kyc.bizLine2 || user?.businessAddressLine2 || '');
@@ -311,8 +329,20 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
   const [bizPremises, setBizPremises] = useState<string>(kyc.bizPremises || user?.businessPremises || '');
   const [bizStartDate, setBizStartDate] = useState<string>(kyc.bizStartDate || user?.businessStartDate || '');
   const [bizMonthlyIncome, setBizMonthlyIncome] = useState<string>(
-    kyc.bizMonthlyIncome || (user?.monthlyBusinessIncome != null ? String(user.monthlyBusinessIncome) : '')
+    kyc.bizMonthlyIncome ||
+      (user?.monthlyBusinessIncome != null
+        ? String(user.monthlyBusinessIncome)
+        : user?.monthlyIncome != null
+        ? String(user.monthlyIncome)
+        : '')
   );
+  useEffect(() => {
+    const incoming =
+      kyc.bizMonthlyIncome ||
+      (user?.monthlyIncome != null ? String(user.monthlyIncome) : '') ||
+      (user?.monthlyBusinessIncome != null ? String(user.monthlyBusinessIncome) : '');
+    if (incoming && !bizMonthlyIncome) setBizMonthlyIncome(incoming);
+  }, [kyc.bizMonthlyIncome, user?.monthlyIncome, user?.monthlyBusinessIncome]);
   const [hasUdyam, setHasUdyam] = useState<string>(kyc.hasUdyam || user?.hasUdyamNumber || '');
   const [hasGst, setHasGst] = useState<string>(user?.isGstRegistered || kyc.hasGst || '');
   const [bizEmail, setBizEmail] = useState<string>(kyc.bizEmail || user?.officialBusinessEmail || '');
@@ -362,7 +392,7 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
   const [calendarTarget, setCalendarTarget] = useState<'dob' | 'spouseDob' | 'dateOfJoining' | 'bizStartDate' | null>(null);
 
   useEffect(() => {
-    cityLocationService.fetchCitiesData().catch(() => {});
+    cityLocationService.fetchCitiesData().catch(() => { });
   }, []);
 
   useEffect(() => {
@@ -488,88 +518,88 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
   };
 
   const buildFormData = (): ProfileKycFormData => ({
-      name: name.trim(),
-      email: email.trim(),
-      employmentType,
-      state,
-      city: city.trim() || currCity.trim(),
-      dob,
-      gender,
-      panNumber: panNumber.trim().toUpperCase(),
-      aadhaarNumber: aadhaarNumber.replace(/\D/g, '').slice(0, 12),
-      education,
-      motherName: motherName.trim(),
-      maritalStatus,
-      spouseName: spouseName.trim(),
-      spouseDob,
-      spouseProfile,
-      dependents,
-      currLine1: currLine1.trim(),
-      currLine2: currLine2.trim(),
-      currLandmark: currLandmark.trim(),
-      currState,
-      currCity: currCity.trim(),
-      currPin: currPin.replace(/\D/g, '').slice(0, 6),
-      residenceType,
-      residenceSince: residenceSince.trim(),
-      sameAsCurrent,
-      permLine1: permLine1.trim(),
-      permLine2: permLine2.trim(),
-      permLandmark: permLandmark.trim(),
-      permState,
-      permCity: permCity.trim(),
-      permPin: permPin.replace(/\D/g, '').slice(0, 6),
-      // Salaried
-      officeName: officeName.trim(),
-      officeLine1: officeLine1.trim(),
-      officeLine2: officeLine2.trim(),
-      officeLandmark: officeLandmark.trim(),
-      officeState,
-      officeCity,
-      officePin,
-      designation: designation.trim(),
-      dateOfJoining,
-      salariedMonthlyIncome,
-      reportingAuthName: reportingAuthName.trim(),
-      reportingAuthMobile,
-      reportingAuthDesignation: reportingAuthDesignation.trim(),
-      // Self Employed Business
-      selfEmpDesignation,
-      businessName: businessName.trim(),
-      businessType,
-      businessCategory,
-      bizLine1: bizLine1.trim(),
-      bizLine2: bizLine2.trim(),
-      bizLandmark: bizLandmark.trim(),
-      bizState,
-      bizCity,
-      bizPin,
-      bizPremises,
-      bizStartDate,
-      bizVintage,
-      bizMonthlyIncome,
-      hasUdyam,
-      hasGst,
-      bizEmail: bizEmail.trim(),
-      // Bank
-      bankName,
-      branchDetails: branchDetails.trim(),
-      accountNumber: accountNumber.trim(),
-      accountType,
-      accountSince: accountSince.trim(),
-      // References
-      ref1Name: ref1Name.trim(),
-      ref1Mobile,
-      ref1Relation,
-      ref1Designation: ref1Designation.trim(),
-      ref1State,
-      ref1City,
-      ref2Name: ref2Name.trim(),
-      ref2Mobile,
-      ref2Relation,
-      ref2Designation: ref2Designation.trim(),
-      ref2State,
-      ref2City,
+    name: name.trim(),
+    email: email.trim(),
+    employmentType,
+    state,
+    city: city.trim() || currCity.trim(),
+    dob,
+    gender,
+    panNumber: panNumber.trim().toUpperCase(),
+    aadhaarNumber: aadhaarNumber.replace(/\D/g, '').slice(0, 12),
+    education,
+    motherName: motherName.trim(),
+    maritalStatus,
+    spouseName: spouseName.trim(),
+    spouseDob,
+    spouseProfile,
+    dependents,
+    currLine1: currLine1.trim(),
+    currLine2: currLine2.trim(),
+    currLandmark: currLandmark.trim(),
+    currState,
+    currCity: currCity.trim(),
+    currPin: currPin.replace(/\D/g, '').slice(0, 6),
+    residenceType,
+    residenceSince: residenceSince.trim(),
+    sameAsCurrent,
+    permLine1: permLine1.trim(),
+    permLine2: permLine2.trim(),
+    permLandmark: permLandmark.trim(),
+    permState,
+    permCity: permCity.trim(),
+    permPin: permPin.replace(/\D/g, '').slice(0, 6),
+    // Salaried
+    officeName: officeName.trim(),
+    officeLine1: officeLine1.trim(),
+    officeLine2: officeLine2.trim(),
+    officeLandmark: officeLandmark.trim(),
+    officeState,
+    officeCity,
+    officePin,
+    designation: designation.trim(),
+    dateOfJoining,
+    salariedMonthlyIncome,
+    reportingAuthName: reportingAuthName.trim(),
+    reportingAuthMobile,
+    reportingAuthDesignation: reportingAuthDesignation.trim(),
+    // Self Employed Business
+    selfEmpDesignation,
+    businessName: businessName.trim(),
+    businessType,
+    businessCategory,
+    bizLine1: bizLine1.trim(),
+    bizLine2: bizLine2.trim(),
+    bizLandmark: bizLandmark.trim(),
+    bizState,
+    bizCity,
+    bizPin,
+    bizPremises,
+    bizStartDate,
+    bizVintage,
+    bizMonthlyIncome,
+    hasUdyam,
+    hasGst,
+    bizEmail: bizEmail.trim(),
+    // Bank
+    bankName,
+    branchDetails: branchDetails.trim(),
+    accountNumber: accountNumber.trim(),
+    accountType,
+    accountSince: accountSince.trim(),
+    // References
+    ref1Name: ref1Name.trim(),
+    ref1Mobile,
+    ref1Relation,
+    ref1Designation: ref1Designation.trim(),
+    ref1State,
+    ref1City,
+    ref2Name: ref2Name.trim(),
+    ref2Mobile,
+    ref2Relation,
+    ref2Designation: ref2Designation.trim(),
+    ref2State,
+    ref2City,
   });
 
   const handleFinalSave = () => {
@@ -642,10 +672,10 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
             {customSection === 'employment'
               ? 'Employment Details'
               : controlledSubStep !== undefined
-              ? 'Employment Details'
-              : hideBasicFields
-              ? 'Step 1: Employment Details'
-              : 'Step 1: Basic & Employment Details'}
+                ? 'Employment Details'
+                : hideBasicFields
+                  ? 'Step 1: Employment Details'
+                  : 'Step 1: Basic & Employment Details'}
           </Text>
 
           {!hideBasicFields && (
@@ -699,31 +729,31 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
               {customSection === undefined && (
                 <>
                   <Text style={styles.label}>5. State (India)</Text>
-              <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('officeState')}>
-                <Text style={[styles.selectText, !officeState && { color: '#94a3b8' }]}>
-                  {officeState || 'Select State'}
-                </Text>
-                <Ionicons name="chevron-down" size={16} color={colors.primary} />
-              </TouchableOpacity>
-              {activeDropdown === 'officeState' && (
-                <View style={styles.dropdownCard}>
-                  <ScrollView style={{ maxHeight: 150 }} nestedScrollEnabled>
-                    {cityLocationService.getStates().map((st) => (
-                      <TouchableOpacity
-                        key={`off-st-${st}`}
-                        style={styles.dropdownOption}
-                        onPress={() => {
-                          setOfficeState(st);
-                          setOfficeCity('');
-                          setActiveDropdown('officeCity');
-                        }}
-                      >
-                        <Text style={styles.dropdownText}>{st}</Text>
-                      </TouchableOpacity>
-                    ))}
-                  </ScrollView>
-                </View>
-              )}
+                  <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('officeState')}>
+                    <Text style={[styles.selectText, !officeState && { color: '#94a3b8' }]}>
+                      {officeState || 'Select State'}
+                    </Text>
+                    <Ionicons name="chevron-down" size={16} color={colors.primary} />
+                  </TouchableOpacity>
+                  {activeDropdown === 'officeState' && (
+                    <View style={styles.dropdownCard}>
+                      <ScrollView style={{ maxHeight: 150 }} nestedScrollEnabled>
+                        {cityLocationService.getStates().map((st) => (
+                          <TouchableOpacity
+                            key={`off-st-${st}`}
+                            style={styles.dropdownOption}
+                            onPress={() => {
+                              setOfficeState(st);
+                              setOfficeCity('');
+                              setActiveDropdown('officeCity');
+                            }}
+                          >
+                            <Text style={styles.dropdownText}>{st}</Text>
+                          </TouchableOpacity>
+                        ))}
+                      </ScrollView>
+                    </View>
+                  )}
                 </>
               )}
 
@@ -733,32 +763,32 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
               ) : (
                 <>
                   <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('officeCity')}>
-                <Text style={[styles.selectText, !officeCity && { color: '#94a3b8' }]}>
-                  {officeCity || 'Select City'}
-                </Text>
-                <Ionicons name="chevron-down" size={16} color={colors.primary} />
-              </TouchableOpacity>
-              {activeDropdown === 'officeCity' && (
-                <View style={styles.dropdownCard}>
-                  <ScrollView style={{ maxHeight: 150 }} nestedScrollEnabled>
-                    {(officeState
-                      ? cityLocationService.getDistrictsByState(officeState)
-                      : cityLocationService.searchSuggestions('a', 30)
-                    ).map((item, idx) => (
-                      <TouchableOpacity
-                        key={`off-c-${item.city}-${idx}`}
-                        style={styles.dropdownOption}
-                        onPress={() => {
-                          setOfficeCity(item.city);
-                          setActiveDropdown(null);
-                        }}
-                      >
-                        <Text style={styles.dropdownText}>{item.city}</Text>
-                      </TouchableOpacity>
-                    ))}
-                  </ScrollView>
-                </View>
-              )}
+                    <Text style={[styles.selectText, !officeCity && { color: '#94a3b8' }]}>
+                      {officeCity || 'Select City'}
+                    </Text>
+                    <Ionicons name="chevron-down" size={16} color={colors.primary} />
+                  </TouchableOpacity>
+                  {activeDropdown === 'officeCity' && (
+                    <View style={styles.dropdownCard}>
+                      <ScrollView style={{ maxHeight: 150 }} nestedScrollEnabled>
+                        {(officeState
+                          ? cityLocationService.getDistrictsByState(officeState)
+                          : cityLocationService.searchSuggestions('a', 30)
+                        ).map((item, idx) => (
+                          <TouchableOpacity
+                            key={`off-c-${item.city}-${idx}`}
+                            style={styles.dropdownOption}
+                            onPress={() => {
+                              setOfficeCity(item.city);
+                              setActiveDropdown(null);
+                            }}
+                          >
+                            <Text style={styles.dropdownText}>{item.city}</Text>
+                          </TouchableOpacity>
+                        ))}
+                      </ScrollView>
+                    </View>
+                  )}
                 </>
               )}
 
@@ -862,31 +892,31 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
               {customSection === undefined && (
                 <>
                   <Text style={styles.label}>7. State (India)</Text>
-              <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('bizState')}>
-                <Text style={[styles.selectText, !bizState && { color: '#94a3b8' }]}>
-                  {bizState || 'Select State'}
-                </Text>
-                <Ionicons name="chevron-down" size={16} color={colors.primary} />
-              </TouchableOpacity>
-              {activeDropdown === 'bizState' && (
-                <View style={styles.dropdownCard}>
-                  <ScrollView style={{ maxHeight: 150 }} nestedScrollEnabled>
-                    {cityLocationService.getStates().map((st) => (
-                      <TouchableOpacity
-                        key={`biz-st-${st}`}
-                        style={styles.dropdownOption}
-                        onPress={() => {
-                          setBizState(st);
-                          setBizCity('');
-                          setActiveDropdown('bizCity');
-                        }}
-                      >
-                        <Text style={styles.dropdownText}>{st}</Text>
-                      </TouchableOpacity>
-                    ))}
-                  </ScrollView>
-                </View>
-              )}
+                  <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('bizState')}>
+                    <Text style={[styles.selectText, !bizState && { color: '#94a3b8' }]}>
+                      {bizState || 'Select State'}
+                    </Text>
+                    <Ionicons name="chevron-down" size={16} color={colors.primary} />
+                  </TouchableOpacity>
+                  {activeDropdown === 'bizState' && (
+                    <View style={styles.dropdownCard}>
+                      <ScrollView style={{ maxHeight: 150 }} nestedScrollEnabled>
+                        {cityLocationService.getStates().map((st) => (
+                          <TouchableOpacity
+                            key={`biz-st-${st}`}
+                            style={styles.dropdownOption}
+                            onPress={() => {
+                              setBizState(st);
+                              setBizCity('');
+                              setActiveDropdown('bizCity');
+                            }}
+                          >
+                            <Text style={styles.dropdownText}>{st}</Text>
+                          </TouchableOpacity>
+                        ))}
+                      </ScrollView>
+                    </View>
+                  )}
                 </>
               )}
 
@@ -896,32 +926,32 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
               ) : (
                 <>
                   <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('bizCity')}>
-                <Text style={[styles.selectText, !bizCity && { color: '#94a3b8' }]}>
-                  {bizCity || 'Select City'}
-                </Text>
-                <Ionicons name="chevron-down" size={16} color={colors.primary} />
-              </TouchableOpacity>
-              {activeDropdown === 'bizCity' && (
-                <View style={styles.dropdownCard}>
-                  <ScrollView style={{ maxHeight: 150 }} nestedScrollEnabled>
-                    {(bizState
-                      ? cityLocationService.getDistrictsByState(bizState)
-                      : cityLocationService.searchSuggestions('a', 30)
-                    ).map((item, idx) => (
-                      <TouchableOpacity
-                        key={`biz-c-${item.city}-${idx}`}
-                        style={styles.dropdownOption}
-                        onPress={() => {
-                          setBizCity(item.city);
-                          setActiveDropdown(null);
-                        }}
-                      >
-                        <Text style={styles.dropdownText}>{item.city}</Text>
-                      </TouchableOpacity>
-                    ))}
-                  </ScrollView>
-                </View>
-              )}
+                    <Text style={[styles.selectText, !bizCity && { color: '#94a3b8' }]}>
+                      {bizCity || 'Select City'}
+                    </Text>
+                    <Ionicons name="chevron-down" size={16} color={colors.primary} />
+                  </TouchableOpacity>
+                  {activeDropdown === 'bizCity' && (
+                    <View style={styles.dropdownCard}>
+                      <ScrollView style={{ maxHeight: 150 }} nestedScrollEnabled>
+                        {(bizState
+                          ? cityLocationService.getDistrictsByState(bizState)
+                          : cityLocationService.searchSuggestions('a', 30)
+                        ).map((item, idx) => (
+                          <TouchableOpacity
+                            key={`biz-c-${item.city}-${idx}`}
+                            style={styles.dropdownOption}
+                            onPress={() => {
+                              setBizCity(item.city);
+                              setActiveDropdown(null);
+                            }}
+                          >
+                            <Text style={styles.dropdownText}>{item.city}</Text>
+                          </TouchableOpacity>
+                        ))}
+                      </ScrollView>
+                    </View>
+                  )}
                 </>
               )}
 
@@ -1018,8 +1048,8 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
             {customSection === 'applicant'
               ? 'Applicant Details'
               : controlledSubStep !== undefined
-              ? 'Applicant Details'
-              : 'Step 2: Additional Applicant Details'}
+                ? 'Applicant Details'
+                : 'Step 2: Additional Applicant Details'}
           </Text>
 
           <Text style={styles.label}>1. Applicant Date of Birth</Text>
@@ -1142,8 +1172,8 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
             {customSection === 'address'
               ? 'Address Details'
               : controlledSubStep !== undefined
-              ? 'Address Details'
-              : 'Step 3: Address Details (KYC Form 3)'}
+                ? 'Address Details'
+                : 'Step 3: Address Details (KYC Form 3)'}
           </Text>
 
           <Text style={styles.subHeading}>Current Address</Text>
@@ -1159,31 +1189,31 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
           {customSection === undefined && (
             <>
               <Text style={styles.label}>State (India)</Text>
-          <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('currState')}>
-            <Text style={[styles.selectText, !currState && { color: '#94a3b8' }]}>
-              {currState || 'Select State'}
-            </Text>
-            <Ionicons name="chevron-down" size={16} color={colors.primary} />
-          </TouchableOpacity>
-          {activeDropdown === 'currState' && (
-            <View style={styles.dropdownCard}>
-              <ScrollView style={{ maxHeight: 150 }} nestedScrollEnabled>
-                {cityLocationService.getStates().map((st) => (
-                  <TouchableOpacity
-                    key={`curr-st-${st}`}
-                    style={styles.dropdownOption}
-                    onPress={() => {
-                      setCurrState(st);
-                      setCurrCity('');
-                      setActiveDropdown('currCity');
-                    }}
-                  >
-                    <Text style={styles.dropdownText}>{st}</Text>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-            </View>
-          )}
+              <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('currState')}>
+                <Text style={[styles.selectText, !currState && { color: '#94a3b8' }]}>
+                  {currState || 'Select State'}
+                </Text>
+                <Ionicons name="chevron-down" size={16} color={colors.primary} />
+              </TouchableOpacity>
+              {activeDropdown === 'currState' && (
+                <View style={styles.dropdownCard}>
+                  <ScrollView style={{ maxHeight: 150 }} nestedScrollEnabled>
+                    {cityLocationService.getStates().map((st) => (
+                      <TouchableOpacity
+                        key={`curr-st-${st}`}
+                        style={styles.dropdownOption}
+                        onPress={() => {
+                          setCurrState(st);
+                          setCurrCity('');
+                          setActiveDropdown('currCity');
+                        }}
+                      >
+                        <Text style={styles.dropdownText}>{st}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                </View>
+              )}
             </>
           )}
 
@@ -1193,29 +1223,29 @@ export const ProfileKycStepsContent: React.FC<ProfileKycStepsContentProps> = ({
           ) : (
             <>
               <TouchableOpacity style={styles.selectBox} onPress={() => toggleDropdown('currCity')}>
-            <Text style={[styles.selectText, !currCity && { color: '#94a3b8' }]}>
-              {currCity || (currState ? 'Select City' : 'Select State first')}
-            </Text>
-            <Ionicons name="chevron-down" size={16} color={colors.primary} />
-          </TouchableOpacity>
-          {activeDropdown === 'currCity' && (
-            <View style={styles.dropdownCard}>
-              <ScrollView style={{ maxHeight: 150 }} nestedScrollEnabled>
-                {(currState ? cityLocationService.getDistrictsByState(currState) : []).map((ct) => (
-                  <TouchableOpacity
-                    key={`curr-ct-${ct.city}`}
-                    style={styles.dropdownOption}
-                    onPress={() => {
-                      setCurrCity(ct.city);
-                      setActiveDropdown(null);
-                    }}
-                  >
-                    <Text style={styles.dropdownText}>{ct.city}</Text>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-            </View>
-          )}
+                <Text style={[styles.selectText, !currCity && { color: '#94a3b8' }]}>
+                  {currCity || (currState ? 'Select City' : 'Select State first')}
+                </Text>
+                <Ionicons name="chevron-down" size={16} color={colors.primary} />
+              </TouchableOpacity>
+              {activeDropdown === 'currCity' && (
+                <View style={styles.dropdownCard}>
+                  <ScrollView style={{ maxHeight: 150 }} nestedScrollEnabled>
+                    {(currState ? cityLocationService.getDistrictsByState(currState) : []).map((ct) => (
+                      <TouchableOpacity
+                        key={`curr-ct-${ct.city}`}
+                        style={styles.dropdownOption}
+                        onPress={() => {
+                          setCurrCity(ct.city);
+                          setActiveDropdown(null);
+                        }}
+                      >
+                        <Text style={styles.dropdownText}>{ct.city}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                </View>
+              )}
             </>
           )}
 

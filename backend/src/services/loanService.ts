@@ -149,6 +149,17 @@ export class LoanService {
         data = EXCLUDED.data;
     `;
 
+    console.log(`[STEP 9][APPLY LOAN] Inserted row into loan_applications -> id=${newApp.id}`, {
+      id: newApp.id,
+      applicantName: newApp.applicantName,
+      mobile: newApp.applicantMobile,
+      loanType: newApp.loanType,
+      requestedAmount: newApp.requestedAmount,
+      tenureMonths: newApp.tenureMonths,
+      status: newApp.status,
+      aadhaarNumber: fullAadhaar,
+    });
+
     // Smart Profile Sync: Automatically save/update user details in users database table
     // Non-destructive: if user already has information or submitted value is empty, keep existing
     const cleanPan = params.panNumber ? String(params.panNumber).trim().toUpperCase() : '';
