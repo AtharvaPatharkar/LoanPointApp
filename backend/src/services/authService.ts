@@ -111,7 +111,16 @@ export class AuthService {
 
     // Dispatch Email OTP via Brevo if email is provided
     if (targetEmail) {
-      emailService.sendOtpEmail(targetEmail, realOtp, registrationData?.name).catch(() => { });
+      const actionLabel = mode === 'signup' ? 'REGISTER' : 'LOGIN';
+      console.log(`[EMAIL OTP][${actionLabel}] Sending OTP to email=${targetEmail} mobile=+91${cleaned} otp=${realOtp}`);
+      emailService
+        .sendOtpEmail(targetEmail, realOtp, registrationData?.name)
+        .then((sent) => {
+          console.log(`[EMAIL OTP][${actionLabel}] email=${targetEmail} -> ${sent ? 'sent successfully' : 'failed/skipped'}`);
+        })
+        .catch((err) => {
+          console.error(`[EMAIL OTP][${actionLabel}] Dispatch error:`, err?.message || err);
+        });
     }
 
     // Dispatch WhatsApp OTP via Meta Cloud API

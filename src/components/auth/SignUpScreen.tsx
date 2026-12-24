@@ -41,7 +41,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
   const [fullName, setFullName] = useState<string>('');
   const [mobileNumber, setMobileNumber] = useState<string>('');
   const [emailAddress, setEmailAddress] = useState<string>('');
-  const [employmentType, setEmploymentType] = useState<'Salaried' | 'Self Employed' | 'Business Owner' | 'Agriculturist' | 'Others'>('Salaried');
+  const [employmentType, setEmploymentType] = useState<'Salaried' | 'Self Employed'>('Salaried');
   const [referredByCode, setReferredByCode] = useState<string>(initialReferralCode);
   const [isVerifyingReferral, setIsVerifyingReferral] = useState<boolean>(false);
   const [referralStatus, setReferralStatus] = useState<'idle' | 'verified' | 'invalid'>('idle');
@@ -98,7 +98,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
 
   // OTP Verification state after form entry
   const [isOtpStep, setIsOtpStep] = useState<boolean>(false);
-  const [otpChannel, setOtpChannel] = useState<'whatsapp' | 'email'>('whatsapp');
+  const [otpChannel, setOtpChannel] = useState<'whatsapp' | 'email'>('email');
   const [otpCode, setOtpCode] = useState<string>('');
 
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -136,11 +136,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
       setErrorMessage('Please enter a valid 10-digit mobile number');
       return;
     }
-    if (otpChannel === 'email' && (!isEmailEntered || !isEmailValid)) {
-      setErrorMessage('Please enter a valid email address for Email OTP');
-      return;
-    }
-    if (isEmailEntered && !isEmailValid) {
+    if (!isEmailEntered || !isEmailValid) {
       setErrorMessage('Please enter a valid email address (e.g. name@domain.com)');
       return;
     }
@@ -323,9 +319,26 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
           {/* Email Address (Optional) with Max Limit & @ Auto Suggest */}
           <View style={styles.inputGroup}>
             <View style={styles.labelRow}>
-              <Text style={styles.inputLabel}>Email Address</Text>
-              <Text style={styles.optionalTag}>
-                {emailAddress.length > 0 ? `${emailAddress.length}/70 chars` : 'Optional'}
+              <Text style={styles.inputLabel}>Email Address *</Text>
+              <Text
+                style={
+                  emailAddress.length > 0
+                    ? styles.optionalTag
+                    : [
+                        styles.optionalTag,
+                        {
+                          backgroundColor: '#fee2e2',
+                          color: '#dc2626',
+                          fontWeight: '700',
+                          paddingHorizontal: 8,
+                          paddingVertical: 2,
+                          borderRadius: 6,
+                          overflow: 'hidden',
+                        },
+                      ]
+                }
+              >
+                {emailAddress.length > 0 ? `${emailAddress.length}/70 chars` : 'Required'}
               </Text>
             </View>
             <View
@@ -444,23 +457,8 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
                   },
                   {
                     type: 'Self Employed' as const,
-                    desc: 'Doctor, Chartered Accountant, Lawyer, Consultant',
+                    desc: 'Doctor, Chartered Accountant, Lawyer, Business Owner, Consultant',
                     icon: 'ribbon-outline',
-                  },
-                  {
-                    type: 'Business Owner' as const,
-                    desc: 'Proprietor, Trader, Manufacturer, Retail merchant',
-                    icon: 'storefront-outline',
-                  },
-                  {
-                    type: 'Agriculturist' as const,
-                    desc: 'Farmer, Landowner, Dairy or agri-business',
-                    icon: 'leaf-outline',
-                  },
-                  {
-                    type: 'Others' as const,
-                    desc: 'Freelancer, Retired, Homemaker, or other source of income',
-                    icon: 'apps-outline',
                   },
                 ].map((item) => {
                   const isSelected = employmentType === item.type;
@@ -604,6 +602,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
 
           {/* OTP Channel Selector */}
           <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
+            {/* WhatsApp OTP button commented out (kept for later re-enable)
             <TouchableOpacity
               onPress={() => setOtpChannel('whatsapp')}
               style={{
@@ -624,6 +623,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
                 WhatsApp OTP
               </Text>
             </TouchableOpacity>
+            */}
 
             <TouchableOpacity
               onPress={() => setOtpChannel('email')}

@@ -1,5 +1,6 @@
 import { getDb } from '../database/index.js';
 import { cleanMobile } from '../validators/index.js';
+import { emailService } from './emailService.js';
 
 export class LoanService {
   public async getApplicationsByMobile(mobile: string): Promise<any[]> {
@@ -300,7 +301,49 @@ export class LoanService {
       WHERE id = ${appId};
     `;
 
-    return await this.getApplicationById(appId);
+    const updatedApp = await this.getApplicationById(appId);
+
+    // Look up customer email directly from users table using mobile (last 10 digits)
+    let customerEmail = updatedApp?.user?.email || updatedApp?.email || '';
+    const appMobileDigits = String(updatedApp?.applicantMobile || updatedApp?.mobile || '').replace(/\D/g, '');
+    const appMobileLast10 = appMobileDigits.slice(-10);
+
+    if (!customerEmail && appMobileLast10.length === 10) {
+      const userRows = (await sql`
+        SELECT id, full_name, email, mobile
+        FROM users
+        WHERE RIGHT(REGEXP_REPLACE(COALESCE(mobile, ''), '[^0-9]', '', 'g'), 10) = ${appMobileLast10}
+        LIMIT 1;
+      `) as any[];
+      if (userRows?.length && userRows[0].email) {
+        customerEmail = String(userRows[0].email).trim();
+        console.log(`[LOAN STATUS EMAIL] Found email in users table -> user=${userRows[0].id} mobile=${userRows[0].mobile} email=${customerEmail}`);
+      } else {
+        console.log(`[LOAN STATUS EMAIL] No email found in users table for mobile=${appMobileLast10} (app=${appId})`);
+      }
+    }
+
+    if (customerEmail) {
+      console.log(`[LOAN STATUS EMAIL] Sending status update to email=${customerEmail} app=${appId} status=${status}`);
+      emailService
+        .sendLoanStatusEmail({
+          toEmail: customerEmail,
+          recipientName: updatedApp?.applicantName || updatedApp?.user?.name,
+          appId,
+          loanTypeName: updatedApp?.loanTypeName || `${updatedApp?.loanType || ''} Loan`,
+          status,
+          requestedAmount: updatedApp?.requestedAmount,
+          remarks: remarks || updatedApp?.remarks,
+          nextAction: nextAction || updatedApp?.nextAction,
+        })
+        .catch((err) => {
+          console.error('[LOAN STATUS EMAIL] Dispatch error:', err?.message || err);
+        });
+    } else {
+      console.log(`[LOAN STATUS EMAIL] Skipped — no customer email found for app=${appId} mobile=${appMobileLast10}`);
+    }
+
+    return updatedApp;
   }
 
   private mapLoanRow(r: any) {

@@ -27,13 +27,16 @@ interface AuthScreensProps {
 
 export type AuthMode = 'signup' | 'login' | 'otp';
 
+// Temporary toggle: when true, clicking "Send 4-Digit OTP" skips WhatsApp OTP entry and opens the account directly
+const TEMP_BYPASS_WHATSAPP_OTP = true;
+
 export const AuthScreens: React.FC<AuthScreensProps> = ({
   onAuthSuccess,
   onSkipToDemo,
   initialReferralCode = '',
 }) => {
   const [authMode, setAuthMode] = useState<AuthMode>('signup');
-  const [otpChannel, setOtpChannel] = useState<'whatsapp' | 'email'>('whatsapp');
+  const [otpChannel, setOtpChannel] = useState<'whatsapp' | 'email'>('email');
   const [mobileNumber, setMobileNumber] = useState<string>('');
   const [loginEmail, setLoginEmail] = useState<string>('');
   const [otpCode, setOtpCode] = useState<string>('');
@@ -96,6 +99,14 @@ export const AuthScreens: React.FC<AuthScreensProps> = ({
         'login',
         otpChannel === 'email' ? { name: '', email: loginEmail.trim() } : undefined
       );
+      if (TEMP_BYPASS_WHATSAPP_OTP && otpChannel === 'whatsapp') {
+        const res = await authService.verifyOtp('1234');
+        if (Platform.OS !== 'web' && cleanMobile.length === 10) {
+          SecureStore.setItemAsync('lp_verified_mobile', cleanMobile).catch(() => { });
+        }
+        onAuthSuccess(res.user);
+        return;
+      }
       setOtpCode('');
       setAuthMode('otp');
     } catch (err: unknown) {
@@ -111,7 +122,7 @@ export const AuthScreens: React.FC<AuthScreensProps> = ({
     try {
       const res = await authService.verifyOtp(otpCode);
       if (Platform.OS !== 'web' && cleanMobile.length === 10) {
-        SecureStore.setItemAsync('lp_verified_mobile', cleanMobile).catch(() => {});
+        SecureStore.setItemAsync('lp_verified_mobile', cleanMobile).catch(() => { });
       }
       onAuthSuccess(res.user);
     } catch (err: unknown) {
@@ -127,7 +138,7 @@ export const AuthScreens: React.FC<AuthScreensProps> = ({
         onSignUpSuccess={(registeredUser) => {
           const cleanMob = (registeredUser.mobile || '').replace(/\D/g, '').slice(-10);
           if (Platform.OS !== 'web' && cleanMob.length === 10) {
-            SecureStore.setItemAsync('lp_verified_mobile', cleanMob).catch(() => {});
+            SecureStore.setItemAsync('lp_verified_mobile', cleanMob).catch(() => { });
           }
           onAuthSuccess(registeredUser);
         }}

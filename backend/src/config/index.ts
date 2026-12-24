@@ -64,7 +64,7 @@ export function getConfig(): Config {
     host: process.env.HOST || '0.0.0.0',
     databaseUrl: process.env.DATABASE_URL || '',
     brevoApiKey: process.env.BREVO_API_KEY || '',
-    brevoSenderEmail: process.env.BREVO_SENDER_EMAIL || 'noreply@loanpoint.in',
+    brevoSenderEmail: process.env.BREVO_SENDER_EMAIL || 'arvindpatil555999@gmail.com',
     brevoSenderName: process.env.BREVO_SENDER_NAME || 'Loan Point',
     googlePlacesApiKey: process.env.GOOGLE_PLACES_API_KEY || '',
     googlePlaceId: process.env.GOOGLE_PLACE_ID || 'ChIJLy2Wo0HW0TsRiEKAhjtJx9U',
