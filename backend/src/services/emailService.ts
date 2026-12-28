@@ -12,8 +12,9 @@ export class EmailService {
     if (!this.transporter) {
       this.transporter = nodemailer.createTransport({
         host: config.smtpHost || 'smtpout.secureserver.net',
-        port: config.smtpPort || 465,
-        secure: config.smtpSecure !== false,
+        port: config.smtpPort || 587,
+        secure: config.smtpSecure === true,
+        requireTLS: config.smtpPort === 587 || !config.smtpSecure,
         auth: {
           user: config.smtpUser,
           pass: config.smtpPass,
