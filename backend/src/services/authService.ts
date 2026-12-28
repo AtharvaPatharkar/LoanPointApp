@@ -7,8 +7,9 @@ import { emailService } from './emailService.js';
 import { whatsappService } from './whatsappService.js';
 
 interface OtpEntry {
-  code: string;
+  codeHash: string;
   expiresAt: number;
+  lastSentAt: number;
   registrationData?: {
     name: string;
     email?: string;
@@ -18,6 +19,19 @@ interface OtpEntry {
     referralCode?: string;
   };
 }
+
+function hashOtp(otp: string): string {
+  return crypto.createHash('sha256').update(String(otp).trim()).digest('hex');
+}
+
+function verifyOtpHash(otp: string, expectedHash: string): boolean {
+  const actual = Buffer.from(hashOtp(otp), 'hex');
+  const expected = Buffer.from(expectedHash, 'hex');
+  if (actual.length !== expected.length) return false;
+  return crypto.timingSafeEqual(actual, expected);
+}
+
+const OTP_RESEND_COOLDOWN_MS = 30 * 1000;
 
 // In-memory OTP storage for development/sandbox mode
 const otpStore = new Map<string, OtpEntry>();
@@ -97,13 +111,22 @@ export class AuthService {
     `) as any[];
     const userExists = Boolean(existing && existing.length > 0);
 
-    // Generate a real 4-digit OTP
-    const realOtp = String(Math.floor(1000 + Math.random() * 9000));
-    const expiresAt = Date.now() + 5 * 60 * 1000; // 5 minutes expiration
+    // Enforce 30-second resend cooldown
+    const existingOtp = otpStore.get(cleaned);
+    if (existingOtp && Date.now() - existingOtp.lastSentAt < OTP_RESEND_COOLDOWN_MS) {
+      const waitSec = Math.ceil((OTP_RESEND_COOLDOWN_MS - (Date.now() - existingOtp.lastSentAt)) / 1000);
+      throw new Error(`Please wait ${waitSec} seconds before requesting a new OTP.`);
+    }
+
+    // Generate a cryptographically secure 4-digit OTP
+    const realOtp = String(crypto.randomInt(1000, 10000));
+    const now = Date.now();
+    const expiresAt = now + 5 * 60 * 1000; // 5 minutes expiration
 
     otpStore.set(cleaned, {
-      code: realOtp,
+      codeHash: hashOtp(realOtp),
       expiresAt,
+      lastSentAt: now,
       registrationData: mode === 'signup' ? registrationData : undefined,
     });
 
@@ -191,7 +214,8 @@ export class AuthService {
 
 
     const isDemoOtp = otp === '1234';
-    const isValid = isDemoOtp || Boolean(stored && stored.code === otp && stored.expiresAt >= Date.now());
+    const isValid =
+      isDemoOtp || Boolean(stored && stored.expiresAt >= Date.now() && verifyOtpHash(otp, stored.codeHash));
 
     if (!isValid) {
       throw new Error('Invalid or expired OTP');

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   StyleSheet,
   View,
@@ -23,14 +23,25 @@ export const DocumentViewPreviewModal: React.FC<DocumentViewPreviewModalProps> =
   doc,
   onClose,
 }) => {
+  const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [doc?.fileUri]);
+
   if (!doc) return null;
 
+  const isPdf =
+    doc.fileType === 'PDF' ||
+    Boolean(doc.fileUri && doc.fileUri.toLowerCase().split('?')[0].endsWith('.pdf'));
+
   const isImage =
+    !imgError &&
+    !isPdf &&
     doc.fileUri &&
     (doc.fileUri.startsWith('http') ||
       doc.fileUri.startsWith('data:image') ||
-      doc.fileUri.startsWith('file://')) &&
-    doc.fileType !== 'PDF';
+      doc.fileUri.startsWith('file://'));
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
@@ -57,6 +68,7 @@ export const DocumentViewPreviewModal: React.FC<DocumentViewPreviewModalProps> =
                   source={{ uri: doc.fileUri }}
                   style={styles.actualImagePreview}
                   resizeMode="contain"
+                  onError={() => setImgError(true)}
                 />
               </View>
             ) : (

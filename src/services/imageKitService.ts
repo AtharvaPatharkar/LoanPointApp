@@ -75,8 +75,19 @@ export const imageKitService = {
         const mime = ext === 'pdf' ? 'application/pdf' : `image/${ext === 'png' ? 'png' : 'jpeg'}`;
         base64Payload = `data:${mime};base64,${rawBase64}`;
       } catch (readErr) {
-        console.warn('Could not read file as base64 string:', readErr);
-        base64Payload = fileData;
+        try {
+          const resp = await fetch(fileData);
+          const blob = await resp.blob();
+          base64Payload = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(String(reader.result || ''));
+            reader.onerror = reject;
+            reader.readAsDataURL(blob);
+          });
+        } catch {
+          console.warn('Could not read file as base64 string:', readErr);
+          base64Payload = fileData;
+        }
       }
     } else if (typeof fileData === 'string') {
       base64Payload = fileData;

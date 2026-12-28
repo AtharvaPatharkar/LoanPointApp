@@ -666,11 +666,20 @@ export class UserService {
             updated_at = NOW()
         WHERE id = ${userId};
       `;
+      const rows = (await sql`
+        SELECT documents, is_kyc_completed
+        FROM users WHERE id = ${userId} LIMIT 1;
+      `) as any[];
+      const r = rows?.[0];
+      console.log(`[KYC STEP 8][PUT] user=${userId} -> saved`, {
+        documents: Array.isArray(r?.documents) ? r.documents : [],
+        isKycCompleted: Boolean(r?.is_kyc_completed),
+      });
     } else {
       throw new Error(`Invalid KYC step: ${step}`);
     }
 
-    console.log(`[KYC STEP ${step}][PUT] user=${userId} -> saved successfully`);
+    console.log(`[KYC STEP ${step}][PUT] user=${userId} -> saved successfully`, logPayload);
     return await this.getProfileByUserId(userId);
   }
 

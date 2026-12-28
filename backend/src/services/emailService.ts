@@ -1,67 +1,115 @@
+import nodemailer, { type Transporter } from 'nodemailer';
 import { config } from '../config/index.js';
 
 export class EmailService {
-  /**
-   * Send a 4-digit OTP email via Brevo Transactional Email API (300/day free tier)
-   */
-  public async sendOtpEmail(toEmail: string, otp: string, recipientName?: string): Promise<boolean> {
-    if (!config.brevoApiKey) {
-      console.log(`[EMAIL ADAPTER] BREVO_API_KEY not set. Skipping email OTP to ${toEmail}`);
-      return false;
+  private transporter: Transporter | null = null;
+
+  private getTransporter(): Transporter | null {
+    if (!config.smtpUser || !config.smtpPass) {
+      return null;
     }
 
+    if (!this.transporter) {
+      this.transporter = nodemailer.createTransport({
+        host: config.smtpHost || 'smtpout.secureserver.net',
+        port: config.smtpPort || 465,
+        secure: config.smtpSecure !== false,
+        auth: {
+          user: config.smtpUser,
+          pass: config.smtpPass,
+        },
+        connectionTimeout: 10000,
+        greetingTimeout: 10000,
+        socketTimeout: 15000,
+      });
+    }
+
+    return this.transporter;
+  }
+
+  /**
+   * Verify GoDaddy SMTP connection health.
+   */
+  public async verifySmtpConnection(): Promise<{ ok: boolean; message: string }> {
+    const transporter = this.getTransporter();
+    if (!transporter) {
+      const msg = '[SMTP] SMTP_USER or SMTP_PASS is not configured in backend/.env';
+      console.warn(msg);
+      return { ok: false, message: msg };
+    }
+
+    try {
+      await transporter.verify();
+      const msg = `[SMTP] Connected successfully to ${config.smtpHost}:${config.smtpPort} (SSL=${config.smtpSecure})`;
+      console.log(msg);
+      return { ok: true, message: msg };
+    } catch (err: any) {
+      const msg = `[SMTP] Connection verification failed: ${err?.message || err}`;
+      console.error(msg);
+      return { ok: false, message: msg };
+    }
+  }
+
+  /**
+   * Send a 4-digit OTP email via GoDaddy SMTP (Nodemailer).
+   */
+  public async sendOtpEmail(toEmail: string, otp: string, recipientName?: string): Promise<boolean> {
     const cleanEmail = (toEmail || '').trim();
     if (!cleanEmail || !cleanEmail.includes('@')) {
       return false;
     }
 
+    const transporter = this.getTransporter();
+    if (!transporter) {
+      console.warn(`[EMAIL OTP] SMTP_USER/SMTP_PASS not set in backend/.env — skipped sending OTP to ${cleanEmail}`);
+      return false;
+    }
+
     const displayName = recipientName?.trim() || 'Valued Customer';
+    const fromEmail = config.smtpFromEmail || 'info@loanpoint.in';
+    const fromName = config.smtpFromName || 'LoanPoint';
 
     try {
-      const response = await fetch('https://api.brevo.com/v3/smtp/email', {
-        method: 'POST',
-        headers: {
-          accept: 'application/json',
-          'api-key': config.brevoApiKey,
-          'content-type': 'application/json',
-        },
-        body: JSON.stringify({
-          sender: {
-            name: config.brevoSenderName || 'Loan Point',
-            email: config.brevoSenderEmail || 'arvindpatil555999@gmail.com',
-          },
-          to: [{ email: cleanEmail, name: displayName }],
-          subject: `${otp} is your Loan Point verification code`,
-          htmlContent: `
-            <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 12px;">
-              <h2 style="color: #075665; margin-bottom: 8px;">Loan Point Verification</h2>
-              <p style="color: #334155; font-size: 14px;">Hello ${displayName},</p>
-              <p style="color: #334155; font-size: 14px;">Use the following 4-digit OTP to verify your Loan Point account:</p>
-              <div style="background: #e6f6fc; border: 1px solid #bae6f7; border-radius: 10px; padding: 14px; text-align: center; margin: 18px 0;">
-                <span style="font-size: 28px; font-weight: bold; letter-spacing: 8px; color: #075665;">${otp}</span>
-              </div>
-              <p style="color: #64748b; font-size: 12px;">This code is valid for 5 minutes. Do not share it with anyone.</p>
+      const info = await transporter.sendMail({
+        from: `"${fromName}" <${fromEmail}>`,
+        to: cleanEmail,
+        subject: `${otp} is your LoanPoint verification code`,
+        text: `Hello ${displayName},\n\nYour LoanPoint 4-digit verification OTP is: ${otp}\n\nThis code is valid for 5 minutes. Do not share it with anyone.\n\nRegards,\nLoanPoint Team`,
+        html: `
+          <div style="font-family: Arial, Helvetica, sans-serif; max-width: 520px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden;">
+            <div style="background: #075665; padding: 20px 24px; text-align: center;">
+              <h1 style="margin: 0; color: #ffffff; font-size: 22px; letter-spacing: 0.5px;">LoanPoint</h1>
+              <p style="margin: 4px 0 0; color: #bae6f7; font-size: 12px;">Secure Verification Code</p>
             </div>
-          `,
-        }),
+            <div style="padding: 24px;">
+              <p style="color: #0f172a; font-size: 15px; margin: 0 0 10px;">Hello <strong>${displayName}</strong>,</p>
+              <p style="color: #334155; font-size: 14px; line-height: 1.5; margin: 0 0 18px;">
+                Use the following 4-digit One-Time Password (OTP) to verify your LoanPoint account:
+              </p>
+              <div style="background: #f0f9ff; border: 1.5px solid #bae6f7; border-radius: 12px; padding: 18px; text-align: center; margin: 18px 0;">
+                <span style="font-size: 32px; font-weight: 800; letter-spacing: 10px; color: #075665;">${otp}</span>
+              </div>
+              <p style="color: #64748b; font-size: 12.5px; line-height: 1.5; margin: 0;">
+                This OTP is valid for <strong>5 minutes</strong>. For your security, never share this code with anyone.
+              </p>
+            </div>
+            <div style="background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 12px 24px; text-align: center;">
+              <p style="margin: 0; color: #94a3b8; font-size: 11.5px;">Sent from ${fromEmail} · © ${new Date().getFullYear()} LoanPoint</p>
+            </div>
+          </div>
+        `,
       });
 
-      if (!response.ok) {
-        const errText = await response.text().catch(() => '');
-        console.warn(`[BREVO] Failed to send OTP email (${response.status}):`, errText);
-        return false;
-      }
-
-      console.log(`[BREVO] OTP email dispatched to ${cleanEmail}`);
+      console.log(`[SMTP] OTP email sent to ${cleanEmail} (messageId=${info.messageId})`);
       return true;
     } catch (err: any) {
-      console.warn('[BREVO] Error sending OTP email:', err?.message || err);
+      console.error(`[SMTP] Failed to send OTP email to ${cleanEmail}:`, err?.message || err);
       return false;
     }
   }
 
   /**
-   * Send a loan application status update email to the customer via Brevo.
+   * Send a loan application status update email to the customer via GoDaddy SMTP.
    */
   public async sendLoanStatusEmail(params: {
     toEmail: string;
@@ -73,17 +121,21 @@ export class EmailService {
     remarks?: string;
     nextAction?: string;
   }): Promise<boolean> {
-    if (!config.brevoApiKey) {
-      console.log(`[EMAIL ADAPTER] BREVO_API_KEY not set. Skipping status email to ${params.toEmail}`);
-      return false;
-    }
-
     const cleanEmail = (params.toEmail || '').trim();
     if (!cleanEmail || !cleanEmail.includes('@')) {
       return false;
     }
 
+    const transporter = this.getTransporter();
+    if (!transporter) {
+      console.warn(`[EMAIL STATUS] SMTP_USER/SMTP_PASS not set — skipped status email to ${cleanEmail}`);
+      return false;
+    }
+
     const displayName = params.recipientName?.trim() || 'Valued Customer';
+    const fromEmail = config.smtpFromEmail || 'info@loanpoint.in';
+    const fromName = config.smtpFromName || 'LoanPoint';
+
     const statusLower = (params.status || '').toLowerCase();
     const badgeColor =
       statusLower.includes('approve') || statusLower.includes('disburs')
@@ -103,56 +155,39 @@ export class EmailService {
         : '#e0f2fe';
 
     try {
-      const response = await fetch('https://api.brevo.com/v3/smtp/email', {
-        method: 'POST',
-        headers: {
-          accept: 'application/json',
-          'api-key': config.brevoApiKey,
-          'content-type': 'application/json',
-        },
-        body: JSON.stringify({
-          sender: {
-            name: config.brevoSenderName || 'Loan Point',
-            email: config.brevoSenderEmail || 'arvindpatil555999@gmail.com',
-          },
-          to: [{ email: cleanEmail, name: displayName }],
-          subject: `Loan Point Update: ${params.loanTypeName} (${params.appId}) - ${params.status}`,
-          htmlContent: `
-            <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 12px;">
-              <h2 style="color: #075665; margin-bottom: 8px;">Loan Application Status Update</h2>
-              <p style="color: #334155; font-size: 14px;">Hello ${displayName},</p>
-              <p style="color: #334155; font-size: 14px;">Your loan application status has been updated by the Loan Point team:</p>
-              <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; margin: 16px 0;">
-                <p style="margin: 4px 0; font-size: 13px; color: #475569;"><strong>Application ID:</strong> ${params.appId}</p>
-                <p style="margin: 4px 0; font-size: 13px; color: #475569;"><strong>Loan Type:</strong> ${params.loanTypeName}</p>
-                ${
-                  params.requestedAmount != null
-                    ? `<p style="margin: 4px 0; font-size: 13px; color: #475569;"><strong>Requested Amount:</strong> ₹${Number(params.requestedAmount).toLocaleString('en-IN')}</p>`
-                    : ''
-                }
-                <p style="margin: 10px 0 4px; font-size: 13px; color: #475569;">
-                  <strong>New Status:</strong>
-                  <span style="display: inline-block; background: ${badgeBg}; color: ${badgeColor}; font-weight: bold; padding: 3px 10px; border-radius: 999px; margin-left: 6px;">${params.status}</span>
-                </p>
-                ${params.remarks ? `<p style="margin: 8px 0 4px; font-size: 13px; color: #334155;"><strong>Remarks:</strong> ${params.remarks}</p>` : ''}
-                ${params.nextAction ? `<p style="margin: 4px 0; font-size: 13px; color: #334155;"><strong>Next Action:</strong> ${params.nextAction}</p>` : ''}
-              </div>
-              <p style="color: #64748b; font-size: 12px;">Thank you for choosing Loan Point.</p>
+      const info = await transporter.sendMail({
+        from: `"${fromName}" <${fromEmail}>`,
+        to: cleanEmail,
+        subject: `LoanPoint Update: ${params.loanTypeName} (${params.appId}) - ${params.status}`,
+        html: `
+          <div style="font-family: Arial, Helvetica, sans-serif; max-width: 520px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 12px;">
+            <h2 style="color: #075665; margin-bottom: 8px;">Loan Application Status Update</h2>
+            <p style="color: #334155; font-size: 14px;">Hello ${displayName},</p>
+            <p style="color: #334155; font-size: 14px;">Your loan application status has been updated by the LoanPoint team:</p>
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; margin: 16px 0;">
+              <p style="margin: 4px 0; font-size: 13px; color: #475569;"><strong>Application ID:</strong> ${params.appId}</p>
+              <p style="margin: 4px 0; font-size: 13px; color: #475569;"><strong>Loan Type:</strong> ${params.loanTypeName}</p>
+              ${
+                params.requestedAmount != null
+                  ? `<p style="margin: 4px 0; font-size: 13px; color: #475569;"><strong>Requested Amount:</strong> ₹${Number(params.requestedAmount).toLocaleString('en-IN')}</p>`
+                  : ''
+              }
+              <p style="margin: 10px 0 4px; font-size: 13px; color: #475569;">
+                <strong>New Status:</strong>
+                <span style="display: inline-block; background: ${badgeBg}; color: ${badgeColor}; font-weight: bold; padding: 3px 10px; border-radius: 999px; margin-left: 6px;">${params.status}</span>
+              </p>
+              ${params.remarks ? `<p style="margin: 8px 0 4px; font-size: 13px; color: #334155;"><strong>Remarks:</strong> ${params.remarks}</p>` : ''}
+              ${params.nextAction ? `<p style="margin: 4px 0; font-size: 13px; color: #334155;"><strong>Next Action:</strong> ${params.nextAction}</p>` : ''}
             </div>
-          `,
-        }),
+            <p style="color: #64748b; font-size: 12px;">Thank you for choosing LoanPoint.</p>
+          </div>
+        `,
       });
 
-      if (!response.ok) {
-        const errText = await response.text().catch(() => '');
-        console.warn(`[BREVO] Failed to send loan status email (${response.status}):`, errText);
-        return false;
-      }
-
-      console.log(`[BREVO] Loan status email dispatched to ${cleanEmail} (app=${params.appId}, status=${params.status})`);
+      console.log(`[SMTP] Loan status email sent to ${cleanEmail} (app=${params.appId}, status=${params.status}, messageId=${info.messageId})`);
       return true;
     } catch (err: any) {
-      console.warn('[BREVO] Error sending loan status email:', err?.message || err);
+      console.error(`[SMTP] Failed to send loan status email to ${cleanEmail}:`, err?.message || err);
       return false;
     }
   }

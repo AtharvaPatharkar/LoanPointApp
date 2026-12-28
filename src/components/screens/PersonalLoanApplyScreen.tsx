@@ -619,7 +619,6 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
               currentAddressLine1: formData.currLine1,
               currentAddressLine2: formData.currLine2,
               currentLandmark: formData.currLandmark,
-              currentState: formData.currState || formData.state,
               currentCity: formData.currCity,
               currentPincode: formData.currPin,
               residenceType: formData.residenceType,
@@ -627,7 +626,6 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
               permanentAddressLine1: formData.permLine1,
               permanentAddressLine2: formData.permLine2,
               permanentLandmark: formData.permLandmark,
-              permanentState: formData.permState || formData.state,
               permanentCity: formData.permCity,
               permanentPincode: formData.permPin,
             });
@@ -764,11 +762,11 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
         } else if (currentStep === 3 && formData) {
           freshUser = await dbSyncService.updateKycStep(3, {
             currentAddressLine1: formData.currLine1, currentAddressLine2: formData.currLine2,
-            currentLandmark: formData.currLandmark, currentState: formData.currState || formData.state,
+            currentLandmark: formData.currLandmark,
             currentCity: formData.currCity, currentPincode: formData.currPin,
             residenceType: formData.residenceType, residenceSince: formData.residenceSince,
             permanentAddressLine1: formData.permLine1, permanentAddressLine2: formData.permLine2,
-            permanentLandmark: formData.permLandmark, permanentState: formData.permState || formData.state,
+            permanentLandmark: formData.permLandmark,
             permanentCity: formData.permCity, permanentPincode: formData.permPin,
           });
         } else if (currentStep === 4 && formData) {
@@ -1069,6 +1067,7 @@ export const PersonalLoanApplyScreen: React.FC<PersonalLoanApplyScreenProps> = (
                     employmentType: data.employmentType,
                     city: data.city,
                     requiredLoanAmount: data.loanAmount,
+                    referralCode: data.referralCode,
                   });
                   onUserUpdated?.(freshUser);
                 } catch {

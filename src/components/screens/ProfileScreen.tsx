@@ -27,6 +27,7 @@ import { ProfileKycStepsContent, ProfileKycFormData } from '../common/ProfileKyc
 import { CityAutocompleteInput } from '../common/CityAutocompleteInput';
 import { LoanDocItemRow } from '../common/LoanDocItemRow';
 import { OtherDocumentUploadCard } from '../common/OtherDocumentUploadCard';
+import { DocumentViewPreviewModal } from '../common/DocumentViewPreviewModal';
 import { UppercaseTextInput as TextInput } from '../common/UppercaseTextInput';
 import { LoanStep1BasicDetails, LoanStep1Data } from '../common/LoanStep1BasicDetails';
 import { COMPANY_INFO } from '../../data/mockData';
@@ -72,6 +73,24 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       .getKycStep(profileStep)
       .then((stepData) => {
         if (!cancelled && stepData && Object.keys(stepData).length > 0) {
+          if (profileStep === 5) {
+            if (stepData.salaryBank !== undefined) setBankNameInput(stepData.salaryBank || '');
+            if (stepData.bankBranchName !== undefined) setBankBranchInput(stepData.bankBranchName || '');
+            if (stepData.bankAccountNumber !== undefined) setBankAccountNoInput(stepData.bankAccountNumber || '');
+            if (stepData.bankAccountType !== undefined) setBankAccountTypeInput(stepData.bankAccountType || 'SAVINGS ACCOUNT');
+            if (stepData.bankAccountSince !== undefined) setBankAccountSinceInput(stepData.bankAccountSince || '');
+          } else if (profileStep === 6) {
+            if (stepData.ref1Name !== undefined) setRef1Name(stepData.ref1Name || '');
+            if (stepData.ref1Mobile !== undefined) setRef1Mobile(stepData.ref1Mobile || '');
+            if (stepData.ref1Relation !== undefined) setRef1Relation(stepData.ref1Relation || '');
+            if (stepData.ref1Designation !== undefined) setRef1Designation(stepData.ref1Designation || '');
+            if (stepData.ref1City !== undefined) setRef1City(stepData.ref1City || '');
+            if (stepData.ref2Name !== undefined) setRef2Name(stepData.ref2Name || '');
+            if (stepData.ref2Mobile !== undefined) setRef2Mobile(stepData.ref2Mobile || '');
+            if (stepData.ref2Relation !== undefined) setRef2Relation(stepData.ref2Relation || '');
+            if (stepData.ref2Designation !== undefined) setRef2Designation(stepData.ref2Designation || '');
+            if (stepData.ref2City !== undefined) setRef2City(stepData.ref2City || '');
+          }
           onUpdateUser({ ...user, ...stepData } as UserProfile);
         }
       })
@@ -87,6 +106,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const [bankAccountNoInput, setBankAccountNoInput] = useState<string>('');
   const [bankAccountTypeInput, setBankAccountTypeInput] = useState<string>('SAVINGS ACCOUNT');
   const [bankAccountSinceInput, setBankAccountSinceInput] = useState<string>('');
+  const [previewDoc, setPreviewDoc] = useState<any | null>(null);
   const [openProfileBankDropdown, setOpenProfileBankDropdown] = useState<boolean>(false);
   const [openProfileAccTypeDropdown, setOpenProfileAccTypeDropdown] = useState<boolean>(false);
   const [ref1Name, setRef1Name] = useState<string>(user?.ref1Name || '');
@@ -1339,10 +1359,49 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                         subtitle={matchedDoc ? 'Uploaded & Verified' : 'Tap to upload'}
                         isMandatory={docDef.required}
                         uploadedDoc={matchedDoc || null}
-                        onUploadOrReupload={() => Alert.alert('Upload Document', `Please upload ${docDef.label} from your Documents section.`)}
+                        onUploadOrReupload={async () => {
+                          try {
+                            const DocumentPicker = require('expo-document-picker');
+                            const res = await DocumentPicker.getDocumentAsync({
+                              type: ['application/pdf', 'image/*'],
+                              copyToCacheDirectory: true,
+                            });
+                            if (res.canceled || !res.assets?.length) return;
+                            const asset = res.assets[0];
+                            if (!user?.mobile) return;
+                            const { documentService } = require('../../services/documentService');
+                            const newDoc = await documentService.uploadDocument(
+                              {
+                                name: docDef.label || asset.name,
+                                size: asset.size || 0,
+                                type: asset.mimeType || 'application/pdf',
+                                uri: asset.uri,
+                              },
+                              docDef.id,
+                              user.mobile,
+                              docDef.id
+                            );
+                            if (newDoc && onUpdateUser) {
+                              const currentDocs = [...(user.documents || [])];
+                              const idx = currentDocs.findIndex(
+                                (d) => d.docKey === docDef.id || (d.category || '').toLowerCase() === docDef.id
+                              );
+                              if (idx >= 0) {
+                                currentDocs[idx] = newDoc;
+                              } else {
+                                currentDocs.push(newDoc);
+                              }
+                              onUpdateUser({ ...user, documents: currentDocs });
+                            }
+                            Alert.alert('Uploaded', `${docDef.label} uploaded successfully.`);
+                          } catch (err: any) {
+                            Alert.alert('Upload Failed', err?.message || `Could not upload ${docDef.label}.`);
+                          }
+                        }}
                         onView={() => {
-                          if (matchedDoc?.fileUri) {
-                            Alert.alert(docDef.label, 'Document is uploaded and verified.');
+                          if (matchedDoc) {
+                            const uri = matchedDoc.fileUri || (matchedDoc as any).url || (matchedDoc as any).uri || '';
+                            setPreviewDoc({ ...matchedDoc, fileUri: uri });
                           }
                         }}
                       />
@@ -1352,7 +1411,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   <OtherDocumentUploadCard
                     otherDocs={(user?.documents || []).filter((d) => (d.category || '').toLowerCase() === 'other')}
                     onUpload={(docName) => Alert.alert('Upload Other Document', `Please upload "${docName}" from your Documents section.`)}
-                    onView={(doc) => Alert.alert(doc.name || 'Document', 'Document is uploaded and verified.')}
+                    onView={(doc) => setPreviewDoc(doc)}
                     onRemove={async (doc) => {
                       if (!user?.mobile) return;
                       try {
@@ -1362,6 +1421,12 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                         Alert.alert('Delete Failed', 'Could not delete document.');
                       }
                     }}
+                  />
+
+                  <DocumentViewPreviewModal
+                    visible={Boolean(previewDoc)}
+                    doc={previewDoc}
+                    onClose={() => setPreviewDoc(null)}
                   />
 
                   <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
@@ -1429,7 +1494,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                           businessAddressLine1: data.bizLine1,
                           businessAddressLine2: data.bizLine2,
                           businessLandmark: data.bizLandmark,
-                          businessState: data.bizState,
                           businessCity: data.bizCity,
                           businessPincode: data.bizPin,
                           businessPremises: data.bizPremises,
@@ -1439,7 +1503,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                           employmentAddressLine1: data.officeLine1,
                           employmentAddressLine2: data.officeLine2,
                           employmentLandmark: data.officeLandmark,
-                          employmentState: data.officeState,
                           employmentCity: data.officeCity,
                           employmentPin: data.officePin,
                           employmentApplicantDesignation: data.employmentType === 'Self Employed' ? data.selfEmpDesignation : data.designation,
@@ -1487,7 +1550,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                         currentAddressLine1: data.currLine1,
                         currentAddressLine2: data.currLine2,
                         currentLandmark: data.currLandmark,
-                        currentState: data.currState || data.state,
                         currentCity: data.currCity,
                         currentPincode: data.currPin,
                         residenceType: data.residenceType,
@@ -1495,7 +1557,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                         permanentAddressLine1: data.permLine1,
                         permanentAddressLine2: data.permLine2,
                         permanentLandmark: data.permLandmark,
-                        permanentState: data.permState || data.state,
                         permanentCity: data.permCity,
                         permanentPincode: data.permPin,
                       });

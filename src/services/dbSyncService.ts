@@ -3,6 +3,9 @@ import { apiRequest } from './apiClient';
 import { generateRandomCustomerCode } from '../utils/calculator';
 
 export class DbSyncService {
+  uploadUserDocument(mobile: string, arg1: { name: any; category: string; fileUri: any; mimeType: any; size: any; }) {
+    throw new Error('Method not implemented.');
+  }
   /**
    * Find user by mobile number, or create if not exists
    */

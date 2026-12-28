@@ -98,7 +98,23 @@ export class LoanService {
     let detectedBank = params.bankName || 'Under Review / Not Assigned';
 
     const cleanAadhaar = params.aadhaarNumber ? String(params.aadhaarNumber).replace(/\D/g, '') : '';
-    const fullAadhaar = cleanAadhaar.length === 12 ? cleanAadhaar : (params.aadhaar_number || null);
+    let fullAadhaar = cleanAadhaar.length === 12 ? cleanAadhaar : (params.aadhaar_number || null);
+
+    if (!fullAadhaar) {
+      const mobileLast10 = String(cleaned || '').replace(/\D/g, '').slice(-10);
+      if (mobileLast10.length === 10) {
+        const userRows = (await sql`
+          SELECT aadhaar_number
+          FROM users
+          WHERE RIGHT(REGEXP_REPLACE(COALESCE(mobile, ''), '[^0-9]', '', 'g'), 10) = ${mobileLast10}
+          LIMIT 1;
+        `) as any[];
+        const dbAadhaar = userRows?.[0]?.aadhaar_number ? String(userRows[0].aadhaar_number).replace(/\D/g, '') : '';
+        if (dbAadhaar.length === 12) {
+          fullAadhaar = dbAadhaar;
+        }
+      }
+    }
 
     const newApp = {
       id: generatedId,

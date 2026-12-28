@@ -228,11 +228,11 @@ export const LoanStep1BasicDetails: React.FC<LoanStep1BasicDetailsProps> = ({
         employmentType: data.employmentType,
         city: data.city,
         requiredLoanAmount: data.loanAmount,
+        referralCode: data.referralCode,
       });
       const newApp = await loanService.submitEnquiry({
         loanType: data.loanType,
         requestedAmount: Number(data.loanAmount),
-        tenureMonths: 36,
         applicantName: data.fullName,
         mobile: data.mobile,
         monthlyIncome: user?.monthlyIncome || 0,

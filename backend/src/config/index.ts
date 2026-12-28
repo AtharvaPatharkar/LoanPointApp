@@ -36,6 +36,13 @@ export interface Config {
   brevoApiKey?: string;
   brevoSenderEmail?: string;
   brevoSenderName?: string;
+  smtpHost: string;
+  smtpPort: number;
+  smtpSecure: boolean;
+  smtpUser: string;
+  smtpPass: string;
+  smtpFromEmail: string;
+  smtpFromName: string;
   googlePlacesApiKey?: string;
   googlePlaceId?: string;
   imageKitPublicKey: string;
@@ -66,6 +73,13 @@ export function getConfig(): Config {
     brevoApiKey: process.env.BREVO_API_KEY || '',
     brevoSenderEmail: process.env.BREVO_SENDER_EMAIL || 'arvindpatil555999@gmail.com',
     brevoSenderName: process.env.BREVO_SENDER_NAME || 'Loan Point',
+    smtpHost: process.env.SMTP_HOST || 'smtpout.secureserver.net',
+    smtpPort: Number(process.env.SMTP_PORT || 465),
+    smtpSecure: (process.env.SMTP_SECURE || 'true').toLowerCase() !== 'false',
+    smtpUser: process.env.SMTP_USER || 'info@loanpoint.in',
+    smtpPass: process.env.SMTP_PASS || '',
+    smtpFromEmail: process.env.SMTP_FROM_EMAIL || 'info@loanpoint.in',
+    smtpFromName: process.env.SMTP_FROM_NAME || 'LoanPoint',
     googlePlacesApiKey: process.env.GOOGLE_PLACES_API_KEY || '',
     googlePlaceId: process.env.GOOGLE_PLACE_ID || 'ChIJLy2Wo0HW0TsRiEKAhjtJx9U',
     imageKitPublicKey: process.env.IMAGEKIT_PUBLIC_KEY || '',
