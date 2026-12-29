@@ -23,25 +23,27 @@ export async function handleValidateReferral(req: AuthenticatedRequest, res: Ser
 }
 
 export async function handleRequestOtp(req: AuthenticatedRequest, res: ServerResponse) {
-  const { mobile, mode } = req.parsedBody || {};
-  if (!mobile || !validateIndianMobile(mobile)) {
+  const { mobile, mode, registrationData } = req.parsedBody || {};
+  const loginEmail = (registrationData?.email || '').trim().toLowerCase();
+  const isEmailOnlyLogin = mode !== 'signup' && Boolean(loginEmail && loginEmail.includes('@'));
+
+  if (!isEmailOnlyLogin && (!mobile || !validateIndianMobile(mobile))) {
     return sendError(res, 400, 'Please provide a valid 10-digit Indian mobile number');
   }
 
   const clientIp = getClientIp(req);
-  const cleaned = cleanMobile(mobile);
-  const rateLimitKey = `otp_req_${cleaned}_${clientIp}`;
+  const identifier = isEmailOnlyLogin ? loginEmail : cleanMobile(mobile);
+  const rateLimitKey = `otp_req_${identifier}_${clientIp}`;
 
-  // Rate Limiting: Max 3 OTP requests per 10 minutes per mobile/IP
+  // Rate Limiting: Max 3 OTP requests per 10 minutes per mobile/email/IP
   const allowed = await rateLimiter.checkLimit(rateLimitKey, 3, 10 * 60 * 1000);
   if (!allowed) {
     return sendError(res, 429, 'Too many OTP requests. Please wait 10 minutes before requesting again.');
   }
 
   try {
-    const { registrationData } = req.parsedBody || {};
     const result = await authService.requestOtp(
-      mobile,
+      mobile || '',
       mode === 'signup' ? 'signup' : 'login',
       registrationData
     );
@@ -53,14 +55,17 @@ export async function handleRequestOtp(req: AuthenticatedRequest, res: ServerRes
 
 export async function handleVerifyOtp(req: AuthenticatedRequest, res: ServerResponse) {
   const { mobile, otp, referralCode, registrationData } = req.parsedBody || {};
-  if (!mobile || !validateIndianMobile(mobile)) {
+  const loginEmail = (registrationData?.email || '').trim().toLowerCase();
+  const isEmailOnlyLogin = (!mobile || !validateIndianMobile(mobile)) && Boolean(loginEmail && loginEmail.includes('@'));
+
+  if (!isEmailOnlyLogin && (!mobile || !validateIndianMobile(mobile))) {
     return sendError(res, 400, 'Please provide a valid 10-digit Indian mobile number');
   }
   if (!otp) {
     return sendError(res, 400, 'OTP is required');
   }
 
-  const cleaned = cleanMobile(mobile);
+  const cleaned = isEmailOnlyLogin ? loginEmail : cleanMobile(mobile);
   const lockoutKey = `otp_fail_${cleaned}`;
 
   // Check if locked out (Exponential Backoff or IP Jail)

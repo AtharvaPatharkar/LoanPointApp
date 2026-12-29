@@ -78,6 +78,11 @@ export async function testDbConnection(): Promise<boolean> {
       metadata JSONB
     );`;
     await sql`CREATE INDEX IF NOT EXISTS idx_deleted_users_mobile ON deleted_users(mobile);`;
+    try {
+      await sql`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_unique ON users (LOWER(email)) WHERE email IS NOT NULL AND TRIM(email) <> '';`;
+    } catch (idxErr: any) {
+      console.warn('[Database] Could not create unique email index (duplicate emails may exist):', idxErr?.message || idxErr);
+    }
     
     return Boolean(result && result.length > 0);
   } catch (error) {

@@ -60,23 +60,17 @@ export class EmailService {
       return false;
     }
 
-    const transporter = this.getTransporter();
-    if (!transporter) {
-      console.warn(`[EMAIL OTP] SMTP_USER/SMTP_PASS not set in backend/.env — skipped sending OTP to ${cleanEmail}`);
-      return false;
-    }
-
     const displayName = recipientName?.trim() || 'Valued Customer';
-    const fromEmail = config.smtpFromEmail || 'info@loanpoint.in';
-    const fromName = config.smtpFromName || 'LoanPoint';
+    const fromEmail = config.resendApiKey
+      ? config.resendFromEmail || 'onboarding@resend.dev'
+      : config.smtpFromEmail || 'info@loanpoint.in';
+    const fromName = config.resendApiKey
+      ? config.resendFromName || 'LoanPoint'
+      : config.smtpFromName || 'LoanPoint';
 
-    try {
-      const info = await transporter.sendMail({
-        from: `"${fromName}" <${fromEmail}>`,
-        to: cleanEmail,
-        subject: `${otp} is your LoanPoint verification code`,
-        text: `Hello ${displayName},\n\nYour LoanPoint 4-digit verification OTP is: ${otp}\n\nThis code is valid for 5 minutes. Do not share it with anyone.\n\nRegards,\nLoanPoint Team`,
-        html: `
+    const subject = `${otp} is your LoanPoint verification code`;
+    const text = `Hello ${displayName},\n\nYour LoanPoint 4-digit verification OTP is: ${otp}\n\nThis code is valid for 5 minutes. Do not share it with anyone.\n\nRegards,\nLoanPoint Team`;
+    const html = `
           <div style="font-family: Arial, Helvetica, sans-serif; max-width: 520px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden;">
             <div style="background: #075665; padding: 20px 24px; text-align: center;">
               <h1 style="margin: 0; color: #ffffff; font-size: 22px; letter-spacing: 0.5px;">LoanPoint</h1>
@@ -98,7 +92,51 @@ export class EmailService {
               <p style="margin: 0; color: #94a3b8; font-size: 11.5px;">Sent from ${fromEmail} · © ${new Date().getFullYear()} LoanPoint</p>
             </div>
           </div>
-        `,
+        `;
+
+    // Prefer Resend HTTPS API (port 443 — works on Render Free Tier!)
+    if (config.resendApiKey) {
+      try {
+        const res = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${config.resendApiKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            from: `${fromName} <${fromEmail}>`,
+            to: [cleanEmail],
+            subject,
+            text,
+            html,
+          }),
+        });
+        const resText = await res.text().catch(() => '');
+        if (!res.ok) {
+          console.error(`[RESEND] Failed to send OTP email (${res.status}):`, resText);
+          return false;
+        }
+        console.log(`[RESEND] OTP email sent to ${cleanEmail} (${res.status}): ${resText}`);
+        return true;
+      } catch (err: any) {
+        console.error(`[RESEND] Error sending OTP email to ${cleanEmail}:`, err?.message || err);
+        return false;
+      }
+    }
+
+    const transporter = this.getTransporter();
+    if (!transporter) {
+      console.warn(`[EMAIL OTP] RESEND_API_KEY and SMTP_USER/SMTP_PASS not set in backend/.env — skipped sending OTP to ${cleanEmail}`);
+      return false;
+    }
+
+    try {
+      const info = await transporter.sendMail({
+        from: `"${fromName}" <${fromEmail}>`,
+        to: cleanEmail,
+        subject,
+        text,
+        html,
       });
 
       console.log(`[SMTP] OTP email sent to ${cleanEmail} (messageId=${info.messageId})`);

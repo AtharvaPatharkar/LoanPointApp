@@ -83,12 +83,8 @@ export const AuthScreens: React.FC<AuthScreensProps> = ({
 
   const handleRequestOtp = async () => {
     setErrorMessage(null);
-    if (!isMobileValid) {
-      setErrorMessage('Please enter a valid 10-digit mobile number');
-      return;
-    }
-    if (otpChannel === 'email' && (!loginEmail.trim() || !loginEmail.includes('@'))) {
-      setErrorMessage('Please enter a valid email address for Email OTP');
+    if (!loginEmail.trim() || !loginEmail.includes('@')) {
+      setErrorMessage('Please enter a valid registered email address');
       return;
     }
     setIsLoading(true);
@@ -97,16 +93,8 @@ export const AuthScreens: React.FC<AuthScreensProps> = ({
         cleanMobile,
         undefined,
         'login',
-        otpChannel === 'email' ? { name: '', email: loginEmail.trim() } : undefined
+        { name: '', email: loginEmail.trim().toLowerCase() }
       );
-      if (TEMP_BYPASS_WHATSAPP_OTP && otpChannel === 'whatsapp') {
-        const res = await authService.verifyOtp('1234');
-        if (Platform.OS !== 'web' && cleanMobile.length === 10) {
-          SecureStore.setItemAsync('lp_verified_mobile', cleanMobile).catch(() => { });
-        }
-        onAuthSuccess(res.user);
-        return;
-      }
       setOtpCode('');
       setAuthMode('otp');
     } catch (err: unknown) {
@@ -162,7 +150,7 @@ export const AuthScreens: React.FC<AuthScreensProps> = ({
         />
         <Text style={styles.brandTitle}>Loan Point</Text>
         <Text style={styles.brandSub}>
-          {authMode === 'login' ? 'Login with Mobile Number' : 'Enter 4-Digit OTP'}
+          {authMode === 'login' ? 'Login with Registered Email' : 'Enter 4-Digit OTP'}
         </Text>
       </View>
 
@@ -173,6 +161,7 @@ export const AuthScreens: React.FC<AuthScreensProps> = ({
 
           {/* OTP Channel Selector: WhatsApp OTP vs Email OTP */}
           <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
+            {/* WhatsApp OTP button commented out (kept for later re-enable)
             <TouchableOpacity
               onPress={() => setOtpChannel('whatsapp')}
               style={{
@@ -193,6 +182,7 @@ export const AuthScreens: React.FC<AuthScreensProps> = ({
                 WhatsApp OTP
               </Text>
             </TouchableOpacity>
+            */}
 
             <TouchableOpacity
               onPress={() => setOtpChannel('email')}
@@ -216,19 +206,6 @@ export const AuthScreens: React.FC<AuthScreensProps> = ({
             </TouchableOpacity>
           </View>
 
-          <View style={styles.inputBox}>
-            <Text style={styles.prefix}>+91</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="10-digit mobile number"
-              placeholderTextColor="#94a3b8"
-              keyboardType="numeric"
-              maxLength={10}
-              value={mobileNumber}
-              onChangeText={(t) => setMobileNumber(t.replace(/\D/g, '').slice(0, 10))}
-            />
-          </View>
-
           {otpChannel === 'email' && (
             <View style={styles.inputBox}>
               <Ionicons name="mail-outline" size={18} color="#008ecc" style={{ marginRight: 8 }} />
@@ -247,9 +224,12 @@ export const AuthScreens: React.FC<AuthScreensProps> = ({
           {errorMessage && <Text style={styles.errorText}>{errorMessage}</Text>}
 
           <TouchableOpacity
-            style={[styles.primaryBtn, (!isMobileValid || isLoading) && styles.disabledBtn]}
+            style={[
+              styles.primaryBtn,
+              (!loginEmail.trim().includes('@') || isLoading) && styles.disabledBtn,
+            ]}
             onPress={handleRequestOtp}
-            disabled={!isMobileValid || isLoading}
+            disabled={!loginEmail.trim().includes('@') || isLoading}
           >
             {isLoading ? (
               <ActivityIndicator color="#ffffff" />

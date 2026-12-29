@@ -36,6 +36,9 @@ export interface Config {
   brevoApiKey?: string;
   brevoSenderEmail?: string;
   brevoSenderName?: string;
+  resendApiKey: string;
+  resendFromEmail: string;
+  resendFromName: string;
   smtpHost: string;
   smtpPort: number;
   smtpSecure: boolean;
@@ -73,6 +76,9 @@ export function getConfig(): Config {
     brevoApiKey: process.env.BREVO_API_KEY || '',
     brevoSenderEmail: process.env.BREVO_SENDER_EMAIL || 'arvindpatil555999@gmail.com',
     brevoSenderName: process.env.BREVO_SENDER_NAME || 'Loan Point',
+    resendApiKey: process.env.RESEND_API_KEY || '',
+    resendFromEmail: process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev',
+    resendFromName: process.env.RESEND_FROM_NAME || 'LoanPoint',
     smtpHost: process.env.SMTP_HOST || 'smtpout.secureserver.net',
     smtpPort: Number(process.env.SMTP_PORT || 587),
     smtpSecure: (process.env.SMTP_SECURE || 'false').toLowerCase() === 'true',

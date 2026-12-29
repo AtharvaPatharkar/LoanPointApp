@@ -70,35 +70,43 @@ export class AuthService {
       referralCode?: string;
     }
   ): Promise<{ success: boolean; message: string; demoOtp?: string }> {
-    const cleaned = cleanMobile(mobile);
+    let cleaned = cleanMobile(mobile);
     const sql = getDb();
 
-    const isOwnerAdmin = cleaned === cleanMobile(config.adminMobile);
     let targetEmail = registrationData?.email?.trim() || '';
 
-    // Security check for Login with Email OTP: verify mobile & email belong to the same registered user
+    // Security check for Login with Email OTP: look up user by unique email (if no mobile) or verify mobile & email match
     if (mode === 'login' && targetEmail) {
-      const sql = getDb();
       const userRows = (await sql`
-        SELECT id, full_name, email
+        SELECT id, full_name, email, mobile
         FROM users
-        WHERE mobile = ${cleaned}
+        WHERE ${cleaned ? sql`mobile = ${cleaned}` : sql`LOWER(email) = LOWER(${targetEmail})`}
         LIMIT 1;
       `) as any[];
 
       if (!userRows || userRows.length === 0) {
-        throw new Error('No registered account found with this mobile number.');
+        throw new Error(
+          cleaned
+            ? 'No registered account found with this mobile number.'
+            : 'No registered account found with this email address.'
+        );
+      }
+
+      if (!cleaned && userRows[0].mobile) {
+        cleaned = cleanMobile(userRows[0].mobile);
       }
 
       const dbEmail = (userRows[0].email || '').trim().toLowerCase();
       if (!dbEmail) {
-        throw new Error('No email address is registered for this mobile number. Please use WhatsApp OTP.');
+        throw new Error('No email address is registered for this account.');
       }
 
       if (dbEmail !== targetEmail.toLowerCase()) {
-        throw new Error('Email address does not match the registered email for this mobile number.');
+        throw new Error('Email address does not match the registered email for this account.');
       }
     }
+
+    const isOwnerAdmin = cleaned === cleanMobile(config.adminMobile);
 
     // Rule 0: Admin Number Protection - Under no circumstances can admin number register as a customer!
     if (mode === 'signup' && isOwnerAdmin) {
@@ -207,15 +215,25 @@ export class AuthService {
       referralCode?: string;
     }
   ): Promise<{ token: string; refreshToken?: string; user: any; isNewUser: boolean }> {
-    const cleaned = cleanMobile(mobile);
+    let cleaned = cleanMobile(mobile);
+    const verifyEmail = (registrationData?.email || '').trim().toLowerCase();
+    if (!cleaned && verifyEmail) {
+      const sql = getDb();
+      const userRows = (await sql`
+        SELECT mobile FROM users WHERE LOWER(email) = LOWER(${verifyEmail}) LIMIT 1;
+      `) as any[];
+      if (userRows?.length && userRows[0].mobile) {
+        cleaned = cleanMobile(userRows[0].mobile);
+      }
+    }
     const stored = otpStore.get(cleaned);
 
     const isOwnerAdmin = cleaned === cleanMobile(config.adminMobile);
 
 
-    const isDemoOtp = otp === '1234';
-    const isValid =
-      isDemoOtp || Boolean(stored && stored.expiresAt >= Date.now() && verifyOtpHash(otp, stored.codeHash));
+    const isValid = Boolean(
+      stored && stored.expiresAt >= Date.now() && verifyOtpHash(otp, stored.codeHash)
+    );
 
     if (!isValid) {
       throw new Error('Invalid or expired OTP');

@@ -172,11 +172,14 @@ class AuthService {
       referralCode?: string;
     }
   ): Promise<{ success: boolean; message: string; demoOtp: string }> {
-    if (!validateMobileNumber(mobile)) {
+    const isEmailOnlyLogin =
+      mode !== 'signup' && Boolean(registrationData?.email && registrationData.email.includes('@'));
+
+    if (!isEmailOnlyLogin && !validateMobileNumber(mobile)) {
       throw new Error('Please enter a valid 10-digit Indian mobile number');
     }
 
-    const cleanMobile = mobile.replace(/\D/g, '').slice(-10);
+    const cleanMobile = mobile ? mobile.replace(/\D/g, '').slice(-10) : '';
 
     let demoOtp = '1234';
 
