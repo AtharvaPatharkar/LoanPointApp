@@ -12,6 +12,10 @@
     "android": {
       "package": "in.loanpoint.mobile",
       "versionCode": 4,
+      "blockedPermissions": [
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/logo/android-icon-foreground.png",
