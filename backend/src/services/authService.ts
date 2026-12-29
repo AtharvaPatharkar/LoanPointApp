@@ -75,8 +75,14 @@ export class AuthService {
 
     let targetEmail = registrationData?.email?.trim() || '';
 
+    const ADMIN_EMAIL = 'arvindpatil555999@gmail.com';
+    const isAdminEmailLogin =
+      mode === 'login' && targetEmail.toLowerCase() === ADMIN_EMAIL;
+
     // Security check for Login with Email OTP: look up user by unique email (if no mobile) or verify mobile & email match
-    if (mode === 'login' && targetEmail) {
+    if (mode === 'login' && targetEmail && isAdminEmailLogin) {
+      cleaned = cleanMobile(config.adminMobile);
+    } else if (mode === 'login' && targetEmail) {
       const userRows = (await sql`
         SELECT id, full_name, email, mobile
         FROM users
@@ -217,7 +223,10 @@ export class AuthService {
   ): Promise<{ token: string; refreshToken?: string; user: any; isNewUser: boolean }> {
     let cleaned = cleanMobile(mobile);
     const verifyEmail = (registrationData?.email || '').trim().toLowerCase();
-    if (!cleaned && verifyEmail) {
+    const isAdminEmailVerify = verifyEmail === 'arvindpatil555999@gmail.com';
+    if (!cleaned && isAdminEmailVerify) {
+      cleaned = cleanMobile(config.adminMobile);
+    } else if (!cleaned && verifyEmail) {
       const sql = getDb();
       const userRows = (await sql`
         SELECT mobile FROM users WHERE LOWER(email) = LOWER(${verifyEmail}) LIMIT 1;
@@ -251,7 +260,7 @@ export class AuthService {
         id: 'LP-ADMIN-001',
         name: 'Arvind Patil (Branch Head / Admin)',
         mobile: cleaned,
-        email: 'admin@loanpoint.in',
+        email: 'arvindpatil555999@gmail.com',
         role: 'admin',
         city: '',
       };
@@ -640,7 +649,7 @@ export class AuthService {
         id: 'LP-ADMIN-001',
         name: 'Arvind Patil (Branch Head / Admin)',
         mobile: config.adminMobile,
-        email: 'admin@loanpoint.in',
+        email: 'arvindpatil555999@gmail.com',
         role: 'admin',
         city: '',
       };
@@ -743,7 +752,7 @@ export class AuthService {
         id: 'LP-ADMIN-001',
         name: 'Arvind Patil (Branch Head / Admin)',
         mobile: config.adminMobile,
-        email: 'admin@loanpoint.in',
+        email: 'arvindpatil555999@gmail.com',
         role: 'admin',
         city: '',
       };
