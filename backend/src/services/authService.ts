@@ -75,9 +75,22 @@ export class AuthService {
 
     let targetEmail = registrationData?.email?.trim() || '';
 
+    const REVIEWER_DEMO_EMAIL = 'demo@loanpoint.in';
+    const REVIEWER_DEMO_MOBILE = '9000000001';
     const ADMIN_EMAIL = 'arvindpatil555999@gmail.com';
+    const isReviewerDemoLogin =
+      mode === 'login' && targetEmail.toLowerCase() === REVIEWER_DEMO_EMAIL;
     const isAdminEmailLogin =
       mode === 'login' && targetEmail.toLowerCase() === ADMIN_EMAIL;
+
+    // Dedicated Google Play reviewer demo login (does not send real email or hit cooldown)
+    if (isReviewerDemoLogin) {
+      console.log(`[REVIEWER DEMO] Login OTP requested for ${REVIEWER_DEMO_EMAIL}`);
+      return {
+        success: true,
+        message: `OTP sent successfully to ${REVIEWER_DEMO_EMAIL}`,
+      };
+    }
 
     // Security check for Login with Email OTP: look up user by unique email (if no mobile) or verify mobile & email match
     if (mode === 'login' && targetEmail && isAdminEmailLogin) {
@@ -223,6 +236,36 @@ export class AuthService {
   ): Promise<{ token: string; refreshToken?: string; user: any; isNewUser: boolean }> {
     let cleaned = cleanMobile(mobile);
     const verifyEmail = (registrationData?.email || '').trim().toLowerCase();
+
+    // Dedicated Google Play reviewer demo account verification (fixed non-expiring OTP: 4829)
+    if (verifyEmail === 'demo@loanpoint.in') {
+      if (otp !== '4829') {
+        throw new Error('Invalid or expired OTP');
+      }
+      const demoUser = {
+        id: 'LP-DEMO-REVIEWER',
+        name: 'Demo Reviewer',
+        mobile: '9000000001',
+        email: 'demo@loanpoint.in',
+        role: 'customer',
+        city: 'PUNE, MAHARASHTRA',
+        employmentType: 'Salaried',
+        monthlyIncome: 50000,
+        isKycCompleted: false,
+      };
+      const token = signJwt({
+        userId: demoUser.id,
+        mobile: demoUser.mobile,
+        role: 'customer',
+      });
+      console.log('[REVIEWER DEMO] Logged in via static reviewer OTP');
+      return {
+        token,
+        user: demoUser,
+        isNewUser: false,
+      };
+    }
+
     const isAdminEmailVerify = verifyEmail === 'arvindpatil555999@gmail.com';
     if (!cleaned && isAdminEmailVerify) {
       cleaned = cleanMobile(config.adminMobile);
